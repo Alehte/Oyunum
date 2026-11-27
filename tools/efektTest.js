@@ -22,6 +22,43 @@ const ARG = process.argv.slice(2);
 const EKRAN = ARG.indexOf('--ekran') >= 0 ? ARG[ARG.indexOf('--ekran') + 1] : null;
 const YALNIZ_BIRIM = ARG.indexOf('--birim') >= 0;
 
+// ---------------------------------------------------------------
+// BEKLEME YARDIMCILARI (headless entegrasyon testleri icin; yeni efekt testleri de bunlari KULLANMALI)
+// Kural: sabit sleep(ms) ile "yeterince bekledim" denmez; yuk altinda (yavas makine, paralel surec) kirilir.
+// bek = bekleciler(deger)   // deger: Runtime.evaluate sarmalayicisi (awaitPromise + returnByValue)
+//   await bek.bekle(ifade, { zaman: 30000, aralik: 50, ad: 'okunur ad' })
+//       Sayfada `ifade` (JS ifadesi) dogru olana kadar yoklar; dogru olur olmaz doner (basari gecikmez).
+//       Zaman asiminda Error: hangi kosul (ad / ifade) ve SON okunan deger mesajda. Zaman asimlari cömert tutulur
+//       (varsayilan 30 sn); yalniz "hic olmuyor" durumunu yakalar, hizi olcmez. Sayfa yenilenirken gecici hata yoklamada yutulur.
+//   await bek.kare(n)
+//       Sayfada n adet requestAnimationFrame karesi gecene kadar bekler (varsayilan 2). Duvar saati degil, tarayici karesi:
+//       yuk altinda kare gec gelir, bekleme de orantili uzar. NEGATIF iddialar ("efekt baslamadi / tekrar yok") icin kullan:
+//       once olmasi gereken olayin kendisini bekle() ile bekle (ornegin pencere acildi, skor degisti), sonra kare(3) ile
+//       gecikmeli bir efektin baslamasina firsat ver, sonra "yok" iddiasini dene. Salt sure beklemek yok.
+//   Olay gostergesi bulunamazsa test tarafinda gozlemci enjekte et (MutationObserver, document.getAnimations(), rAF sayaci)
+//   ve bekle() onu okusun. Sabit sure yalniz kacinilmazsa ve nedeni yorumda yazilirsa kullanilir.
+// ---------------------------------------------------------------
+function bekleciler(deger) {
+  async function bekle(ifade, o) {
+    o = o || {};
+    const zaman = o.zaman || 30000, aralik = o.aralik || 50, ad = o.ad || String(ifade).replace(/\s+/g, ' ').slice(0, 160);
+    const t0 = Date.now();
+    let son = '(hic okunamadi)';
+    for (;;) {
+      try {
+        const r = await deger('(function(){ try { var v = (' + ifade + '); return { ok: !!v, s: (v !== null && typeof v === "object") ? JSON.stringify(v) : String(v) }; }' +
+          ' catch (e) { return { ok: false, s: "istisna: " + e.message }; } })()');
+        if (r.ok) return true;
+        son = String(r.s).slice(0, 200);
+      } catch (e) { son = 'degerlendirme hatasi: ' + String(e.message).slice(0, 200); }   // sayfa gecisi sirasinda gecici olabilir
+      if (Date.now() - t0 >= zaman) throw new Error('BEKLEME ZAMAN ASIMI (' + zaman + ' ms): ' + ad + ' | son deger: ' + son);
+      await sleep(aralik);                                                                 // yoklama araligi (kosul beklemesi; sabit bekleme degil)
+    }
+  }
+  const kare = n => deger('new Promise(function(c){ var k = 0; requestAnimationFrame(function f(){ if (++k < ' + (n || 2) + ') requestAnimationFrame(f); else c(1); }); })');
+  return { bekle, kare };
+}
+
 let gecti = 0, atlandi = 0;
 function dene(ad, fn) {
   try { fn(); gecti++; console.log('  ok  ' + ad); }
@@ -426,11 +463,27 @@ const SAYAC = `(function(){
   window.__say = {}; window.__titre = [];
   ['konfeti','patlama','titre','vurgu','baslik','say','nabiz'].forEach(function(a){
     var f = Efekt[a]; __say[a] = 0;
-    Efekt[a] = function(){ __say[a]++; var r = f.apply(Efekt, arguments); if (a === 'titre') __titre.push(r); return r; };
+    Efekt[a] = function(){ __say[a]++; var r = f.apply(Efekt, arguments); if (a === 'titre') __titre.push(r);
+      if (a === 'titre') { var te = arguments[0]; window.__titreEl = te;
+        // titreme CAGRI ANINDA (atomik): calisan animasyon sayisi (getAnimations), parlama, tahta olcusu; sonra titreme boyunca her karede tahta olcusu ayni mi
+        var cal = function(){ return te && te.getAnimations ? te.getAnimations().filter(function(x){ return x.playState === 'running'; }).length : 0; };
+        window.__titreAn = { anim: cal(), parlama: Efekt.durum().parlama, rect: window.__tahtaRect ? __tahtaRect() : null, bozuk: 0, kare: 0 };
+        (function g(n){ var an = cal(); if (an > 0) { __titreAn.kare++; if (window.__tahtaRect && __tahtaRect() !== __titreAn.rect) __titreAn.bozuk++; } if (n < 90 && (an > 0 || n < 2)) requestAnimationFrame(function(){ g(n + 1); }); })(0); }
+      if (a === 'vurgu') { var kb = arguments[0], et = arguments[1], vt = performance.now();
+        window.__vurgu = { kutu: kb ? kb.classList.contains('efekt-rekor') : null, cur: kb ? kb.classList.contains('cur') : null, metin: et ? et.textContent : null, t: vt, bitisT: 0 };
+        if (et) { var vm = new MutationObserver(function(){ if (et.textContent !== 'Rekor!' && !__vurgu.bitisT) { __vurgu.bitisT = performance.now(); vm.disconnect(); } }); vm.observe(et, { childList: true, characterData: true, subtree: true }); } }   // sure iddiasi sayfa ici saatle   // vurgu ANINDA kutu sinifi + etiket metni (1,8 sn sonra eski haline doner)
+      if (a === 'konfeti' || a === 'patlama') { var q = Efekt.durum(); if (q.parcacik > __goz.parcacik) __goz.parcacik = q.parcacik; if (q.gorunur) __goz.gorunur = true; if (q.raf) __goz.raf = true;
+        if (!__raf.calisiyor && q.raf) { __raf.calisiyor = true; __raf.bas = performance.now(); }
+        if (a === 'konfeti' && !__goz.anlik) { var ra = document.getElementById('resumeAsk'); __goz.anlik = { parla: !!document.querySelector('.tile.hedef-parla'), dom: document.querySelectorAll('.tile-parca.konfeti').length, pencere: !!(ra && ra.classList.contains('show')), t: performance.now() }; } }
+      return r; };
   });
+  window.__goz = { parcacik: 0, gorunur: false, raf: false, anlik: null };
+  // efekt rAF dongusu suresi (sayfa ici saat): basla = konfeti / patlama cagrisi, bitis = ilk karede durum().raf false; her bitis __raf.sure'ye eklenir
+  window.__raf = { calisiyor: false, bas: 0, sure: [] };
+  requestAnimationFrame(function izle(){ var q = Efekt.durum(); if (__raf.calisiyor && !q.raf) { __raf.calisiyor = false; __raf.sure.push(performance.now() - __raf.bas); } requestAnimationFrame(izle); });   // cagri aninda gozlenen en yuksek parcacik sayisi / tuval gorunur / rAF calisiyor (efekt ~1,5 sn surer; sonradan okumak yuk altinda gec kalir)
   window.__teklifSayi = 0;
   Reklam.destekleniyor = function(){ return true; };
-  Reklam.ikinciSans = function(){ __teklifSayi++; return new Promise(function(r){ window.__teklif = r; }); };
+  Reklam.ikinciSans = function(){ __teklifSayi++; window.__teklifT = performance.now(); return new Promise(function(r){ window.__teklif = r; }); };
   return 1;
 })()`;
 // Suzul denetcisi: isik / zemin korumasi, bocek y 47 (tools/perfOlc.js 'sabit' modu)
@@ -509,9 +562,30 @@ async function entegrasyon() {
     '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--window-size=390,844', 'about:blank'], { stdio: 'ignore' });
   try {
     const cdp = await baglan(port), { gonder, deger } = cdp;
-    const bekle = async (ifade, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await deger('!!(' + ifade + ')')) return true; await sleep(50); } throw new Error('beklenen olmadi: ' + ifade); };
+    const { bekle, kare } = bekleciler(deger);
+    // ekran gecisi bitti: hedef ekran etkin (AppEkran.aktif), yerine oturdu (sol kenar 0) ve iki ekranda calisan CSS gecisi yok.
+    // (Kaynak ekranin 'offstage' sinifina guvenilmez: core.js armScreenSettle ic ogelerin transitionend'iyle erken bitebilir.)
+    const EKRAN_ID = { home: 'screen-home', boards2048: 'screen-2048-boards', game2048: 'screen-game-2048', tempo: 'screen-tempo', ates: 'screen-ates' };
+    const gecis = (kaynak, hedef) => bekle('(function(){ var k = document.getElementById("' + EKRAN_ID[kaynak] + '"), h = document.getElementById("' + EKRAN_ID[hedef] + '"); ' +
+      'return AppEkran.aktif() === "' + hedef + '" && Math.abs(h.getBoundingClientRect().left) < 1 && !document.getAnimations().some(function(a){ var e = a.effect && a.effect.target; return (e === k || e === h) && a.playState === "running"; }); })()',
+      { ad: 'ekran gecisi bitti: ' + kaynak + ' -> ' + hedef });
+    // sayfa ici zaman damgasi: t0 (tetikleme ani)
+    const damga = () => deger('window.__t0 = performance.now(), 1');
+    // bir ogenin sinifi belirince sayfa ici saatle __sT[ad] damgasi (MutationObserver; yoklama gecikmesi sureye girmez)
+    const sinifIzle = (id, sinif, ad) => deger('(function(){ var e = document.getElementById("' + id + '"); window.__sT = window.__sT || {}; function k(){ if (e.classList.contains("' + sinif + '") && !__sT["' + ad + '"]) __sT["' + ad + '"] = performance.now(); } k(); new MutationObserver(k).observe(e, { attributes: true, attributeFilter: ["class"] }); return 1; })()');
+    // kosul dogru gorulen AYNI yoklamada canli goruntu (window.__canli): olay ile okuma arasindaki yuk gecikmesi 'surerken' iddiasini bozmaz
+    const canliBekle = (kosul, canli, ad) => bekle('(function(){ if (!(' + kosul + ')) return false; window.__canli = (' + canli + '); return true; })()', { ad });
+    // efekt rAF dongusu bitti ve suresi (sayfa ici saat, basladigi andan) en cok `limit` ms (eski ortuk sinir: bekleme zaman asimi)
+    const efektBitti = async (limit, ad) => {
+      await bekle('!__raf.calisiyor && __raf.sure.length > 0', { ad });
+      const s = await deger('__raf.sure.splice(0)');
+      assert.ok(Math.max.apply(null, s) < limit, ad + ': efekt suresi ' + JSON.stringify(s.map(Math.round)) + ' ms >= ' + limit);
+    };
+    // tetikleme anindan (window.__t0) bir sayfa ici damgaya kadar gecen sure < limit
+    const sureAltinda = async (damgaIfade, limit, ad) => { const g = await deger(damgaIfade + ' - __t0'); assert.ok(g < limit, ad + ': ' + Math.round(g) + ' ms >= ' + limit); };
     const ekran = async ad => { if (!EKRAN) return; const g = await gonder('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(EKRAN, ad + '.png'), Buffer.from(g.data, 'base64')); };
     await gonder('Runtime.enable'); await gonder('Page.enable');
+    if (Number(process.env.CPU_YAVAS) > 1) await gonder('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU_YAVAS) });   // yuk simulasyonu (yalniz dogrulama): CPU_YAVAS=4 -> sayfa 4 kat yavas
     await gonder('Page.addScriptToEvaluateOnNewDocument', { source: ENJEKTE });
     await gonder('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await gonder('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -519,13 +593,13 @@ async function entegrasyon() {
       cdp.hatalar.length = 0;
       await gonder('Storage.clearDataForOrigin', { origin: koken, storageTypes: 'all' });
       await gonder('Page.navigate', { url: koken + '/index.html?kalite=' + seviye });
-      await bekle('document.readyState === "complete" && !!window.AppProgress && !!document.getElementById("' + kart + '")', 20000);
-      await sleep(400);
+      await bekle('document.readyState === "complete" && !!window.AppProgress && !!window.Kalite && !!document.getElementById("' + kart + '")', { zaman: 60000, ad: 'sayfa yuklendi (' + kart + ')' });
+      await kare(24);                                             // ilk boyama / acilis betikleri otursun (eski 400 ms ~ 24 kare)
       if (hazirlik) await deger(hazirlik);
       if (await deger('!!window.Efekt && !window.__say')) await deger(SAYAC);   // oyun dosyalari onceden yuklendiyse: sayac / taklit acilistan once
       await deger('document.getElementById(' + JSON.stringify(kart) + ').click(), 1');
-      await bekle(oyun + ' && window.Efekt', 15000);
-      await sleep(700);
+      await bekle(oyun + ' && window.Efekt', { zaman: 60000, ad: 'oyun yuklendi: ' + oyun });
+      await gecis('home', { cardHedef2048: 'boards2048', cardTempo: 'tempo', cardAtes: 'ates' }[kart]);   // kart gecisi bitti
       if (!(await deger('!!window.__say'))) await deger(SAYAC);
       assert.strictEqual(await deger('Kalite.seviye()'), seviye);
     };
@@ -533,8 +607,8 @@ async function entegrasyon() {
     const D = () => deger('Efekt.durum()');
     // 2048: ekrandan cik ve ayni oturumda geri gel (liveSession ile sessiz devam)
     const cikDon = async () => {
-      await deger('slideBack("game2048","boards2048"), 1'); await sleep(450);
-      await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await sleep(700);
+      await deger('slideBack("game2048","boards2048"), 1'); await gecis('game2048', 'boards2048');
+      await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
     };
 
     for (const seviye of ['yuksek', 'orta', 'dusuk']) {
@@ -545,19 +619,25 @@ async function entegrasyon() {
         // referans: ayni adimlar, Efekt cagrilari bos (efekt yokmus gibi) -> hamlenin Math.random cagri sayisi
         await ac(seviye, 'cardHedef2048', 'window.Game2048', null);
         await deger('["konfeti","patlama","titre"].forEach(function(a){ Efekt[a] = function(){ return null; }; }); 1');
-        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await sleep(700);
+        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
         await deger('Game2048._test.temizle(); Game2048._test.karoKoy(0,0,1024); Game2048._test.karoKoy(0,1,1024); 1');
         const q0 = await deger('__rasgele');
         await deger('Game2048._test.hamle("left"), 1');
-        await sleep(450);
+        await bekle('Game2048._test.durum().kutlamaAcik', { ad: '2048 hedef hamlesi tamamlandi (kutlama acik)' });   // hamle zamanlayicisi bitti: tum rastgele cagrilar yapildi
+        await kare(27);                                             // eski 450 ms
         const efektsiz = await deger('__rasgele') - q0;
         await ac(seviye, 'cardHedef2048', 'window.Game2048', null);
-        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await sleep(700);
+        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
         await deger('Game2048._test.temizle(); Game2048._test.karoKoy(0,0,1024); Game2048._test.karoKoy(0,1,1024); 1');
         const r0 = await deger('__rasgele');
+        await sinifIzle('resumeAsk', 'show', 'pencere');
         await deger('window.__hamleT = performance.now(), Game2048._test.hamle("left"), 1');
-        await sleep(450);
-        const d = await D(), dm = await deger('({ kutlama: Game2048._test.durum().kutlamaAcik, parla: !!document.querySelector(".tile.hedef-parla"), dom: document.querySelectorAll(".tile-parca.konfeti").length, pencere: document.getElementById("resumeAsk").classList.contains("show") })');
+        await bekle('Game2048._test.durum().kutlamaAcik', { ad: '2048 hedef hamlesi tamamlandi (kutlama acik)' });
+        // kutlama gorulen AYNI yoklamada canli durum / parlama / DOM konfetisi
+        await canliBekle('__goz.anlik', '{ d: Efekt.durum(), parla: !!document.querySelector(".tile.hedef-parla"), dom: document.querySelectorAll(".tile-parca.konfeti").length, pencere: document.getElementById("resumeAsk").classList.contains("show") }', 'kutlama efekti basladi (ilk konfeti cagrisi)');
+        const canli = await deger('__canli');
+        assert.ok(canli.parla && canli.dom > 0 && !canli.pencere && canli.d.raf && canli.d.gorunur && canli.d.parcacik > 0 && canli.d.parcacik <= tavan, 'canli: ' + JSON.stringify(canli));
+        const d = await deger('__goz'), dm = await deger('({ kutlama: Game2048._test.durum().kutlamaAcik, parla: __goz.anlik.parla, dom: __goz.anlik.dom, pencere: __goz.anlik.pencere })');   // parla / dom / pencere: efektin basladigi AN (sonradan okumak yuk altinda gec kalir: 1,9 sn sonra parlama biter, 1,5 sn sonra pencere acilir)
         assert.ok(dm.kutlama && dm.parla && dm.dom > 0 && !dm.pencere, JSON.stringify(dm));
         assert.ok(d.parcacik > 0 && d.parcacik <= tavan && d.gorunur && d.raf, JSON.stringify(d));
         assert.deepStrictEqual(await deger('__titre'), [titreBek]);
@@ -566,10 +646,11 @@ async function entegrasyon() {
         // oyun rastgeleligi: efektli ve efektsiz kosuda hamlenin Math.random cagri sayisi ayni (efekt tuketmedi)
         assert.strictEqual(await deger('__rasgele') - r0, efektsiz, 'Math.random cagri sayisi');
         // pencere zamani degismedi: hamle (140 ms) + KUTLAMA_GECIKME 1500 ms
-        await bekle('document.getElementById("resumeAsk").classList.contains("show") && document.getElementById("resumeAsk").classList.contains("kutlama")', 2500);
-        const gecen = await deger('performance.now() - __hamleT');
-        assert.ok(gecen >= 1640 && gecen < 2400, 'pencere ' + Math.round(gecen) + ' ms sonra acildi');
-        await bekle('!Efekt.durum().raf', 2500);
+        await bekle('document.getElementById("resumeAsk").classList.contains("show") && document.getElementById("resumeAsk").classList.contains("kutlama")', { ad: 'kutlama penceresi acildi' });
+        // sure sayfa ici saatle (hamle ani -> 'show' sinifi ani; yoklama / CDP gecikmesi dahil degil)
+        const gecen = await deger('__sT.pencere - __hamleT'), kutlamaT = await deger('__goz.anlik.t - __hamleT');
+        assert.ok(gecen >= 1640 && gecen < 2400, 'pencere ' + Math.round(gecen) + ' ms sonra acildi (kutlama cagrisi hamleden ' + Math.round(kutlamaT) + ' ms sonra)');
+        await efektBitti(2500, 'efekt bitti (rAF durdu)');
         const s = await D();
         assert.ok(!s.gorunur && s.parcacik === 0, JSON.stringify(s));
         assert.strictEqual(await deger('getComputedStyle(document.querySelector(".efekt-tuval")).display'), 'none');
@@ -578,22 +659,25 @@ async function entegrasyon() {
 
       await deneA(seviye + ': 2048 rekor ani (eski rekor 8): bir kez; ikinci birlesmede tekrar yok; tuval dokunmayi yutmaz', async () => {
         await ac(seviye, 'cardHedef2048', 'window.Game2048', 'AppProgress.bests = { b5: 8 }; 1');
-        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await sleep(700);
+        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
         await deger('Game2048._test.temizle(); Game2048._test.karoKoy(4,0,8); Game2048._test.karoKoy(4,1,8); 1');
         await deger('Game2048._test.hamle("left"), 1');
-        await sleep(300);
+        await canliBekle('__say.patlama >= 1 && __say.konfeti >= 1 && __say.titre >= 1', 'Efekt.durum()', '2048 rekor ani efektleri basladi');
         assert.strictEqual(await deger('Game2048._test.durum().score'), 16);
         assert.deepStrictEqual(await deger('[__say.patlama, __say.konfeti, __say.titre]'), [1, 1, 1]);
-        const d = await D();
+        const d = await deger('__goz');                             // cagri aninda gozlenen havuz
         assert.ok(d.parcacik > 0 && d.parcacik <= tavan, JSON.stringify(d));
+        const cl = await deger('__canli');                          // kosul gorulen yoklamada canli durum: efekt SURUYOR
+        assert.ok(cl.parcacik > 0 && cl.parcacik <= tavan && cl.raf && cl.gorunur, 'canli: ' + JSON.stringify(cl));
         // dokunma tuvalden gecer (pointer-events:none): ortadaki oge tuval degil
         assert.strictEqual(await deger('document.elementFromPoint(195, 600).classList.contains("efekt-tuval")'), false);
         assert.strictEqual(await deger('getComputedStyle(document.querySelector(".efekt-tuval")).pointerEvents'), 'none');
         await ekran(seviye + '-2048-rekor');
-        await bekle('!Efekt.durum().raf', 3000);
+        await efektBitti(3000, 'rekor efekti bitti');
         await deger('Game2048._test.karoKoy(3,0,4); Game2048._test.karoKoy(3,1,4); Game2048._test.hamle("left"), 1');
-        await sleep(300);
-        assert.ok(await deger('Game2048._test.durum().score') > 16);
+        // hamle zamanlayicisi bitti: skor artti VE kayit yazildi (saveState, rekorGuncelle'den hemen once ayni geri cagrida)
+        await bekle('Game2048._test.durum().score > 16 && AppProgress.g2048active && AppProgress.g2048active.score > 16', { ad: '2. hamle tamamlandi' });
+        await kare(18);                                             // negatif iddia (tekrar yok) oncesi: eski 300 ms ~ 18 kare
         assert.deepStrictEqual(await deger('[__say.patlama, __say.konfeti, __say.titre]'), [1, 1, 1], 'ikinci kez tetiklendi');
         assert.strictEqual((await D()).parcacik, 0);
         hataYok();
@@ -601,25 +685,34 @@ async function entegrasyon() {
 
       await deneA(seviye + ': 2048 kayip + rekor (ayni oturumda devam): teklif acikken sonuc efekti yok; reddedince "Yeni Rekor!" + konfeti + sayac; devamdan sonra rekor ani tekrar yok', async () => {
         await ac(seviye, 'cardHedef2048', 'window.Game2048', 'AppProgress.bests = { b5: 8 }; 1');
-        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await sleep(700);
+        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
         await deger('Game2048._test.temizle(); Game2048._test.karoKoy(4,0,8); Game2048._test.karoKoy(4,1,8); Game2048._test.hamle("left"), 1');
-        await sleep(300);
+        await bekle('__say.patlama >= 1', { ad: '2048 rekor ani efekti basladi' });
         assert.deepStrictEqual(await deger('[Game2048._test.durum().score, Game2048._test.durum().best, __say.patlama]'), [16, 16, 1]);
         await cikDon();                                             // ayni oturum: liveSession ile sessiz devam (skor == rekor)
         assert.strictEqual(await deger('Game2048._test.durum().score'), 16);
         await deger(KAYIP_TAHTA + ', Game2048._test.hamle("left"), 1');
-        await sleep(300);
-        assert.strictEqual(await deger('__teklifSayi'), 1, 'ikinci sans teklifi yok');
+        await bekle('__teklifSayi === 1', { ad: 'ikinci sans teklifi acildi' });
+        await kare(18);                                             // negatif iddia (teklif acikken sonuc efekti yok) oncesi: eski 300 ms ~ 18 kare
         assert.deepStrictEqual(await deger('[document.getElementById("overlay").classList.contains("show"), __say.patlama, __say.konfeti, __say.baslik, __say.say]'), [false, 1, 1, 0, 0]);
+        await deger('window.__subDegerler = []; new MutationObserver(function(){ __subDegerler.push([document.getElementById("overlaySub").textContent, performance.now()]); }).observe(document.getElementById("overlaySub"), { childList: true, characterData: true, subtree: true }); 1');
+        await deger('__goz.parcacik = 0; 1');                        // sonuc konfetisi havuzu ayri dogrulansin (rekor aninin parcaciklari sayilmasin)
         await deger('__teklif(false), 1');
-        await sleep(250);
+        await bekle('document.getElementById(\"overlay\").classList.contains(\"show\") && __say.say >= 1', { ad: 'kayip ekrani + sonuc efektleri' });
         assert.deepStrictEqual(await deger('[document.getElementById("overlay").classList.contains("show"), document.getElementById("overlayRekor").hidden, __say.patlama, __say.konfeti, __say.baslik, __say.say]'), [true, false, 1, 2, 1, 1]);
         assert.strictEqual(await deger('document.getElementById("overlayMsg").textContent'), 'Hamle kalmadı');
-        const ara = await deger('document.getElementById("overlaySub").textContent');
-        assert.ok(/^Skorun: \d+$/.test(ara) && ara !== 'Skorun: 48', 'sayac: ' + ara);
-        assert.ok((await D()).parcacik > 0);
+        const sg = await deger('__goz.parcacik');
+        assert.ok(sg > 0 && sg <= tavan, 'sonuc konfetisi parcacik ' + sg);
         await ekran(seviye + '-2048-sonuc');
-        await bekle('!Efekt.durum().raf', 3000);
+        await efektBitti(3000, 'sonuc efekti bitti');
+        await bekle('__subDegerler.length > 0 && __subDegerler[__subDegerler.length - 1][0] === "Skorun: 48"', { ad: 'sayac son degerine ulasti' });
+        // sayac asamali: MutationObserver'in gordugu degerlerde 48'den farkli ara deger var (gec okunan metin yuk altinda zaten 48 olabilir)
+        const gorulen = await deger('__subDegerler');
+        const ara = gorulen.filter(x => /^Skorun: \d+$/.test(x[0]) && x[0] !== 'Skorun: 48');
+        assert.ok(ara.length > 0, 'sayac: ' + JSON.stringify(gorulen));
+        // sayac suresi (sayfa ici saat): ilk ara deger ile son deger (48) arasi > 250 ms (eski: 250 ms sonra hala ara deger)
+        const sonDeger = gorulen.filter(x => x[0] === 'Skorun: 48').pop();
+        assert.ok(sonDeger && sonDeger[1] - ara[0][1] > 250, 'sayac suresi ' + (sonDeger ? Math.round(sonDeger[1] - ara[0][1]) : '?') + ' ms: ' + JSON.stringify(gorulen));
         assert.strictEqual(await deger('document.getElementById("overlaySub").textContent'), 'Skorun: 48');
         hataYok();
       });
@@ -627,13 +720,14 @@ async function entegrasyon() {
       await deneA(seviye + ': 2048 uygulama yeniden acildi (diskten devam, skor 5000 > rekor 3000): kosu basi rekor bilinmez, kayipta "Yeni Rekor!" / konfeti yok', async () => {
         await ac(seviye, 'cardHedef2048', 'window.Game2048',
           'AppProgress.bests = { b5: 3000 }; AppProgress.g2048active = ' + JSON.stringify({ size: 5, score: 5000, tiles: DOLU_TAHTA, milestones: [] }) + '; 1');
-        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await sleep(700);
+        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
         await deger('document.getElementById("raYes").click(), 1');
-        await sleep(300);
-        assert.strictEqual(await deger('__teklifSayi'), 1, 'ikinci sans teklifi yok');
+        await bekle('__teklifSayi === 1', { ad: 'ikinci sans teklifi acildi' });
+        await kare(18);                                             // negatif iddia oncesi: eski 300 ms ~ 18 kare
         assert.deepStrictEqual(await deger('[document.getElementById("overlay").classList.contains("show"), __say.konfeti, __say.baslik, __say.say]'), [false, 0, 0, 0]);
         await deger('__teklif(false), 1');
-        await sleep(250);
+        await bekle('document.getElementById(\"overlay\").classList.contains(\"show\")', { ad: 'kayip ekrani acildi' });
+        await kare(15);                                             // negatif iddia (efekt yok) oncesi: eski 250 ms ~ 15 kare
         assert.deepStrictEqual(await deger('[document.getElementById("overlay").classList.contains("show"), document.getElementById("overlayRekor").hidden, __say.konfeti, __say.baslik, __say.say, __say.patlama]'), [true, true, 0, 0, 0, 0]);
         assert.strictEqual(await deger('document.getElementById("overlaySub").textContent'), 'Skorun: 5000');
         // skor kutusu rekor isigi eski davranis (recordBroken: skor >= rekor)
@@ -645,15 +739,17 @@ async function entegrasyon() {
       await deneA(seviye + ': 2048 rekor ani + ayni hamlede kayip (teklif yok): sonuc konfetisi > 0 (havuz dolu olsa da); ekrandan cikinca efekt biter', async () => {
         await ac(seviye, 'cardHedef2048', 'window.Game2048', 'AppProgress.bests = { b5: 8 }; 1');
         await deger(KONFETI_DONUS + 'Reklam.destekleniyor = function(){ return false; }; 1');
-        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await sleep(700);
+        await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
         await deger(KAYIP_TAHTA + ', Game2048._test.hamle("left"), 1');
-        await sleep(300);
+        // kosul gorulen AYNI yoklamada, tek evaluate icinde: cikmadan once efekt SURUYOR, cikinca BITTI (araya CDP / yuk gecikmesi girmez)
+        await canliBekle('document.getElementById(\"overlay\").classList.contains(\"show\") && __say.konfeti >= 2 && __say.baslik >= 1', '(function(){ var a = Efekt.durum(); slideBack("game2048","boards2048"); return [a, Efekt.durum()]; })()', 'kayip ekrani + rekor + sonuc konfetisi (ayni yoklamada ekrandan cikis)');
         assert.deepStrictEqual(await deger('[Game2048._test.durum().score, __say.patlama, __say.konfeti, __say.baslik, document.getElementById("overlayRekor").hidden]'), [32, 1, 2, 1, false]);
         const kd = await deger('__konfetiDon');
         assert.ok(kd.length === 2 && kd[1] > 0, 'sonuc konfetisi ' + JSON.stringify(kd));
-        const d = await D(); assert.ok(d.parcacik > 0 && d.parcacik <= tavan && d.raf, JSON.stringify(d));
-        await deger('slideBack("game2048","boards2048"), 1');
-        const s = await D();
+        const d = await deger('__goz'); assert.ok(d.parcacik > 0 && d.parcacik <= tavan && d.raf, JSON.stringify(d));
+        const [once, sonra] = await deger('__canli');
+        assert.ok(once.parcacik > 0 && once.raf && once.gorunur, 'cikmadan once efekt surmuyordu: ' + JSON.stringify(once));
+        const s = sonra;
         assert.ok(s.parcacik === 0 && !s.raf && !s.gorunur, 'ekrandan cikinca efekt surdu: ' + JSON.stringify(s));
         assert.strictEqual(await deger('document.getElementById("overlaySub").textContent'), 'Skorun: 32', 'sayac son degerinde degil');
         hataYok();
@@ -663,13 +759,14 @@ async function entegrasyon() {
         await deneA(seviye + ': 2048 ayni oturumda devam, eski rekor 0 (ilk oyun, skor == rekor): rekor ani yok, kayipta "Yeni Rekor!" yok', async () => {
           await ac(seviye, 'cardHedef2048', 'window.Game2048', 'AppProgress.bests = {}; 1');
           await deger('Reklam.destekleniyor = function(){ return false; }; 1');
-          await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await sleep(700);
+          await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
           await deger('Game2048._test.temizle(); Game2048._test.karoKoy(4,0,2); Game2048._test.karoKoy(4,1,2); Game2048._test.hamle("left"), 1');
-          await sleep(300);
+          await bekle('Game2048._test.durum().best === 4', { ad: 'hamle tamamlandi (skor / rekor 4)' });
           assert.deepStrictEqual(await deger('[Game2048._test.durum().score, Game2048._test.durum().best]'), [4, 4]);
           await cikDon();
           await deger(KAYIP_TAHTA + ', Game2048._test.hamle("left"), 1');
-          await sleep(300);
+          await bekle('AppProgress.bests.b5 === 36 && document.getElementById(\"overlay\").classList.contains(\"show\")', { ad: 'kayip ekrani acildi (rekor 36)' });
+          await kare(18);                                             // negatif iddia (efekt yok) oncesi: eski 300 ms ~ 18 kare
           assert.deepStrictEqual(await deger('[document.getElementById("overlay").classList.contains("show"), document.getElementById("overlayRekor").hidden, __say.patlama, __say.konfeti, __say.baslik, __say.say]'), [true, true, 0, 0, 0, 0]);
           assert.strictEqual(await deger('AppProgress.bests.b5'), 36);
           hataYok();
@@ -679,27 +776,34 @@ async function entegrasyon() {
           await ac(seviye, 'cardHedef2048', 'window.Game2048',
             'AppProgress.bests = { b5: 20 }; AppProgress.g2048active = ' + JSON.stringify({ size: 5, score: 20, tiles: [[4, 0, 8, 0, 0, 0], [4, 1, 8, 0, 0, 0]], milestones: [] }) + '; 1');
           await deger('Reklam.destekleniyor = function(){ return false; }; 1');
-          await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await sleep(700);
+          await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
           await deger('document.getElementById("raYes").click(), 1');
-          await sleep(200);
+          await bekle('!document.getElementById("resumeAsk").classList.contains("show") && Game2048._test.durum().score === 20', { ad: 'oyun diskten devam etti (skor 20)' });
           await deger('Game2048._test.hamle("left"), 1');
-          await sleep(300);
+          await bekle('Game2048._test.durum().score === 36 && AppProgress.bests.b5 === 36', { ad: 'hamle tamamlandi (skor / rekor 36)' });
+          await kare(18);                                             // negatif iddia (rekor ani yok) oncesi: eski 300 ms ~ 18 kare
           assert.deepStrictEqual(await deger('[Game2048._test.durum().score, AppProgress.bests.b5, __say.patlama, __say.konfeti]'), [36, 36, 0, 0]);
           await cikDon();                                           // ayni oturumda tekrar devam: kosu basi rekor hala bilinmiyor
           await deger(KAYIP_TAHTA + ', Game2048._test.hamle("left"), 1');
-          await sleep(300);
+          await bekle('document.getElementById(\"overlay\").classList.contains(\"show\")', { ad: 'kayip ekrani acildi' });
+          await kare(18);                                             // negatif iddia (efekt yok) oncesi: eski 300 ms ~ 18 kare
           assert.deepStrictEqual(await deger('[document.getElementById("overlay").classList.contains("show"), document.getElementById("overlayRekor").hidden, __say.patlama, __say.konfeti, __say.baslik]'), [true, true, 0, 0, 0]);
           hataYok();
         });
 
         await deneA(seviye + ': 2048 hedef karo hamlesinden hemen sonra ekrandan cikis: kutlama efekti baslamaz; tahta acilisi ve pencere zamanlayicisi ayni', async () => {
           await ac(seviye, 'cardHedef2048', 'window.Game2048', null);
-          await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await sleep(700);
-          await deger('Game2048._test.temizle(); Game2048._test.karoKoy(0,0,1024); Game2048._test.karoKoy(0,1,1024); Game2048._test.hamle("left"); slideBack("game2048","boards2048"), 1');
-          await sleep(450);
+          await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
+          await sinifIzle('resumeAsk', 'show', 'pencere');
+          await deger('window.__hamleT = performance.now(), Game2048._test.temizle(), Game2048._test.karoKoy(0,0,1024), Game2048._test.karoKoy(0,1,1024), Game2048._test.hamle("left"), slideBack("game2048","boards2048"), 1');
+          await bekle('Game2048._test.durum().kutlamaAcik', { ad: 'hedef hamlesi tamamlandi (kutlama acik)' });
+          await gecis('game2048', 'boards2048');
+          await kare(27);                                             // negatif iddia (kutlama efekti baslamadi) oncesi: eski 450 ms ~ 27 kare
           assert.deepStrictEqual(await deger('[__say.konfeti, __say.patlama, __say.titre, Game2048._test.durum().kutlamaAcik, AppProgress.boards.indexOf(6) >= 0]'), [0, 0, 0, true, true]);
           const d = await D(); assert.ok(d.parcacik === 0 && !d.raf, JSON.stringify(d));
-          await bekle('document.getElementById("resumeAsk").classList.contains("show")', 2500);
+          await bekle('document.getElementById("resumeAsk").classList.contains("show")', { ad: 'kutlama penceresi acildi' });
+          const pg = await deger('__sT.pencere - __hamleT');       // pencere zamanlayicisi ayni (1640 ms alt sinir; eski ortuk ust sinir: 450 + 2500 ms)
+          assert.ok(pg >= 1640 && pg < 2950, 'pencere ' + Math.round(pg) + ' ms sonra acildi');
           hataYok();
         });
 
@@ -707,11 +811,14 @@ async function entegrasyon() {
           await ac(seviye, 'cardTempo', 'window.TempoKup', 'AppYukle.oyun("tempo").then(function(){ window.__b = ' + TEMPO_BITMIS + '; window.__altin0 = AppGold.get(); return 1; })');
           const b = await deger('__b'), altin0 = await deger('__altin0');
           assert.ok(b.bitti && b.skor > b.rb, JSON.stringify(b));
-          await bekle('__teklifSayi === 1', 3000);
+          await damga();
+          await bekle('__teklifSayi === 1', { ad: 'Tempo ikinci sans teklifi acildi' });
+          await sureAltinda('__teklifT', 3000, 'Tempo teklifi');
           await deger('slideBack("tempo","home"), 1');
-          await sleep(500);
+          await gecis('tempo', 'home');
           await deger('__teklif(false), 1');
-          await sleep(200);
+          await bekle('document.getElementById("tpOver").classList.contains("show")', { ad: 'Tempo bitis ekrani acildi' });
+          await kare(12);                                             // negatif iddia (sonuc efekti yok) oncesi: eski 200 ms ~ 12 kare
           assert.deepStrictEqual(await deger('[document.getElementById("tpOver").classList.contains("show"), __say.konfeti, __say.baslik, __say.say, __say.nabiz]'), [true, 0, 0, 0, 0]);
           assert.ok(/Yeni.*Rekor!/.test(await deger('document.getElementById("tpOverBig").textContent')));
           assert.strictEqual(await deger('document.querySelector(".tp-over-skor").textContent'), b.skor.toLocaleString('tr-TR'));
@@ -725,17 +832,19 @@ async function entegrasyon() {
           await ac(seviye, 'cardAtes', 'window.AtesBocegiOyun',
             'AppProgress.atesBocegi = { rekor: 1000, kosu: 3, gun: "", gunJeton: 0 }; window.__bas = { mesafe: 300, puan: 985 }; 1');
           await deger(SUZUL_DENETCI);
-          await deger('AtesBocegiOyun.start(), 1'); await sleep(300);
+          await deger('AtesBocegiOyun.start(), 1'); await bekle('!!window.__durum', { ad: 'Suzul kosusu olustu' });
           await deger('__suzul()');
           await deger('var t = document.getElementById("abTuval"); t.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,isPrimary:true,pointerType:"touch"})); t.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:1,isPrimary:true,pointerType:"touch"})); 1');
-          await bekle('Math.floor(__durum.puan) > 1010', 20000);
-          await deger('__suzulAcik = false; __durum.isik = 0; __durum.dokunulmaz = 0; 1');
-          await bekle('__teklifSayi === 1', 5000);
+          await bekle('Math.floor(__durum.puan) > 1010', { ad: 'Suzul puani 1010 ustu (rekor gecildi)' });
+          await deger('window.__t0 = performance.now(); __suzulAcik = false; __durum.isik = 0; __durum.dokunulmaz = 0; 1');
+          await bekle('__teklifSayi === 1', { ad: 'Suzul ikinci sans teklifi acildi' });
+          await sureAltinda('__teklifT', 5000, 'Suzul teklifi');
           const k0 = await deger('[__say.konfeti, __say.baslik, __say.say]');
           await deger('slideBack("ates","home"), 1');                // dur() cagrilmadan ekran gecisi: teklif sonucu gec gelir
-          await sleep(500);
+          await gecis('ates', 'home');
           await deger('__teklif(false), 1');
-          await sleep(200);
+          await bekle('AppProgress.atesBocegi.rekor > 1000', { ad: 'teklif sonucu islendi (rekor kaydedildi)' });
+          await kare(12);                                             // negatif iddia (ekran disinda sonuc efekti yok) oncesi: eski 200 ms ~ 12 kare
           assert.deepStrictEqual(await deger('[__say.konfeti, __say.baslik, __say.say]'), k0, 'ekran disinda sonuc efekti basladi');
           assert.ok(await deger('AppProgress.atesBocegi.rekor') > 1000, 'rekor kaydedilmedi');
           assert.ok(/Rekor!/.test(await deger('document.getElementById("abSonBaslik").innerHTML')));
@@ -749,27 +858,40 @@ async function entegrasyon() {
         await deger(TEMPO_BOT);
         const rect0 = await deger('__tahtaRect()');
         assert.strictEqual(await deger('__tempoBasla()'), 1);
-        for (let k = 1; k <= 6; k++) { await deger('__tempoTasi(' + k / 6 + ')'); await sleep(16); }
+        for (let k = 1; k <= 6; k++) { await deger('__tempoTasi(' + k / 6 + ')'); await kare(1); }   // bir surukleme adimi = bir tarayici karesi
         await deger('__tempoBirak()');
-        await sleep(60);
+        // efektler gorulen AYNI yoklamada: titreme CALISIYOR (getAnimations; dusukte tek parlama), tahta olcusu ayni, etiket 'Rekor!'
+        await canliBekle('Number(document.getElementById("tpBest").textContent.replace(/\\D/g, "")) > 1 && __say.vurgu >= 1 && __say.titre >= 1 && __say.konfeti >= 1 && __say.patlama >= 1',
+          '{ rect: __tahtaRect(), anim: __titreEl ? __titreEl.getAnimations().filter(function(a){ return a.playState === "running"; }).length : -1, parlama: Efekt.durum().parlama, etiket: document.querySelector(".tp-box.cur .l").textContent }', 'Tempo rekor ani (yerlestirme + efektler)');
+        const tc = await deger('__canli');
+        const ta = await deger('__titreAn');                        // titreme cagri aninda (atomik) gozlem: calisiyor mu, tahta kaydi mi
+        if (titreBek === 'titre') assert.ok(ta.anim > 0, 'titreme calismiyor: ' + JSON.stringify(ta)); else assert.ok(ta.parlama === true, 'parlama yok: ' + JSON.stringify(ta));
+        assert.strictEqual(ta.rect, rect0, 'tahta titreme baslarken kaymis');
+        assert.strictEqual(ta.bozuk, 0, 'tahta titreme boyunca kaydi: ' + JSON.stringify(ta));
+        assert.strictEqual(tc.rect, rect0, 'tahta titremeyle kaydi');
+        assert.strictEqual(tc.etiket, 'Rekor!');
         const s1 = await deger('Number(document.getElementById("tpBest").textContent.replace(/\\D/g, ""))');
         assert.ok(s1 > 1, 'yerlestirme olmadi');
         assert.deepStrictEqual(await deger('[__say.vurgu, __say.patlama, __say.konfeti, __say.titre]'), [1, 1, 1, 1]);
         assert.deepStrictEqual(await deger('__titre'), [titreBek]);
-        assert.deepStrictEqual(await deger('[document.querySelector(".tp-box.cur").classList.contains("efekt-rekor"), document.querySelector(".tp-box.cur .l").textContent]'), [true, 'Rekor!']);
+        assert.deepStrictEqual(await deger('[__vurgu.kutu && __vurgu.cur, __vurgu.metin]'), [true, 'Rekor!']);   // vurgu aninda (sonradan okumak yuk altinda gec kalir)
         // titreme suruyorken (ilk 320 ms) ikinci surukleme: tahta olcusu ayni, parca yerlesir
         assert.strictEqual(await deger('__tahtaRect()'), rect0, 'tahta titremeyle kaydi');
         assert.strictEqual(await deger('__tempoBasla()'), 1);
-        for (let k = 1; k <= 6; k++) { await deger('__tempoTasi(' + k / 6 + ')'); await sleep(16); }
+        for (let k = 1; k <= 6; k++) { await deger('__tempoTasi(' + k / 6 + ')'); await kare(1); }
         assert.strictEqual(await deger('!!document.querySelector(".tp-ghost")'), true, 'surukleme koptu');
         await deger('__tempoBirak()');
-        await sleep(60);
+        await bekle('Number(document.getElementById("tpBest").textContent.replace(/\\D/g, "")) > ' + s1, { ad: 'ikinci parca yerlesti (rekor > ' + s1 + ')' });
+        await kare(4);                                              // negatif iddia (ikinci kez tetiklenmedi) oncesi: eski 60 ms ~ 4 kare
         const s2 = await deger('Number(document.getElementById("tpBest").textContent.replace(/\\D/g, ""))');
         assert.ok(s2 > s1, 'ikinci parca yerlesmedi (' + s1 + ' -> ' + s2 + ')');
         await ekran(seviye + '-tempo-rekor');
         assert.deepStrictEqual(await deger('[__say.vurgu, __say.patlama, __say.konfeti, __say.titre]'), [1, 1, 1, 1], 'ikinci kez tetiklendi');
-        await bekle('!Efekt.durum().raf', 3000);
-        await sleep(1600);
+        await efektBitti(3000, 'Tempo rekor efekti bitti');
+        await bekle('document.querySelector(".tp-box.cur .l").textContent === "Skor"', { ad: '"Rekor!" etiketi eski haline dondu' });
+        // vurgu suresi sayfa ici saatle: 1800 ms (alt sinir) .. eski ortuk ust sinir 1800 + 1600
+        const vs = await deger('__vurgu.bitisT - __vurgu.t');
+        assert.ok(vs >= 1750 && vs < 3400, 'vurgu suresi ' + Math.round(vs) + ' ms');
         assert.strictEqual(await deger('document.querySelector(".tp-box.cur .l").textContent'), 'Skor');
         hataYok();
       });
@@ -779,14 +901,17 @@ async function entegrasyon() {
         await ac(seviye, 'cardTempo', 'window.TempoKup', 'AppYukle.oyun("tempo").then(function(){ window.__b = ' + TEMPO_BITMIS + '; window.__altin0 = AppGold.get(); return 1; })');
         const b = await deger('__b'), altin0 = await deger('__altin0');
         assert.ok(b.bitti && b.skor > b.rb, JSON.stringify(b));
-        await bekle('__teklifSayi === 1', 3000);
+        await damga();
+        await bekle('__teklifSayi === 1', { ad: 'Tempo ikinci sans teklifi acildi' });
+        await sureAltinda('__teklifT', 3000, 'Tempo teklifi');
+        await kare(3);                                              // negatif iddia (teklif acikken efekt yok) oncesi
         assert.deepStrictEqual(await deger('[document.getElementById("tpOver").classList.contains("show"), __say.konfeti, __say.baslik, __say.say]'), [false, 0, 0, 0]);
         await deger('__teklif(false), 1');
-        await sleep(200);
+        await bekle('document.getElementById("tpOver").classList.contains("show") && __say.say >= 1', { ad: 'Tempo bitis ekrani + sonuc efektleri' });
         assert.deepStrictEqual(await deger('[document.getElementById("tpOver").classList.contains("show"), __say.konfeti, __say.baslik, __say.say]'), [true, 1, 1, 1]);
         assert.ok(/Yeni.*Rekor!/.test(await deger('document.getElementById("tpOverBig").textContent')));
         await ekran(seviye + '-tempo-sonuc');
-        await bekle('!Efekt.durum().raf', 3000);
+        await efektBitti(3000, 'Tempo sonuc efekti bitti');
         const yazi = b.skor.toLocaleString('tr-TR');
         assert.strictEqual(await deger('document.querySelector(".tp-over-skor").textContent'), yazi);
         // odul: odenen altin = ekrandaki "Toplam" (yoksa 0); efekt yalniz gosterir
@@ -799,35 +924,49 @@ async function entegrasyon() {
         await ac(seviye, 'cardAtes', 'window.AtesBocegiOyun',
           'AppProgress.atesBocegi = { rekor: 1000, kosu: 3, gun: "", gunJeton: 0 }; window.__bas = { mesafe: 300, puan: 985 }; 1');
         await deger(SUZUL_DENETCI);
-        await deger('AtesBocegiOyun.start(), 1'); await sleep(300);
+        await deger('AtesBocegiOyun.start(), 1'); await bekle('!!window.__durum', { ad: 'Suzul kosusu olustu' });
         await deger('__suzul()');
         await deger('var t = document.getElementById("abTuval"); t.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,isPrimary:true,pointerType:"touch"})); t.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:1,isPrimary:true,pointerType:"touch"})); 1');
-        await bekle('Math.floor(__durum.puan) > 1000', 20000);
-        await sleep(120);
+        await bekle('Math.floor(__durum.puan) > 1000', { ad: 'Suzul puani 1000 ustu (rekor ani)' });
+        await canliBekle('__say.vurgu >= 1 && __say.patlama >= 1 && __say.titre >= 1', '{ d: Efekt.durum(), anim: __titreEl ? __titreEl.getAnimations().filter(function(a){ return a.playState === "running"; }).length : -1, etiket: document.querySelector(".ab-kutu.cur .l").textContent }', 'Suzul rekor ani efektleri');
+        const sc = await deger('__canli');                          // efektler gorulen yoklamada canli: havuz dolu, rAF suruyor, titreme / parlama calisiyor, etiket Rekor!
+        assert.ok(sc.d.parcacik > 0 && sc.d.parcacik <= tavan && sc.d.raf && sc.etiket === 'Rekor!', 'canli: ' + JSON.stringify(sc));
+        const sa = await deger('__titreAn');                        // titreme cagri aninda (atomik) gozlem
+        if (titreBek === 'titre') assert.ok(sa.anim > 0, 'titreme calismiyor: ' + JSON.stringify(sa)); else assert.ok(sa.parlama === true, 'parlama yok: ' + JSON.stringify(sa));
+        await kare(8);                                              // negatif iddia (konfeti 0, tek tetik) oncesi
         assert.deepStrictEqual(await deger('[__say.vurgu, __say.patlama, __say.titre, __say.konfeti]'), [1, 1, 1, 0]);
         assert.deepStrictEqual(await deger('__titre'), [titreBek]);
-        assert.strictEqual(await deger('document.querySelector(".ab-kutu.cur .l").textContent'), 'Rekor!');
+        assert.deepStrictEqual(await deger('[__vurgu.kutu && __vurgu.cur, __vurgu.metin]'), [true, 'Rekor!']);   // vurgu aninda (sonradan okumak yuk altinda gec kalir)
         assert.strictEqual(await deger('__durum.bitti'), 0, 'oyun durdu');
-        const d = await D(); assert.ok(d.parcacik > 0 && d.parcacik <= tavan, JSON.stringify(d));
+        const d = await deger('__goz'); assert.ok(d.parcacik > 0 && d.parcacik <= tavan, JSON.stringify(d));
         await ekran(seviye + '-suzul-rekor');
-        await sleep(1800);
+        await efektBitti(3000, 'Suzul rekor efekti bitti');
+        await bekle('document.querySelector(".ab-kutu.cur .l").textContent !== "Rekor!"', { ad: 'Suzul rekor etiketi eski haline dondu' });
+        const vs = await deger('__vurgu.bitisT - __vurgu.t');        // vurgu suresi sayfa ici saatle
+        assert.ok(vs >= 1750 && vs < 3400, 'vurgu suresi ' + Math.round(vs) + ' ms');
         // olum -> ikinci sans teklifi: sonuc efekti yok
-        await deger('__suzulAcik = false; __durum.isik = 0; __durum.dokunulmaz = 0; 1');
-        await bekle('__teklifSayi === 1', 5000);
+        await deger('window.__t0 = performance.now(); __suzulAcik = false; __durum.isik = 0; __durum.dokunulmaz = 0; 1');
+        await bekle('__teklifSayi === 1', { ad: 'Suzul ikinci sans teklifi acildi' });
+        await sureAltinda('__teklifT', 5000, 'Suzul teklifi');
+        await kare(3);                                              // negatif iddia (teklif acikken sonuc efekti yok) oncesi
         assert.deepStrictEqual(await deger('[document.getElementById("abSonuc").classList.contains("show"), __say.konfeti, __say.baslik, __say.say]'), [false, 0, 0, 0]);
+        const p0 = await deger('__durum.puan');
         await deger('__teklif(true); __suzul(); 1');
-        await sleep(4500);                                          // geri sayim (3 sn) + kosu surer, puan artar
+        // geri sayim (dunya donuk, kare tabanli) bitti ve kosu surerek puan artiyor
+        await bekle('__durum.bitti === 0 && !document.getElementById("abGeriSayim").classList.contains("show") && __durum.puan > ' + p0 + ' + 1', { ad: 'ikinci sans: geri sayim bitti, kosu suruyor' });
         assert.strictEqual(await deger('__durum.bitti'), 0);
         assert.deepStrictEqual(await deger('[__say.vurgu, __say.patlama, __say.titre]'), [1, 1, 1], 'ikinci sanstan sonra tekrar tetiklendi');
         // ikinci olum: hak kullanildi -> dogrudan sonuc karti, yeni rekor efektleri
-        await deger('__suzulAcik = false; __durum.isik = 0; __durum.dokunulmaz = 0; 1');
-        await bekle('document.getElementById("abSonuc").classList.contains("show")', 5000);
-        await sleep(150);
+        await sinifIzle('abSonuc', 'show', 'sonuc');
+        await deger('window.__t0 = performance.now(); __suzulAcik = false; __durum.isik = 0; __durum.dokunulmaz = 0; 1');
+        await bekle('document.getElementById("abSonuc").classList.contains("show") && __say.konfeti >= 1 && __say.baslik >= 1 && __say.say >= 1', { ad: 'Suzul sonuc karti + yeni rekor efektleri' });
+        await sureAltinda('__sT.sonuc', 5000, 'Suzul sonuc karti');
+        await kare(9);                                              // eski 150 ms
         assert.strictEqual(await deger('__teklifSayi'), 1);
         assert.deepStrictEqual(await deger('[__say.konfeti, __say.baslik, __say.say]'), [1, 1, 1]);
         assert.ok(/Rekor!/.test(await deger('document.getElementById("abSonBaslik").innerHTML')));
         await ekran(seviye + '-suzul-sonuc');
-        await bekle('!Efekt.durum().raf', 3000);
+        await efektBitti(3000, 'Suzul sonuc efekti bitti');
         const p = await deger('AppProgress.atesBocegi.rekor');
         assert.strictEqual(await deger('document.querySelector(".ab-sonpuan").textContent'), p.toLocaleString('tr-TR'));
         hataYok();
@@ -843,9 +982,14 @@ async function entegrasyon() {
     }
     cdp.ws.close();
   } finally {
-    try { c.kill(); } catch (e) { /* kapanmis */ }
+    const canli = c.exitCode === null && c.signalCode === null;      // Chrome ana sureci hala calisiyor mu
+    const cikti = new Promise(r => { if (canli) c.once('exit', r); else r(); });
+    // Chrome yardimci surecleri sunucuya acik baglanti tutar; yuk altinda sunucu / surec kapanmayip testi asili birakiyordu
+    if (canli && process.platform === 'win32' && c.pid) { try { cp.spawnSync('taskkill', ['/PID', String(c.pid), '/T', '/F'], { stdio: 'ignore' }); } catch (e) { /* kapanmis */ } }
+    if (canli) { try { c.kill(); } catch (e) { /* kapanmis */ } }
+    if (srv.closeAllConnections) srv.closeAllConnections();
     srv.close();
-    await sleep(300);
+    if (canli) await Promise.race([cikti, sleep(5000)]);                   // Chrome sureci kapanana kadar (olay: 'exit'; en cok 5 sn, dosya kilidi icin)
     try { fs.rmSync(dizin, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { /* gecici dizin */ }
   }
 }
@@ -853,4 +997,6 @@ async function entegrasyon() {
 (async () => {
   if (!YALNIZ_BIRIM) { console.log('oyun entegrasyonu (headless Chrome)'); await entegrasyon(); }
   console.log(gecti + ' test gecti' + (atlandi ? ', ' + atlandi + ' atlandi' : ''));
-})().catch(e => { console.log('HATA ' + e.stack); process.exitCode = 1; });
+})().catch(e => { console.log('HATA ' + e.stack); process.exitCode = 1; })
+  // Yuk altinda artakalan Chrome yardimci sureci / acik baglanti olay dongusunu acik tutup testi sonsuza dek asili birakabiliyordu: sonuc yazildiktan sonra zorla cik
+  .then(() => setTimeout(() => process.exit(process.exitCode || 0), 300));
