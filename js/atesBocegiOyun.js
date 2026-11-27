@@ -662,7 +662,7 @@
   }
 
   // 13: salinan engel = orumcek. Carpma kutusu yalniz govde (e.x..e.x+w, e.y..e.y+h). Ust yandaki tavandan ipe asilidir (ip
-  // yalniz gorsel); alt yandaki (zemin tarafi) ipsiz cizilir: zeminden cikan ip asili gorunmuyordu. Renkler engel paletinden
+  // yalniz gorsel); alt yandaki (zemin tarafi) orumcek degil cekirge cizilir (cekirgeCiz). Renkler engel paletinden
   // (rk.dolgu / rk.kenar: kontrast testi engellerle ayni).
   function orumcekCiz(c, e) {
     var cx = e.x + e.w / 2, cy = e.y + e.h / 2, lw = c.lineWidth, i, sy, k, dx, ph;
@@ -695,10 +695,68 @@
     c.globalAlpha = 1; c.lineWidth = lw; c.fillStyle = rk.dolgu; c.strokeStyle = rk.kenar;
   }
 
+  // Zemin tarafindaki (yon 'alt') salinan engel = cekirge (yalniz gorsel: carpma kutusu, hareket, uretim orumcekle ayni).
+  // Ipsiz asili orumcek garip duruyordu; cekirge zeminden sicrayan yer canlisi, dikey salinim sicrama gibi okunur. Poz yalniz
+  // konumdan: p = (e.y - e.yc) / e.gen (1: en altta). Altta comelir (arka bacak Λ, diz yukarda), yukari ciktikca arka bacak
+  // uzar; azaltilmis harekette sabit poz. Cizim zarfi = carpma kutusu (x..x+w, y..y+h; yalniz anten ucu ~0,3 birim tasar),
+  // bacaklar kutunun altina (zemine) dogru. Zeminde (y = H, olum bandi Y_ALT..H icinde, en cok 1,1 birim) toprak kabarmasi.
+  // Renkler: koyu govde rk.dolgu + acik dis cizgi rk.kenar (engellerle ayni K1 kontrasti), sirt cizgisi ve goz pal.vurgu.
+  // Dusukte (sade): tek on bacak, tek anten; govde halkalari, goz halesi ve kabarma catlaklari yok.
+  function cekirgeCiz(c, e) {
+    var x0 = e.x, y0 = e.y, w = e.w, h = e.h, lw = c.lineWidth, p, k, a, hx, hy, rh, nx, ny, tx, ty, dx, dy, ln, ux, uy, bw, kx, ky, fx, fy, f;
+    p = e.gen > 0 ? (e.y - e.yc) / e.gen : 0; p = p < -1 ? -1 : (p > 1 ? 1 : p);
+    k = azHareketOn ? 0.5 : (p + 1) / 2;                                                       // 1: comelmis (altta), 0: uzamis (tepede)
+    a = x0 + w / 2;                                                                            // toprak kabarmasi (zeminde)
+    c.beginPath(); c.ellipse(a, H, w * 0.46, 1.1, 0, Math.PI, 6.2832); c.closePath();
+    c.fill(); c.stroke();
+    if (!sade) {
+      c.globalAlpha = 0.6; c.lineWidth = lw * 0.6; c.beginPath();
+      c.moveTo(a - w * 0.22, H - 0.2); c.lineTo(a - w * 0.1, H - 0.7); c.lineTo(a, H - 0.45);
+      c.moveTo(a + w * 0.12, H - 0.2); c.lineTo(a + w * 0.22, H - 0.65);
+      c.stroke(); c.globalAlpha = 1;
+    }
+    c.lineWidth = lw * 0.8; c.beginPath();                                                     // ince bacaklar: zemine dogru
+    c.moveTo(x0 + w * 0.4, y0 + h * 0.38); c.lineTo(x0 + w * 0.13, y0 + h * (0.5 + 0.08 * k)); c.lineTo(x0 + w * 0.08, y0 + h * (0.84 + 0.12 * k));
+    if (!sade) { c.moveTo(x0 + w * 0.5, y0 + h * 0.48); c.lineTo(x0 + w * 0.3, y0 + h * (0.64 + 0.08 * k)); c.lineTo(x0 + w * 0.36, y0 + h * (0.9 + 0.08 * k)); }
+    kx = x0 + w * (0.86 + 0.11 * k); ky = y0 + h * (0.74 - 0.5 * k);                           // arka (sicrama) bacagi: diz
+    fx = x0 + w * (0.97 - 0.27 * k); fy = y0 + h * 0.98;                                       // ayak
+    c.moveTo(kx, ky); c.lineTo(fx, fy); c.lineTo(fx - w * 0.12, fy);                          // kaval + ayak
+    c.stroke();
+    c.beginPath(); c.moveTo(x0 + w * 0.58, y0 + h * 0.5); c.lineTo(kx, ky);                    // kalin uyluk: acik kenar + koyu ic
+    c.lineWidth = 0.7 + 2 * lw; c.stroke();
+    c.strokeStyle = rk.dolgu; c.lineWidth = 0.7; c.stroke();
+    c.strokeStyle = rk.kenar; c.lineWidth = lw;
+    nx = x0 + w * 0.4; ny = y0 + h * 0.3; tx = x0 + w * 0.78; ty = y0 + h * 0.74;              // govde ekseni (boyun -> kuyruk)
+    dx = tx - nx; dy = ty - ny; ln = Math.sqrt(dx * dx + dy * dy); ux = dx / ln; uy = dy / ln;
+    hx = x0 + w * 0.3; hy = y0 + h * 0.2; rh = Math.min(w * 0.17, h * 0.14); bw = w * 0.18;
+    c.beginPath(); c.ellipse((nx + tx) / 2, (ny + ty) / 2, ln / 2 + rh * 0.5, bw, Math.atan2(dy, dx), 0, 6.2832);   // govde
+    c.moveTo(hx + rh, hy); c.arc(hx, hy, rh, 0, 6.2832);                                       // bas (sola, oyuncuya bakar)
+    c.fill(); c.stroke();
+    c.lineWidth = lw * 0.6; c.beginPath();                                                     // anten(ler)
+    c.moveTo(hx - rh * 0.4, hy - rh * 0.8); c.quadraticCurveTo(hx - rh * 0.9, y0 - 0.2, x0 - 0.3, y0 + 0.25);
+    if (!sade) { c.moveTo(hx, hy - rh); c.quadraticCurveTo(hx - rh * 0.3, y0 - 0.5, x0 + w * 0.08, y0 - 0.3); }
+    c.stroke();
+    if (!sade) {                                                                               // karin halkalari
+      c.globalAlpha = 0.5; c.beginPath();
+      for (f = 0.12; f < 0.45; f += 0.14) {
+        c.moveTo(tx - ux * ln * f + uy * bw * 0.75, ty - uy * ln * f - ux * bw * 0.75);
+        c.lineTo(tx - ux * ln * f - uy * bw * 0.75, ty - uy * ln * f + ux * bw * 0.75);
+      }
+      c.stroke(); c.globalAlpha = 1;
+    }
+    c.strokeStyle = pal.vurgu; c.lineWidth = lw * 1.1; c.beginPath();                          // sirt (kanat) cizgisi: tema vurgusu
+    c.moveTo(nx + ux * 0.3 + uy * bw * 0.5, ny + uy * 0.3 - ux * bw * 0.5); c.lineTo(tx + ux * rh * 0.4 + uy * bw * 0.3, ty + uy * rh * 0.4 - ux * bw * 0.3);
+    c.stroke();
+    a = Math.max(0.2, rh * 0.32);                                                              // goz: acik hale + vurgu cekirdek (duz daire)
+    if (!sade) { c.globalAlpha = 0.35; c.fillStyle = rk.kenar; c.beginPath(); c.arc(hx - rh * 0.35, hy - rh * 0.1, a * 1.8, 0, 6.2832); c.fill(); c.globalAlpha = 1; }
+    c.fillStyle = pal.vurgu; c.beginPath(); c.arc(hx - rh * 0.35, hy - rh * 0.1, a, 0, 6.2832); c.fill();
+    c.globalAlpha = 1; c.lineWidth = lw; c.fillStyle = rk.dolgu; c.strokeStyle = rk.kenar;
+  }
+
   function engelCiz(c, e) {
     var a, mx, yy, k, lw;
     if (e.tur === 'dal') dalCizSprite(c, e, e.yon === 'ust');
-    else if (e.tur === 'salinan') orumcekCiz(c, e);
+    else if (e.tur === 'salinan') { if (e.yon === 'alt') cekirgeCiz(c, e); else orumcekCiz(c, e); }
     else if (e.tur === 'ag') agCiz(c, e);
     else if (e.tur === 'kus') kusCiz(c, e);
     else if (e.tur === 'dusen') {
