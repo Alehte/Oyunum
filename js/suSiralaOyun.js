@@ -141,6 +141,15 @@
   }
 
   /* Bir sisede renk tamamlandiysa etrafinda konfeti patlat */
+  /* HIS (js/efekt.js Efekt.his; seviyeler Efekt.HIS_OLAY siralaRenk / siralaBolum): yalniz gorsel. Sallanan oge tahta
+     kapsayicisi (.ss-board-wrap); dokunma DOM isabetiyle, dokum / konfeti konumu ayni kapsayici icinde farktan olculur: etkilenmez.
+     Efekt.js yuklu degilse ya da ekran sahne disindaysa hicbir sey yapmaz. */
+  function hisHedef() { var t = $('ssTahta'); return t && t.parentNode; }
+  function hisVer(ad) {
+    var E = global.Efekt, el = hisHedef();
+    if (!E || !E.his || !E.HIS_OLAY || !el || (el.closest && el.closest('.offstage'))) return;
+    E.his(E.HIS_OLAY[ad], el);
+  }
   function tamamlanmaKontrol(i) {
     var d = oyun.durum;
     var bitti = d.tupler[i].length > 0 && d.gizli[i] === 0 &&
@@ -158,6 +167,7 @@
     tup.classList.add('ss-tamamlandi');
     kapakIndir(tup);
     ses('tamam');
+    hisVer('siralaRenk');
   }
 
   function ilerleme() {
@@ -1005,6 +1015,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     if (sonrakiBtn) sonrakiBtn.style.display = no < TOPLAM_BOLUM ? 'block' : 'none';
     sikistiGizle();
     kutu.classList.add('show');
+    hisVer('siralaBolum');
     /* Gecis reklami sayaci: tamamlandi ekrani acilirken bir kez (bolumKaydet bu oyun icin tek sefer doner) */
     if (global.Reklam && typeof global.Reklam.bolumTamamlandi === 'function') {
       try { global.Reklam.bolumTamamlandi({ oyun: 'ss', bolum: no }); } catch (e) {}

@@ -17,7 +17,7 @@ Liste büyütülmez; yeni kod istisna eklemez.
 2. **Okuma ve yazma karışmaz (layout thrash yok).** Döngüde `offsetLeft/Width`, `getBoundingClientRect`,
    `clientWidth` okuyup hemen DOM'a yazma yok: geometri işin başında tek geçişte okunur (örnek: `tempoKup.js hucreGeo`).
    Animasyonu baştan başlatmak için `void el.offsetWidth` yerine Web Animations (`el.animate(...)`) ya da sınıfı iki kare
-   sonra yeniden ekleme (`tempoKup.js sars`).
+   sonra yeniden ekleme.
 3. **`will-change` yalnız gerçekten canlanan, kısa ömürlü öğede.** Kalıcı ve çok sayıdaki öğede (`.tp-cell`,
    `.kc-snake`, `.mk-kart`, `.app-screen`, `.bd-tile`) yok. Tarayıcı transform geçişi süresince katmanı kendisi açar.
    Ölçülmüş tek istisna 2048 `.tile` (`will-change:translate`): her hamlede tahtadaki karoların çoğu kayar; kalıcı
@@ -67,7 +67,7 @@ Liste büyütülmez; yeni kod istisna eklemez.
 |---|---|
 | yüksek | mevcut görünüm, birebir (CSS'te `data-kalite="yuksek"` kuralı yok). Canvas DPR tavanı 2. |
 | orta | `backdrop-filter` kapalı; çok sayıdaki/sürüklenen öğede `drop-shadow` kapalı (Kaçış gövdeleri, Tempo hayaleti, kutu SVG); market kart parlamaları küçük; kilitli önizlemede filtre yerine saydamlık; Tempo blok gölgesi sade; parçacık %60; canvas DPR 1,5. |
-| düşük | ortadakiler + büyük gölgeler kalkar (2048 karo parlaması, kartlar), Tempo blok gradyanı yok, sonsuz dekor animasyonları durur (başlık, yol ışığı, yağmur, yıldızlar, efsanevi parıltı, tema ışığı, nefes), ekran geçişi 0,18 sn, parçacık %30, Tempo sarsma yerine tek kare parlama, Süzül'de dekor sızıntısı yok (ara tuval yok; karanlık: dış bölge düz dolgu, gradyan yalnız ışık halkasında; arka plan yalnız ışık dairesinin satırlarında, zemin dolgusu yok) ve DPR 1. |
+| düşük | ortadakiler + büyük gölgeler kalkar (2048 karo parlaması, kartlar), Tempo blok gradyanı yok, sonsuz dekor animasyonları durur (başlık, yol ışığı, yağmur, yıldızlar, efsanevi parıltı, tema ışığı, nefes), ekran geçişi 0,18 sn, parçacık %30, sallama yerine yalnız his parlaması (tüm oyunlar), Süzül'de dekor sızıntısı yok (ara tuval yok; karanlık: dış bölge düz dolgu, gradyan yalnız ışık halkasında; arka plan yalnız ışık dairesinin satırlarında, zemin dolgusu yok) ve DPR 1. |
 
 - **Seçim:** Ayarlar > Grafik kalitesi: Otomatik / Yüksek / Orta / Düşük. `html[data-kalite]` her zaman yazılıdır
   (betik `<head>` içinde, ilk boyamadan önce).
@@ -175,6 +175,10 @@ Liste büyütülmez; yeni kod istisna eklemez.
   yuksek --tekrar 3` (GPU yolu, 4x, 3 koşunun ortancası; önce = his yokken aynı adımlar): `his-2048` (maks his sırasında
   kaydırma) medyan 16,7 / p95 16,8 ms (önce 16,7 / 16,8), > 50 ms kare 0 → 1-2, boyama ~78 → ~90 ms toplam; `efekt-2048` (hedef
   kutlaması) 16,7 / 16,9 ms (önce aynı). Bütçe içinde.
+  Oyunlar (olay -> seviye tek tabloda, `Efekt.HIS_OLAY`): 2048 `.board-wrap`, Tempo `#tpBoardWrap` (eski CSS `.tp-sars` kaldırıldı;
+  sürükleme ölçüsü `tempoKup.js olcu` sallanmayan konuma çevrilir, hayalet `body`'de), Kaçış `.kc-board-wrap`, Sırala Dur
+  `.ss-board-wrap` / `#ssoSahne`, Süzül `#abTuval` görseli (ölçü `#abAlan`'dan, girdi koordinatsız; bölge geçişi yalnız parlama).
+  Sık olaylarda (ışık / kıvılcım toplama, tek parça yerleştirme) his yok.
 
 ## 3. Bütçeler (ölçülmüş)
 

@@ -1036,6 +1036,15 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
 
   /* Bir normal sise (erlenmayer degil) tek renkle tam dolduysa konfeti + kapak kapat.
      Erlenmayerler kendi "olustu" kutlamasini uygulaKaristir() icinde zaten yapiyor. */
+  /* HIS (js/efekt.js Efekt.his; seviyeler Efekt.HIS_OLAY siralaRenk / siralaBolum): yalniz gorsel. Sallanan oge tahta
+     kapsayicisi (#ssoSahne); dokunma DOM isabetiyle, dokum / konfeti konumu ayni kapsayici icinde farktan olculur: etkilenmez.
+     Efekt.js yuklu degilse ya da ekran sahne disindaysa hicbir sey yapmaz. */
+  function hisHedef() { return $('ssoSahne'); }
+  function hisVer(ad) {
+    var E = global.Efekt, el = hisHedef();
+    if (!E || !E.his || !E.HIS_OLAY || !el || (el.closest && el.closest('.offstage'))) return;
+    E.his(E.HIS_OLAY[ad], el);
+  }
   function tamamlanmaKontrol(i) {
     var d = oyun.durum;
     if (d.kapMi[i]) return;
@@ -1053,6 +1062,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     tup.classList.add('ss-tamamlandi');
     kapakIndir(tup);
     ses('tamam');
+    hisVer('siralaRenk');
   }
 
   /* Kapak: sise doluyken gorunmez (dokum bitince tamamlanmaKontrol indirir);
@@ -1267,6 +1277,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     var sonrakiBtn = $('ssoSonrakiBtn');
     if (sonrakiBtn) sonrakiBtn.style.display = no < TOPLAM_OZEL ? 'block' : 'none';
     kutu.classList.add('show');
+    hisVer('siralaBolum');
 
     sonKazanilan = Math.min(TOPLAM_OZEL, no + 1);
 

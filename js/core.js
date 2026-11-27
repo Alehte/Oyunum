@@ -89,10 +89,10 @@
   //   - ayni dosya iki kez indirilmez / calistirilmaz; inemeyen dosya bir
   //     sonraki denemede yeniden istenir.
   const OYUN_DOSYALARI = {
-    // js/efekt.js: ortak gorsel efektler (konfeti, titreme, rekor); skor tutan uc oyunda ilk, bir kez calisir
+    // js/efekt.js: ortak gorsel efektler (konfeti, titreme, rekor, his sallama / parlama); her oyunda ilk, bir kez calisir
     h2048:    ['js/efekt.js', 'js/hedef2048.js'],
-    kacis:    ['js/bolumler.js', 'js/ozel_bolumler.js', 'js/kacis.js'],
-    susirala: ['js/suSirala.js', 'js/suSiralaBolumler.js', 'js/suSiralaOzel.js', 'js/suSiralaJoker.js',
+    kacis:    ['js/efekt.js', 'js/bolumler.js', 'js/ozel_bolumler.js', 'js/kacis.js'],
+    susirala: ['js/efekt.js', 'js/suSirala.js', 'js/suSiralaBolumler.js', 'js/suSiralaOzel.js', 'js/suSiralaJoker.js',
                'js/suSiralaOyun.js', 'js/suSiralaOzelOyun.js'],
     tempo:    ['js/efekt.js', 'js/tempoCekirdek.js', 'js/tempoKup.js'],
     ates:     ['js/efekt.js', 'js/atesBocegi.js', 'js/atesBocegiOyun.js']

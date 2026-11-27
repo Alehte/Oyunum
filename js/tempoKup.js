@@ -311,21 +311,15 @@
     setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, omur);
   }
 
-  // Sarsma: sinifi kaldir, iki kare sonra yeniden ekle (animasyon bastan baslar; eski "void offsetWidth" zorunlu yerlesim yapiyordu).
-  // Dusuk kalitede (Kalite.efektAcikMi('titreme') false) sarsma yerine efekt katmaninda tek kisa parlama.
-  var sarsNo = 0;
-  function sars(guc) {
-    if (azHareket()) return;
-    if (window.Kalite && !window.Kalite.efektAcikMi('titreme')) {
-      var f = document.createElement('div');
-      f.className = 'tp-flas';
-      fxEl.appendChild(f);
-      setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 220);
-      return;
-    }
-    var sinif = guc > 1 ? 'tp-sars-guclu' : 'tp-sars', no = ++sarsNo;
-    sarmal.classList.remove('tp-sars', 'tp-sars-guclu');
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (no === sarsNo) sarmal.classList.add(sinif); }); });
+  // Sarsma: ortak his sistemi (js/efekt.js Efekt.his; tek sallama yuvasi, ayni hamledeki rekor ani titremesiyle birlikte en yuksegi
+  // kazanir, cift sallama yok). Eski CSS sarsmasi (.tp-sars) kaldirildi. Seviye: Efekt.HIS_OLAY tempoHat / tempoCarpan / tempoTam.
+  // Yalniz tahta sarmali (#tpBoardWrap) sallanir, parca yerlesince (yerlestir) tetiklenir; surukleme hayaleti body'de ve surukleme
+  // olcusu (olcu) sallanmayan konuma cevrilir: parca / parmak koordinati kaymaz. Dusuk kalite / "Ekran sallama" kapali: yalniz parlama.
+  function sars(e) {
+    var E = window.Efekt;
+    if (!E || !E.his || !E.hisSeviyeTempo || !efektEkranda()) return;
+    var s = E.hisSeviyeTempo(e.hat, e.carpan, e.tam);
+    if (s > 0) E.his(s, sarmal);
   }
 
   // Hat temizliginde hucrelerden sacilan parcaciklar. Sayi ve mesafe komboyla
@@ -480,14 +474,14 @@
     // ses + titreşim + yazılar
     if (e.tam) {
       yazi('tp-fullclear', '<span>TAM TEMİZLİK!</span><b>+' + yaz(e.puanTam + e.puanHat) + '</b>', 1900);
-      kutlama(); sars(2);
+      kutlama(); sars(e);
       dizi([[523, .14, .14, 0], [659, .14, .14, 80], [784, .14, .14, 160], [1047, .16, .15, 240], [1319, .36, .16, 340]], 'triangle');
       titre([20, 50, 20, 50, 30]);
     } else if (e.hat) {
       var soz = OVGU[Math.min(e.hat, OVGU.length - 1)];
       var tempoYazi = e.carpan > 1 ? '<em>TEMPO x' + e.carpan + '</em>' : '';
       yazi('tp-combo', (soz ? '<span>' + soz + '</span>' : '') + tempoYazi + '<b>+' + yaz(e.puanHat) + '</b>', 1050);
-      if (e.hat > 1 || e.carpan > 2) sars(e.hat > 2 ? 2 : 1);
+      sars(e);
       var taban = (500 + e.hat * 70) * Math.pow(1.06, Math.min(e.seri - 1, 8));
       dizi([[taban, .12, .12, 0], [taban * 1.26, .12, .12, 65], [taban * 1.5, .2, .13, 130]], 'triangle');
       titre(e.hat > 1 ? [14, 36, 14] : 16);
@@ -625,7 +619,20 @@
   // ---------------------------------------------------------------
   function olcu() {
     var a = hucreler[0].getBoundingClientRect(), b = hucreler[1].getBoundingClientRect();
-    return { sol: a.left, ust: a.top, adim: b.left - a.left, boy: a.width };
+    var m = { sol: a.left, ust: a.top, adim: b.left - a.left, boy: a.width };
+    // His sallamasi (js/efekt.js) tahta sarmalina translate (seviye 6'da + scale) verir. Olcu suruklemenin basinda bir kez alinir:
+    // sarmal o an sallaniyorsa sallanmayan konuma cevrilir (hedef hucre / hayalet boyu kaymaz). Transform yokken olcu aynen.
+    var cs = window.getComputedStyle ? window.getComputedStyle(sarmal) : null, t = cs && cs.transform;
+    var v = t && t !== 'none' ? /matrix\(([^)]+)\)/.exec(t) : null;
+    if (v) {
+      // ekran = U + O + d + s * (p - O)   (U: sallanmayan kutunun sol-ust kosesi, O: transform-origin, d: oteleme, s: olcek)
+      var p = v[1].split(','), s = Number(p[0]) || 1, dx = Number(p[4]) || 0, dy = Number(p[5]) || 0;
+      var o = String(cs.transformOrigin).split(' '), ox = parseFloat(o[0]) || 0, oy = parseFloat(o[1]) || 0, R = sarmal.getBoundingClientRect();
+      var ux = R.left - ox * (1 - s) - dx, uy = R.top - oy * (1 - s) - dy;
+      m.sol = ux + ox + (a.left - ux - ox - dx) / s; m.ust = uy + oy + (a.top - uy - oy - dy) / s;
+      m.adim /= s; m.boy /= s;
+    }
+    return m;
   }
 
   var onizlenen = [];

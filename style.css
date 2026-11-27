@@ -358,12 +358,7 @@
   @keyframes tpYagmur{0%{opacity:1; transform:translate(0,0) rotate(0);}
     85%{opacity:1;} 100%{opacity:0; transform:translate(var(--dx), var(--dy)) rotate(var(--don));}}
 
-  /* --- ekran sarsintisi --- */
-  .tp-board-wrap.tp-sars{animation:tpSars .26s ease;}
-  .tp-board-wrap.tp-sars-guclu{animation:tpSarsG .38s ease;}
-  @keyframes tpSars{0%,100%{transform:translate(0,0);} 25%{transform:translate(-3px,2px);} 55%{transform:translate(3px,-2px);} 80%{transform:translate(-1px,1px);}}
-  @keyframes tpSarsG{0%,100%{transform:translate(0,0);} 15%{transform:translate(-6px,3px);} 35%{transform:translate(6px,-4px);}
-    55%{transform:translate(-4px,-2px);} 75%{transform:translate(3px,3px);}}
+  /* --- ekran sarsintisi: ortak his sistemi (js/efekt.js Efekt.his, Web Animations; tempoKup.js sars) --- */
 
   /* --- tepsi --- */
   .tp-tray{display:flex; justify-content:space-around; align-items:center; gap:6px;
@@ -2390,10 +2385,6 @@
   /* agir gecisler kisalir */
   html[data-kalite="dusuk"] .app-screen{transition-duration:.18s;}
   html[data-kalite="dusuk"] .sheet{transition-duration:.2s;}
-  /* titreme yerine tek kare parlama (Kalite.efektAcikMi('titreme') false iken Tempo efekt katmanina eklenir) */
-  .tp-flas{position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:21; background:rgba(255,236,190,.28);
-    opacity:0; animation:tpFlas .16s ease-out;}
-  @keyframes tpFlas{0%{opacity:1;} 100%{opacity:0;}}
 
 /* === EFEKTLER (js/efekt.js; docs/PERFORMANS.md) ===
    Tek tam ekran tuval: .phone icinde, dokunmayi yutmaz, yalniz efekt varken gorunur (bitince gizlenir, rAF durur).

@@ -19,7 +19,8 @@
 // API: Efekt.konfeti(o), Efekt.patlama(x, y, o), Efekt.titre(el, sure, siddet), Efekt.parla(el), Efekt.nabiz(el, olcek, sure),
 //      Efekt.baslik(el), Efekt.say(el, hedef, o), Efekt.vurgu(kutu, etiket, metin, sure), Efekt.vurguKaldir(kutu, etiket),
 //      Efekt.rekorIzci(eskiRekor, mevcut), Efekt.dur(), Efekt.durum(),
-//      Efekt.his(seviye, el, o) (sallama + parlama kademesi, tablo HIS; olay -> seviye HIS_OLAY), Efekt.hisDurum(), Efekt.hisSeviye2048(deger)
+//      Efekt.his(seviye, el, o) (sallama + parlama kademesi, tablo HIS; olay -> seviye HIS_OLAY), Efekt.hisDurum(), Efekt.hisSeviye2048(deger),
+//      Efekt.hisSeviyeTempo(hat, carpan, tam)
 (function () {
   'use strict';
 
@@ -50,11 +51,28 @@
     { genlik: 18,  sure: 650, parlama: 0.35, kayma: 0.9, olcek: 0.015, bekleme: 600, konfeti: 90 }
   ];
   var HIS_GENISLIK = 390, HIS_ORTA = 0.6, HIS_AZ_PARLAMA = 0.4;   // orta kalitede sallama %60; azaltilmis harekette parlama %40
-  // Olay -> seviye (oyunlar buradan okur; IS 6 oyunlari da buraya eklenir).
+  // Olay -> seviye: TUM oyunlarin his kademeleri bu tek tabloda (oyunlar buradan okur; sallanan oge oyunda, yorumda yazili).
+  // Sik olaylar (Suzul isik / kivilcim toplama, Tempo tek parca yerlestirme, 2048 < 128 birlesme) bilerek tabloda yok: sallama yok.
   var HIS_OLAY = {
+    // Hedef 2048 (sallanan: .board-wrap)
     h2048: [[2048, 6], [1024, 4], [512, 3], [256, 2], [128, 1]],   // birlesmede olusan karo >= esik -> seviye (ilk eslesen); < 128: 0
     h2048Rekor: 3,                                                  // kosu ici rekor ani (eski titre 320 ms / 4 px karsiligi)
-    h2048Hedef: 6                                                   // hedef karo kutlamasi (tahta acildi; 4096, 8192 ... de)
+    h2048Hedef: 6,                                                  // hedef karo kutlamasi (tahta acildi; 4096, 8192 ... de)
+    // Tempo Kup (sallanan: #tpBoardWrap; parca yerlesince; ikinci sansin "bosluklara uyan" parcalari da ayni kural)
+    tempoHat: [0, 1, 2, 4, 5],                                      // ayni hamlede temizlenen hat sayisi -> seviye (4+ hat: 5)
+    tempoCarpan: 3,                                                 // tempo carpani >= 3 iken 1-2 hat bir kademe yuksek (1 -> 2, 2 -> 3)
+    tempoTam: 6,                                                    // tam ekran temizligi (tahta bos): maks + mevcut konfeti
+    // Kacis? (sallanan: .kc-board-wrap)
+    kacisKalp: 2,                                                   // kalp kaybi (engelli yilana dokunma; son kalp dahil)
+    kacisBolum: 3,                                                  // bolum tamamlandi (+ mevcut konfeti / kutlama)
+    // Sirala Dur (sallanan: .ss-board-wrap; ozel bolumde #ssoSahne)
+    siralaRenk: 1,                                                  // bir sise tek renkle tamamlandi (+ mevcut konfeti)
+    siralaBolum: 3,                                                 // bolum tamamlandi (+ mevcut sonuc konfetisi)
+    // Karanlikta Suzul (sallanan: #abTuval gorseli; olcu / carpisma / fizik oyun birimlerinde, etkilenmez)
+    suzulCarpma: 3,                                                 // engel / ag / sarmasik / bomba hasari, tavana carpma (sersem)
+    suzulOlum: 4,                                                   // kosu bitti (isik bitti / zemin)
+    suzulBolge: 2,                                                  // kademe gecisi ("Bolge N"): yalniz parlama (sallama yok)
+    suzulRekor: 4                                                   // kosu ici rekor asildi (mevcut rekor efektiyle; eski titre 300 ms / 3 px)
   };
 
   // ---- kendi rastgele ureteci (Math.random'a dokunmaz) ----
@@ -434,6 +452,13 @@
     for (var i = 0; i < T.length; i++) if (deger >= T[i][0]) return T[i][1];
     return 0;
   }
+  // Tempo: temizlenen hat sayisi, tempo carpani, tam temizlik -> seviye
+  function hisSeviyeTempo(hat, carpan, tam) {
+    if (tam) return HIS_OLAY.tempoTam;
+    var T = HIS_OLAY.tempoHat, h = Math.max(0, Math.min(T.length - 1, hat | 0)), s = T[h];
+    if (s > 0 && h <= 2 && carpan >= HIS_OLAY.tempoCarpan) s++;
+    return s;
+  }
   function hisGenislik() {
     if (!hisGen) { var p = document.querySelector('.phone'); hisGen = (p && p.clientWidth) || window.innerWidth || HIS_GENISLIK; }
     return hisGen;
@@ -623,7 +648,7 @@
   window.Efekt = {
     konfeti: konfeti, patlama: patlama, titre: titre, parla: parla, nabiz: nabiz, baslik: baslik, say: say,
     vurgu: vurgu, vurguKaldir: vurguKaldir, rekorIzci: rekorIzci, dur: durdur,
-    his: his, hisDurum: hisDurum, hisSeviye2048: hisSeviye2048, HIS: HIS, HIS_OLAY: HIS_OLAY,
+    his: his, hisDurum: hisDurum, hisSeviye2048: hisSeviye2048, hisSeviyeTempo: hisSeviyeTempo, HIS: HIS, HIS_OLAY: HIS_OLAY,
     // test kancalari (saf): seviye -> parametre, cakisma karari, titre esdegeri; _hisBosalt: biriken istegi hemen uygula
     _hisParam: hisParam, _hisKarar: hisKarar, _titreSeviye: titreSeviye, _hisKareler: hisKareler, _hisBosalt: hisBosalt,
     // test / olcum: anlik durum (cagri basina tek nesne; dongude kullanilmaz)

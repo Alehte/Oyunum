@@ -409,9 +409,18 @@
         wrap.appendChild(d);
       }
     }
+    // HIS (js/efekt.js Efekt.his; seviyeler Efekt.HIS_OLAY kacisKalp / kacisBolum): yalniz gorsel. Sallanan oge tahta kapsayicisi
+    // (.kc-board-wrap: cerceve + yakinlastirma kutusu birlikte kayar). Dokunma DOM isabetiyle bulunur; olcu (kcMeasure) farktan
+    // alinir, kaydirma / yakinlastirma ayni kapsayici icinde: etkilenmez. Efekt.js yuklu degilse / ekran disinda hicbir sey yapmaz.
+    function kcHis(ad){
+      const E = window.Efekt;
+      if(!E || !E.his || !E.HIS_OLAY || !kcEkranda()) return;
+      E.his(E.HIS_OLAY[ad], document.querySelector('#screen-kacis-level1 .kc-board-wrap'));
+    }
     function loseHeart(){
       if(kcHearts <= 0) return;
       kcHearts--;
+      kcHis('kacisKalp');
       renderHearts(kcHearts);
       renderHintBtn();
       if(kcHearts === 0){
@@ -713,6 +722,7 @@
       }
       kcOverlayEl.classList.add('show');
       burstConfetti();
+      kcHis('kacisBolum');
       if(window.AppFX) window.AppFX.seq([[523.25,.16,.13,0],[659.25,.16,.13,90],[783.99,.16,.13,180],[1046.5,.3,.15,270]], 'triangle');
       setTimeout(() => {
         const devam = () => {

@@ -1347,7 +1347,16 @@
     var kutu = puanEl.parentNode, r = kutu.getBoundingClientRect();
     E.vurgu(kutu, kutu.querySelector('.l'), 'Rekor!', 1800);
     E.patlama(r.left + r.width / 2, r.top + r.height / 2, { adet: 24, renkler: pal ? [pal.isik, pal.toz, pal.vurgu] : null });
-    E.titre(tuval, 300, 3);
+    if (E.his) E.his(E.HIS_OLAY.suzulRekor, tuval); else E.titre(tuval, 300, 3);
+  }
+  // HIS (js/efekt.js Efekt.his; seviyeler Efekt.HIS_OLAY suzul*): yalniz gorsel. Sallanan oge oyun tuvalinin GORSELI (#abTuval, CSS
+  // transform); tuvalin olcusu alan ogesinden (boyutla: #abAlan) okunur, girdi koordinatsizdir (bas / birak), carpisma / fizik / cizim
+  // oyun birimlerinde: hicbiri etkilenmez. Ayni karedeki olaylar (carpma + rekor + olum) birlesir, yalniz en yuksegi uygulanir.
+  // Isik / kivilcim toplama gibi sik olaylarda his yok. el null: yalniz parlama (kademe gecisi).
+  function hisVer(ad, el) {
+    var E = window.Efekt;
+    if (!E || !E.his || !E.HIS_OLAY || !efektEkranda()) return;
+    E.his(E.HIS_OLAY[ad], el);
   }
   // Sonuc karti, yeni rekorsa (icerik ve odul sonucGoster'de; burasi yalniz gosterir): baslik canlanir, konfeti yagar,
   // puan sayarak artar, sonra toplam jeton satiri ve altin sayaci kisa nabiz atar.
@@ -1477,23 +1486,25 @@
       else if (o.tur === 'hasar') {
         if (o.engel === 'dal') { ton(150, 50, 0.34, 'sawtooth', 0.13); ton(90, 40, 0.3, 'square', 0.05); titret([60, 30, 60]); }   // yarim bar: agir
         else { ton(220, 90, 0.2, 'sawtooth', 0.1); titret(35); }
+        hisVer('suzulCarpma', tuval);
       }
-      else if (o.tur === 'bomba') { ton(110, 38, 0.36, 'sine', 0.15); ton(190, 70, 0.14, 'triangle', 0.06); titret([45, 25, 45]); bombaPatlat(o.x - durum.mesafe, o.y); }
+      else if (o.tur === 'bomba') { ton(110, 38, 0.36, 'sine', 0.15); ton(190, 70, 0.14, 'triangle', 0.06); titret([45, 25, 45]); bombaPatlat(o.x - durum.mesafe, o.y); hisVer('suzulCarpma', tuval); }
       else if (o.tur === 'sarmasikUyari') { dizi([[880, .07, .09, 0], [880, .07, .09, 120]], 'square'); }
-      else if (o.tur === 'sarmasik') { ton(280, 150, 0.2, 'triangle', 0.1); ton(120, 80, 0.16, 'sine', 0.08); titret([25, 20, 25]); }
+      else if (o.tur === 'sarmasik') { ton(280, 150, 0.2, 'triangle', 0.1); ton(120, 80, 0.16, 'sine', 0.08); titret([25, 20, 25]); hisVer('suzulCarpma', tuval); }
       else if (o.tur === 'yutuldu') tozSon(o.x - durum.mesafe, o.y);     // sessiz (cok toz ayni anda yutulur); gorsel: alfa sonmesi
-      else if (o.tur === 'ag') { ton(300, 200, 0.12, 'sine', 0.07); titret(18); }
+      else if (o.tur === 'ag') { ton(300, 200, 0.12, 'sine', 0.07); titret(18); hisVer('suzulCarpma', tuval); }
       else if (o.tur === 'bolge') {
         eskiBolge = oncekiBolge; oncekiBolge = o.bolge;
         gecis = azHareketOn ? 1 : 0;
         dizi([[392, .12, .09, 0], [523, .12, .09, 100], [659, .2, .09, 200]], 'triangle');
       }
-      else if (o.tur === 'kademe') { if (!durum.bitti) bolgeYaz(o.kademe); }              // 13: "Bolge N" (sessiz; ayni adimda olum varsa yazi yok)
-      else if (o.tur === 'sersem') { ton(640, 320, 0.12, 'triangle', 0.08); ton(900, 700, 0.18, 'sine', 0.04); titret(20); }   // tavana carpma: hafif "tok"
+      else if (o.tur === 'kademe') { if (!durum.bitti) { bolgeYaz(o.kademe); hisVer('suzulBolge', null); } }              // 13: "Bolge N" (sessiz; ayni adimda olum varsa yazi yok)
+      else if (o.tur === 'sersem') { ton(640, 320, 0.12, 'triangle', 0.08); ton(900, 700, 0.18, 'sine', 0.04); titret(20); hisVer('suzulCarpma', tuval); }   // tavana carpma: hafif "tok"
       else if (o.tur === 'uyandi') { ton(500, 760, 0.08, 'sine', 0.05); }
       else if (o.tur === 'zemin') { ton(330, 660, 0.12, 'square', 0.06); }                 // zemine degme: kisa sicrama sesi (olum sesi bitti'de)
       else if (o.tur === 'bitti') {
         titret([30, 40, 60]);
+        hisVer('suzulOlum', tuval);
         olumTur = o.sebep === 'zemin' ? 'zemin' : 'isik';
         basili = false; isaretciler = 0; tusBasili = false;   // girdi kilidi (aktifMi zaten bitti'de girdiyi yutar)
         if (sansVar()) { odemeBekliyor = true; bekleyenOdemeYaz(); }   // ikinci sans teklifi sonme bitince: odeme teklif sonucuna kadar bekler (kapanirsa kayitta kalir)
