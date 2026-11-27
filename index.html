@@ -16,6 +16,30 @@
 <link rel="apple-touch-icon" href="launchericon-192x192.png">
 <link rel="preload" href="fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fredoka-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Yukleme bekcisi (stil dosyasindan ONCE kurulur ki onun hatasini da gorsun): yeni surum beklerken sayfa yeniden
+     yuklenir / gezilirse Chrome eski servis calisanini durdurabiliyor, islenen istekler aga duser (cevrimdisiyken iner).
+     Asil onlem asagidaki 'gec' ertelemesi (sayfa kapanirken etkinlesme olmaz); bu bekci yedektir: style.css ya da bir
+     betik inmediyse ya da core.js calismadiysa sayfa BIR KEZ yeniden yuklenir. Yeni surum bu arada etkinlesmez; yeniden
+     yukleme ayni yarisa yeniden girebilir ama ikisinin birden bozulma olasiligi tek seferinkinin karesidir, dongu yok.
+     Dongu engeli: sessionStorage bayragi (basarili acilista silinir; sessionStorage yoksa yenilenmez). Denetim:
+     tools/cevrimdisiTest.js 6. ve 7. adim. -->
+<script>
+(function () {
+  var BAYRAK = 'ait_yukle_yeniden', hata = false;
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && /stylesheet/i.test(t.rel)))) hata = true;
+  }, true);
+  window.addEventListener('load', function () {
+    var ss = null;
+    try { ss = window.sessionStorage; ss.getItem(BAYRAK); } catch (e) { ss = null; }
+    if (!hata && window.AppEkran) { if (ss) ss.removeItem(BAYRAK); return; }
+    if (!ss || ss.getItem(BAYRAK) || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+    ss.setItem(BAYRAK, '1');
+    location.reload();
+  });
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 <!-- grafik kalitesi (yuksek/orta/dusuk): html[data-kalite] ilk boyamadan once yazilsin diye head icinde; js/kalite.js -->
 <script src="js/kalite.js"></script>
@@ -615,11 +639,20 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       });
       // Yeni surum bekliyorsa: uygulama arka plana alindiginda ve oyuncu ana
       // ekrandayken sessizce gec. Oyunun ortasinda hicbir sey yenilenmez.
-      document.addEventListener('visibilitychange', function () {
+      // ~1 sn ertelenir ve gonderirken kosullar yeniden denetlenir: sayfa
+      // kapanirken / baska sayfaya gecerken de 'hidden' olur; o arada zamanlayici
+      // calismaz, boylece gezinmenin ortasinda etkinlesme olmaz.
+      var gecZamani = 0;
+      var gecUygunMu = function () {
         var ana = document.getElementById('screen-home');
-        if (document.hidden && kayit.waiting && ana && !ana.classList.contains('offstage')) {
-          kayit.waiting.postMessage({ tur: 'gec' });
-        }
+        return document.hidden && kayit.waiting && ana && !ana.classList.contains('offstage');
+      };
+      document.addEventListener('visibilitychange', function () {
+        if (gecZamani || !gecUygunMu()) return;
+        gecZamani = setTimeout(function () {
+          gecZamani = 0;
+          if (gecUygunMu()) kayit.waiting.postMessage({ tur: 'gec' });
+        }, 1000);
       });
     }).catch(function () { /* servis calisani kurulamadiysa oyun yine calisir */ });
     navigator.serviceWorker.addEventListener('controllerchange', function () {

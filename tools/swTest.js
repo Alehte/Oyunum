@@ -25,6 +25,7 @@ function ortamKur(secenek) {
   secenek = secenek || {};
   const kasalar = new Map();          // ad -> Map(yol -> yanit)
   const istekler = [];                // fetch'e gelen Request'ler
+  const sayac = { okunan: 0 };         // blob() ile govdesi okunan yanit sayisi
   const dinleyiciler = {};
 
   class Request {
@@ -35,7 +36,7 @@ function ortamKur(secenek) {
     return { ok: durum >= 200 && durum < 300, status: durum, statusText: '', type: 'basic', govde: govde,
              headers: basliklar || {}, basliklar: basliklar || {}, redirected: !!yonlenmis,
              clone() { return yanit(govde, durum, basliklar, yonlenmis); },
-             text() { return Promise.resolve(String(govde)); }, blob() { return Promise.resolve(govde); } };
+             text() { return Promise.resolve(String(govde)); }, blob() { sayac.okunan++; return Promise.resolve(govde); } };
   }
   // new Response(...) her zaman yonlendirilmemis (redirected=false) yanit kurar
   class Response {
@@ -65,7 +66,10 @@ function ortamKur(secenek) {
     if (secenek.eksik && secenek.eksik.indexOf(yol) >= 0) return Promise.resolve(yanit('', 404));
     if (!tamAdlaVar(yol)) return Promise.resolve(yanit('', 404));
     const yonlenmis = !!(secenek.yonlendir && secenek.yonlendir.indexOf(yol) >= 0);
-    return Promise.resolve(yanit(govdeBul(yol), 200, { 'Content-Type': 'x/' + yol }, yonlenmis));
+    const y = yanit(govdeBul(yol), 200, { 'Content-Type': 'x/' + yol }, yonlenmis);
+    // bekletilen: yanit, test secenek.birak() cagirana kadar gelmez (yavas / asili dosya)
+    if (secenek.bekletilen === yol) return new Promise(r => { secenek.birak = () => r(y); });
+    return Promise.resolve(y);
   }
   // Anahtarlar normal() ile saklanir (sorgu dahil); ignoreSearch sorguyu iki
   // tarafta da yok sayar.
@@ -88,8 +92,17 @@ function ortamKur(secenek) {
       }
     };
   }
+  // Gercek CacheStorage gibi: open olmayan onbellegi (bos) yaratir; match({cacheName}) olmayan onbellekte
+  // undefined doner (yaratmaz); cacheName yoksa onbellekleri yaratilma sirasiyla dener.
   const caches = {
     open(ad) { if (!kasalar.has(ad)) kasalar.set(ad, new Map()); return Promise.resolve(kasaYap(kasalar.get(ad))); },
+    has(ad) { return Promise.resolve(kasalar.has(ad)); },
+    match(r, ayar) {
+      if (ayar && ayar.cacheName !== undefined) {
+        return kasalar.has(ayar.cacheName) ? kasaYap(kasalar.get(ayar.cacheName)).match(r, ayar) : Promise.resolve(undefined);
+      }
+      return Array.from(kasalar.values()).reduce((z, m) => z.then(b => b || kasaYap(m).match(r, ayar)), Promise.resolve(undefined));
+    },
     keys() { return Promise.resolve(Array.from(kasalar.keys())); },
     delete(ad) { return Promise.resolve(kasalar.delete(ad)); }
   };
@@ -129,7 +142,7 @@ function ortamKur(secenek) {
     assert.ok(soz, 'respondWith cagrilmadi: ' + adres);
     return soz;
   }
-  return { ctx, kasalar, istekler, tetikle, gezin, iste, secenek };
+  return { ctx, kasalar, istekler, tetikle, gezin, iste, secenek, sayac };
 }
 const KAPSAM = 'https://ornek.test/Oyunum/';
 
@@ -213,6 +226,26 @@ dene('install: yonlendirilmis yanit temiz (redirected=false) yazilir, govde/duru
       assert.strictEqual(g.headers['Content-Type'], 'x/' + y);
     });
     assert.ok(Array.from(kasa.values()).every(g => !g.redirected));
+  });
+});
+
+// HTTP/1.1'de okunmayan govde baglantiyi dolu tutar: tek dosya beklerken digerlerinin govdesi okunmus olmali
+// (yoksa tarayicinin baglanti siniri dolunca kurulum asili kalir; tools/cevrimdisiTest.js no-store sunucusunda goruldu)
+dene('install: bir dosya beklerken gelen yanitlarin govdesi hemen okunur, onbellege hicbir sey yazilmaz; gelince hepsi yazilir', () => {
+  const o = ortamKur({ bekletilen: 'js/tempoKup.js' });
+  let bitti = false;
+  const soz = o.tetikle('install').then(() => { bitti = true; });
+  return new Promise(r => setImmediate(r)).then(() => {
+    assert.strictEqual(bitti, false, 'bekletilen dosya gelmeden kurulum bitti');
+    assert.strictEqual(o.sayac.okunan, HEPSI.length - 1, 'gelen yanitlarin govdesi okunmadi');
+    const k = o.kasalar.get(o.ctx.ONBELLEK);
+    assert.ok(!k || k.size === 0, 'tam set gelmeden yazildi');
+    o.secenek.birak();
+    return soz;
+  }).then(() => {
+    assert.strictEqual(o.sayac.okunan, HEPSI.length);
+    assert.deepStrictEqual(Array.from(o.kasalar.get(o.ctx.ONBELLEK).keys()).sort(), HEPSI.slice().sort());
+    assert.ok(Array.from(o.kasalar.get(o.ctx.ONBELLEK).values()).every(g => !g.redirected && g.status === 200));
   });
 });
 
@@ -406,6 +439,119 @@ dene('gezinme: gizlilik.html index.html yolundan gecmez (agdan, onbellegine yazi
       o.secenek.agYok = true;
       return o.gezin(KAPSAM + 'gizlilik.html');
     }).then(y => assert.ok(/gizlilik/.test(y.govde), 'cevrimdisi gizlilik acilmadi'));
+  }));
+
+// --- kendi onbellegi silinmis eski calisan (yeni surum etkinlesti, bu calisan hala istek isliyor) ---
+// Kurulu ortami yeni surumun onbellegine tasir: ait-v<yeni> dolu, bizim ONBELLEK yok.
+function silinmis(secenek) {
+  return kurulu(secenek).then(o => {
+    const eski = o.kasalar.get(o.ctx.ONBELLEK);
+    const yeni = new Map(Array.from(eski.entries()).map(([k, y]) => [k, Object.assign({}, y, { govde: 'yeni:' + y.govde })]));
+    o.kasalar.delete(o.ctx.ONBELLEK);
+    o.kasalar.set('ait-v999', yeni);
+    return o;
+  });
+}
+const kendiYok = o => assert.ok(!o.kasalar.has(o.ctx.ONBELLEK), 'silinmis onbellek yeniden yaratildi');
+
+dene('statik: sira kendi onbellegi > ag > diger surum; kendi onbellegi varken digerine ve aga bakilmaz', () =>
+  kurulu().then(o => {
+    o.kasalar.set('ait-v999', new Map([['js/core.js', { govde: 'diger' }]]));
+    return o.iste(KAPSAM + 'js/core.js').then(y => {
+      assert.strictEqual(y.govde, 'dosya:js/core.js');
+      assert.strictEqual(o.istekler.length, 0);
+    });
+  }));
+
+dene('statik: kendi onbellegi silinmisse (cevrimici) agdan verir, silinmis onbellegi YENIDEN YARATMAZ, yazmaz', () =>
+  silinmis().then(o => o.iste(KAPSAM + 'js/kacis.js').then(y => {
+    assert.strictEqual(y.govde, 'dosya:js/kacis.js', 'ag diger surumden once denenmeli');
+    assert.strictEqual(o.istekler.length, 1);
+    return new Promise(r => setImmediate(r));
+  }).then(() => kendiYok(o))));
+
+dene('statik: kendi onbellegi silinmis ve ag yoksa diger surumun onbelleginden verir (reddetmez), yaratmaz', () =>
+  silinmis().then(o => {
+    o.secenek.agYok = true;
+    return Promise.all(['js/core.js', 'style.css', 'img/jeton.webp'].map(y => o.iste(KAPSAM + y))).then(yanitlar => {
+      assert.deepStrictEqual(yanitlar.map(y => y.govde), ['yeni:dosya:js/core.js', 'yeni:dosya:style.css', 'yeni:dosya:img/jeton.webp']);
+      return new Promise(r => setImmediate(r));
+    }).then(() => kendiYok(o));
+  }));
+
+dene('statik: hicbir yerde yok ve ag yoksa ag hatasiyla reddeder (asili kalmaz)', () =>
+  kurulu().then(o => {
+    o.secenek.agYok = true;
+    return o.iste(KAPSAM + 'img/yok.webp').then(() => { throw new Error('reddedilmedi'); },
+      e => assert.ok(/Failed to fetch/.test(e.message), e.message));
+  }));
+
+dene('statik: kendi onbellegi varken eksik dosya agdan gelip kendi onbellegine yazilir', () =>
+  kurulu().then(o => {
+    o.kasalar.get(o.ctx.ONBELLEK).delete('js/kacis.js');
+    return o.iste(KAPSAM + 'js/kacis.js').then(() => new Promise(r => setImmediate(r))).then(() => {
+      assert.strictEqual(o.kasalar.get(o.ctx.ONBELLEK).get('js/kacis.js').govde, 'dosya:js/kacis.js');
+    });
+  }));
+
+dene('gezinme: kendi onbellegi silinmis, ag yok -> diger surumun index.html i (503 degil), yaratmaz', () =>
+  silinmis().then(o => {
+    o.secenek.agYok = true;
+    return o.gezin(KAPSAM).then(y => { assert.strictEqual(y.govde, 'yeni:dosya:index.html'); kendiYok(o); });
+  }));
+
+dene('gizlilik.html: agdan gelen yonlendirilmis yanit temiz verilir ve yazilir; kendi onbellegi silinmisse yazilmaz, ag yoksa digerinden', () =>
+  kurulu({ yonlendir: ['gizlilik.html'] }).then(o => o.gezin(KAPSAM + 'gizlilik.html').then(y => {
+    assert.strictEqual(y.redirected, false, 'yonlendirilmis yanit gezinmeye verildi');
+    assert.strictEqual(y.govde, 'dosya:gizlilik.html');
+    return new Promise(r => setImmediate(r));
+  }).then(() => {
+    const k = o.kasalar.get(o.ctx.ONBELLEK);
+    assert.strictEqual(k.get('gizlilik.html').redirected, false);
+  })).then(() => silinmis({ yonlendir: ['gizlilik.html'] })).then(o => o.gezin(KAPSAM + 'gizlilik.html').then(y => {
+    assert.strictEqual(y.redirected, false);
+    return new Promise(r => setImmediate(r));
+  }).then(() => {
+    kendiYok(o);
+    o.secenek.agYok = true;
+    return o.gezin(KAPSAM + 'gizlilik.html?utm_source=x');
+  }).then(y => assert.strictEqual(y.govde, 'yeni:dosya:gizlilik.html'))));
+
+dene('isit: kendi onbellegi silinmisse (yeni surum etkinlesti) onbellegi YENIDEN YARATMAZ, aga cikmaz', () =>
+  silinmis().then(o => o.tetikle('message', { tur: 'isit' }).then(() => {
+    kendiYok(o);
+    assert.strictEqual(o.istekler.length, 0, 'aga cikildi');
+  })));
+
+// Mevcut davranisi belgeler: kendi onbellegi VAR ama girdi eksik, ag yok
+dene('statik: kendi onbellegi var, girdi eksik, ag yok: diger surumde varsa ondan, yoksa ag hatasi; kendi onbellegine yazilmaz', () =>
+  kurulu().then(o => {
+    const kendi = o.kasalar.get(o.ctx.ONBELLEK);
+    kendi.delete('js/kacis.js'); kendi.delete('js/tempoKup.js');
+    o.kasalar.set('ait-v999', new Map([['js/kacis.js', { govde: 'diger:kacis' }]]));
+    o.secenek.agYok = true;
+    return o.iste(KAPSAM + 'js/kacis.js').then(y => {
+      assert.strictEqual(y.govde, 'diger:kacis');
+      return o.iste(KAPSAM + 'js/tempoKup.js').then(() => { throw new Error('reddedilmedi'); }, e => assert.ok(/Failed to fetch/.test(e.message)));
+    }).then(() => new Promise(r => setImmediate(r))).then(() => {
+      assert.ok(!kendi.has('js/kacis.js') && !kendi.has('js/tempoKup.js'), 'diger surumun dosyasi kendi onbellegine yazildi');
+    });
+  }));
+
+dene('gezinme: kendi onbellegi var, index.html eksik, ag yok: diger surumun sayfasi; o da yoksa 503 (onbellek degismez)', () =>
+  kurulu().then(o => {
+    const kendi = o.kasalar.get(o.ctx.ONBELLEK);
+    kendi.delete('index.html');
+    const once = goruntu(kendi);
+    o.secenek.agYok = true;
+    return o.gezin(KAPSAM).then(y => {
+      assert.strictEqual(y.status, 503);
+      o.kasalar.set('ait-v999', new Map([['index.html', { govde: 'diger:index', status: 200 }]]));
+      return o.gezin(KAPSAM + '?utm_source=twa');
+    }).then(y => {
+      assert.strictEqual(y.govde, 'diger:index');
+      assert.deepStrictEqual(goruntu(kendi), once);
+    });
   }));
 
 console.log('servis calisani (sw.js)');

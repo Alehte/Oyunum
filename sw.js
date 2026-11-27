@@ -7,6 +7,8 @@
 // kurulu kullanicilara HIC ulasmaz; uygulama eski onbellekten acilmaya devam
 // eder. (Eskiden index.html agdan geldigi icin ulasiyordu; artik ulasmaz.)
 // Yeni dosya eklersen ilgili listeye (CEKIRDEK ya da OYUNLAR) de ekle.
+// (tools/cevrimdisiTest.js denetler: kodda referansli ya da diskte olup listede
+// olmayan dosya, listede olup diskte olmayan dosya testi basarisiz yapar.)
 //
 // STRATEJI (uygulama kabugu surumlu onbellekten)
 //   index.html          : once onbellek; onbellekte varsa aga hic bakilmaz.
@@ -37,7 +39,7 @@
 // yayinlansa da calisir.
 'use strict';
 
-var SURUM = '29';
+var SURUM = '30';
 var ONBELLEK = 'ait-v' + SURUM;
 
 var CEKIRDEK = [
@@ -62,7 +64,15 @@ var CEKIRDEK = [
   'img/kacis.webp',
   'img/tempoKup.webp',
   'img/siralaDur.webp',
-  'launchericon-192x192.png'
+  'launchericon-192x192.png',
+  // manifest.json ikonlari: ana ekrana ekleme / acilis ekrani cevrimdisiyken de bulsun
+  'launchericon-48x48.png',
+  'launchericon-72x72.png',
+  'launchericon-96x96.png',
+  'launchericon-144x144.png',
+  'launchericon-512x512.png',
+  'launchericon-maskable-192x192.png',
+  'launchericon-maskable-512x512.png'
 ];
 
 var OYUNLAR = [
@@ -100,8 +110,14 @@ function surumlu(yol) { return taze(yol + '?v=' + SURUM); }
 // Yonlendirilmis (redirected) yanit gezinmeye verilirse Chrome reddeder;
 // onbellek oncelikli modelde bu kalici hata demek. Govde + durum + basliklarla
 // temiz bir Response olarak yeniden kurulur.
+// Govde HER yanitta hemen okunur (yalniz yonlendirilmiste degil): kurulum butun
+// dosyalari once getirip sonra yazar. Okunmayan govde, HTTP/1.1 + no-store
+// veren bir sunucuda (yerel test sunucusu; tools/cevrimdisiTest.js) baglantiyi
+// dolu tutar: ayni sunucuya acik baglanti siniri (6) dolunca kalan istekler hic
+// gitmez, kurulum asili kalirdi. Yayinda (GitHub Pages: HTTP/2 + max-age=600)
+// bu gorulmez; govdeyi hemen okumak kurulumu sunucu basliklarindan bagimsiz
+// kilar. Ayrica govde yarida koparsa hicbir sey yazilmadan reddedilir.
 function temizYanit(yanit) {
-  if (!yanit.redirected) return Promise.resolve(yanit);
   return yanit.blob().then(function (govde) {
     return new Response(govde, { status: yanit.status, statusText: yanit.statusText, headers: yanit.headers });
   });
@@ -165,6 +181,12 @@ function sunucuSurumu() {
 }
 
 function isit() {
+  // Bu surumun onbellegi silinmisse (yeni surum etkinlesti) onarilacak bir sey yok: caches.open onu bos yaratirdi
+  return caches.has(ONBELLEK).then(function (var_) {
+    if (var_) return isitKasa();
+  });
+}
+function isitKasa() {
   return caches.open(ONBELLEK).then(function (kasa) {
     var eksik = [];
     return CEKIRDEK.concat(OYUNLAR).reduce(function (zincir, yol) {
@@ -201,7 +223,9 @@ self.addEventListener('message', function (olay) {
 // Onbellekte sayfa yoksa (olagandisi: tarayici onbellegi silmis) agdan
 // getirilir ama onbellege YAZILMAZ: agdaki sayfa onbellekte kalmis js/css ile
 // ayni yayindan olmayabilir. Eksikleri, surum denetimiyle, isit() tamamlar
-// (sayfa acilinca 'isit' yollar). Ag da yoksa kisa bir cevrimdisi sayfasi doner.
+// (sayfa acilinca 'isit' yollar). Ag da yoksa baska surumun onbellegindeki
+// sayfa (o surumun js/css'i de statik() son caresiyle bulunur), o da yoksa kisa
+// bir cevrimdisi sayfasi doner.
 function cevrimdisiSayfa() {
   return new Response(
     '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
@@ -210,11 +234,36 @@ function cevrimdisiSayfa() {
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
+// --- onbellek okuma / yazma ---
+// Okuma caches.match(..., { cacheName }) ile: caches.open silinmis onbellegi BOS
+// olarak yeniden yaratirdi. Yeni surum etkinlesip bizim onbellegimizi sildikten
+// sonra da bu calisan bir sure istek isleyebilir (Chrome gezinme sirasinda eski
+// calisani durdurup yeniden baslatabiliyor); o zaman kendi onbellegi yoktur.
+function kendinde(istek, ayar) {
+  var a = { cacheName: ONBELLEK };
+  if (ayar && ayar.ignoreSearch) a.ignoreSearch = true;
+  return caches.match(istek, a);
+}
+// Son care (ag da yoksa): baska surumun onbellegi. Sira hep: kendi onbellegi,
+// ag, diger surumler. Bulunamazsa ilk hata (ag hatasi) gecer.
+function digerSurumde(istek, ayar, hata) {
+  return caches.match(istek, ayar).then(function (b) { if (b) return b; throw hata; });
+}
+// Yazma yalniz bu surumun onbellegi hala varsa: silinmis onbellek yeniden yaratilmaz.
+// Hata (kota vb.) yanitin kendisini etkilemez.
+function yaz(istek, yanit) {
+  return caches.has(ONBELLEK).then(function (var_) {
+    if (var_) return caches.open(ONBELLEK).then(function (kasa) { return kasa.put(istek, yanit); });
+  }).catch(function () {});
+}
+
 function gezinme(olay) {
-  var agdan = function () { return fetch(olay.request).catch(cevrimdisiSayfa); };
-  return caches.open(ONBELLEK).then(function (kasa) {
-    return kasa.match('index.html');
-  }).then(function (bulunan) {
+  var agdan = function () {
+    return fetch(olay.request).catch(function () {
+      return caches.match('index.html').then(function (b) { return b || cevrimdisiSayfa(); });
+    });
+  };
+  return kendinde('index.html').then(function (bulunan) {
     return bulunan || agdan();
   }, agdan);
 }
@@ -222,16 +271,22 @@ function gezinme(olay) {
 // --- uygulama disi sayfalar (gizlilik.html): once ag, yoksa onbellek ---
 // index.html'in yolundan (gezinme) GECMEZ: o yol her gezinmeye onbellekteki
 // 'index.html'i dondurur, gizlilik sayfasi hic acilmazdi.
+// Agdan gelen yanit da temizYanit'ten gecer (yonlendirilmis yanit gezinmeye verilmez).
 function digerSayfa(istek) {
   return fetch(istek).then(function (yanit) {
-    if (yanit && yanit.ok && yanit.type === 'basic') {
-      var kopya = yanit.clone();
-      caches.open(ONBELLEK).then(function (kasa) { return kasa.put(istek, kopya); });
-    }
-    return yanit;
+    if (!yanit || !yanit.ok || yanit.type !== 'basic') return yanit;
+    return temizYanit(yanit).then(function (temiz) {
+      yaz(istek, temiz.clone());
+      return temiz;
+    });
   }).catch(function () {
-    return caches.open(ONBELLEK).then(function (kasa) {
-      return kasa.match(istek, { ignoreSearch: true }).then(function (b) { return b || kasa.match('index.html'); });
+    var ara = { ignoreSearch: true };
+    return kendinde(istek, ara).then(function (b) {
+      return b || caches.match(istek, ara);
+    }).then(function (b) {
+      return b || kendinde('index.html');
+    }).then(function (b) {
+      return b || caches.match('index.html');
     });
   });
 }
@@ -246,13 +301,13 @@ function uygulamaMi(url) {
 
 // --- statik dosyalar: once onbellek ---
 function statik(istek) {
-  return caches.open(ONBELLEK).then(function (kasa) {
-    return kasa.match(istek).then(function (bulunan) {
-      if (bulunan) return bulunan;
-      return fetch(istek).then(function (yanit) {
-        if (yanit && yanit.ok && yanit.type === 'basic') kasa.put(istek, yanit.clone());
-        return yanit;
-      });
+  return kendinde(istek).then(function (bulunan) {
+    if (bulunan) return bulunan;
+    return fetch(istek).then(function (yanit) {
+      if (yanit && yanit.ok && yanit.type === 'basic') yaz(istek, yanit.clone());
+      return yanit;
+    }, function (hata) {
+      return digerSurumde(istek, undefined, hata);
     });
   });
 }
