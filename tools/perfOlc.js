@@ -419,6 +419,28 @@ function sahneler(s) {
         await sleep(1750);
         return { parcacik: p, kutlama: await s.deger('Game2048._test.durum().kutlamaAcik'), bitti: await s.deger('!Efekt.durum().raf') };
       } },
+    // HIS (gorev-guncelleme-3 IS 5): 6x6 zaten acik (kutlama yok), her turda 1024+1024 -> 2048 (maks sallama + parlama) ve 512+512
+    // ayni hamlede; sallama surerken iki kaydirma. 3 tur, ~2,7 sn. Once (his yokken) ayni adimlar: yalniz karo ziplamasi + parcacik.
+    { ad: 'his-2048', aciklama: '2048 5x5 maks his (2048 birlesmesi, sallama + parlama) sirasinda kaydirma, 3 tur, ~2,7 sn',
+      hazirla: async () => {
+        await s.deger('AppProgress.boards = [5,6]; 1');
+        await h2048Hazir(5)();
+      },
+      eylem: async () => {
+        const b = await s.deger('(function(){var r=document.getElementById("board").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()');
+        let sallama = 0;
+        for (let tur = 0; tur < 3; tur++) {
+          await s.deger('Game2048._test.temizle(); Game2048._test.karoKoy(0,0,1024); Game2048._test.karoKoy(0,1,1024); Game2048._test.karoKoy(2,0,512); Game2048._test.karoKoy(2,1,512); Game2048._test.hamle("left"), 1');
+          await sleep(220);
+          sallama = Math.max(sallama, await s.deger('document.querySelector("#screen-game-2048 .board-wrap").getAnimations().length'));
+          for (const [dx, dy] of [[0, 1], [1, 0]]) {
+            await s.surukle([[b.x - dx * 50, b.y - dy * 50], [b.x - dx * 10, b.y - dy * 10], [b.x + dx * 30, b.y + dy * 30], [b.x + dx * 70, b.y + dy * 70]], 8);
+            await sleep(120);
+          }
+          await sleep(300);
+        }
+        return { sallama, skor: await s.deger('Game2048._test.durum().score'), his: await s.deger('Efekt.hisDurum ? Efekt.hisDurum().sayac.uygulanan : 0') };
+      } },
     { ad: 'efekt-tempo', aciklama: 'Tempo rekor ani (eski rekor 1) + ekran konfetisi (110) sirasinda surukleme, 2,2 sn',
       hazirla: async () => { await s.deger('AppProgress.tempoBest = 1; 1'); await kartAc('cardTempo', 'tempo'); await s.deger(TEMPO_BOT); await sleep(500); },
       eylem: async () => {

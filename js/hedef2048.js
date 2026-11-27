@@ -379,6 +379,12 @@
     function measure(){
       const cells = boardEl.querySelectorAll('.cell-bg');
       const rect1 = cells[0].getBoundingClientRect(); const rect2 = cells[1].getBoundingClientRect();
+      // His sallamasi (js/efekt.js, seviye 6) tahta kapsayicisina kisa olcek vurusu verir: olcu sallanmayan yerlesim biriminde
+      // alinir (tahta kenari tam px: offsetWidth). Olcek yokken k = 1 ve olcu eskisiyle birebir ayni.
+      const k = boardEl.offsetWidth > 0 ? boardEl.getBoundingClientRect().width / boardEl.offsetWidth : 1;
+      if(Math.abs(k - 1) > 0.0005){
+        cellStep = Math.round((rect2.left - rect1.left) / k * 64) / 64; return Math.round(rect1.width / k * 64) / 64;   // 1/64 px: yerlesim birimi
+      }
       cellStep = rect2.left - rect1.left; return rect1.width;
     }
     function emptyCells(){
@@ -561,8 +567,10 @@
       setTimeout(() => {
         const buyukler = [];
         let acilan = 0, hedefKaro = null;          // bu hamle yeni bir tahta acti mi
+        let enBuyuk = 0;                           // bu hamlede olusan en buyuk karo (his: tek sallama)
         tiles.forEach(t => {
           if(t.pendingValue){ t.value = t.pendingValue; t.pendingValue = null; t.wild = false; t.justMerged = true;
+            if(t.value > enBuyuk) enBuyuk = t.value;
             if(t.value >= BUYUK_BIRLESME) buyukler.push(t);
             if(!acilan){ acilan = window.H2048Acma.acilacak(window.AppProgress, SIZE, t.value); if(acilan) hedefKaro = t; } }
         });
@@ -570,6 +578,7 @@
         tiles.forEach(t => { if(t.lock > 0) t.lock--; });   // kilitler sadece basarili hamlede erir
         spawnTile(); render(); animating = false;
         buyukler.forEach(buyukBirlesme);
+        hisBirlesme(enBuyuk);
         if(acilan){
           // Hedefte oyun BITMEZ. Tahta acilisi hemen kaydedilir; hamle sonu (rekor disinda)
           // "devam et"e kadar bekler. Hamle tahtayi tikadiysa durum YAZILMAZ, kayit silinir
@@ -586,6 +595,16 @@
     // 128 ve ustu birlesmeler: daha guclu ziplama + karonun renginde parcaciklar
     // + kisa titresim. Yalnizca transform/opacity canlanir.
     const BUYUK_BIRLESME = 128;
+    // HIS (js/efekt.js, yalniz gorsel): hamlede olusan EN BUYUK karoya gore tek sallama + parlama (Efekt.HIS_OLAY.h2048:
+    // < 128 yok, 128 -> 1, 256 -> 2, 512 -> 3, 1024 -> 4, >= 2048 -> 6). Ayni hamledeki rekor ani / hedef kutlamasi da his cagirir;
+    // efekt.js ayni gorevdeki istekleri birlestirir, yalniz en yuksegi uygular (cift sallama yok). Maks seviye 600 ms bekleme (HIS tablosu).
+    // Sallanan oge tahta kapsayicisi (.board-wrap); kaydirma olcusu ekran ogesinden (gameScreenEl) ve farktan alinir, etkilenmez.
+    function hisBirlesme(deger){
+      const E = window.Efekt;
+      if(!E || !E.his || !efektEkranda()) return;
+      const s = E.hisSeviye2048(deger);
+      if(s > 0) E.his(s, wrapEl);
+    }
     function buyukBirlesme(t){
       const el = domTiles.get(t.id);
       if(!el) return;
@@ -654,7 +673,7 @@
       E.konfeti({ adet: 100, sure: 1800, renkler: KONFETI_RENK, oncelik: true });
       E.say(overlaySub, score, { onEk: 'Skorun: ', sure: 900 });
     }
-    // Kosu ici rekor ani (oyun durmaz): skor kutusundan patlama + hafif konfeti + tahta kapsayicisi titrer (dusukte parlar).
+    // Kosu ici rekor ani (oyun durmaz): skor kutusundan patlama + hafif konfeti + tahta kapsayicisi sallanir (his; dusukte yalniz parlama).
     // Mevcut rekor isigi / "Yeni rekor" rozeti aynen calisir. Titreme kaydirma olcusunu etkilemez (fark olcusu; ekran ogesi titremez).
     function rekorAni(){
       const E = window.Efekt;
@@ -662,7 +681,7 @@
       const r = scoreBoxEl.getBoundingClientRect();
       E.patlama(r.left + r.width / 2, r.top + r.height / 2, { adet: 26, renkler: KONFETI_RENK });
       E.konfeti({ adet: 40, sure: 1300, renkler: KONFETI_RENK });
-      E.titre(wrapEl, 320, 4);
+      if(E.his) E.his(E.HIS_OLAY.h2048Rekor, wrapEl); else E.titre(wrapEl, 320, 4);
     }
     function evaluateAfterMove(){
       rekorGuncelle();
@@ -848,14 +867,15 @@
       }
     }
     // Ek kutlama (js/efekt.js; yalniz gorsel): karonun ustunde parlama halkasi + kivilcim, ekrana konfeti yagmuru, tahta
-    // kapsayicisi hafif titrer. Karodan sacilan konfeti (hedefParla) mevcut patlamadir; bu efektler onu tekrarlamaz.
-    // Dusuk kalite / azaltilmis hareket: kisa ve az konfeti, titreme yerine tek parlama (js/efekt.js). Pencere zamani degismez.
+    // kapsayicisi maks his ile sallanir. Karodan sacilan konfeti (hedefParla) mevcut patlamadir; bu efektler onu tekrarlamaz.
+    // Dusuk kalite / azaltilmis hareket / "Ekran sallama" kapali: kisa ve az konfeti, sallama yok, yalniz parlama (js/efekt.js). Pencere zamani degismez.
     function kutlamaEfekt(karo){
       const E = window.Efekt, el = karo && domTiles.get(karo.id);
       if(!E || !efektEkranda()) return;
       if(el){ const r = el.getBoundingClientRect(); E.patlama(r.left + r.width / 2, r.top + r.height / 2, { adet: 16, renkler: ['#FFFFFF', '#FBE7AE', '#CFFFE2'], yaricap: 90 }); }
       E.konfeti({ adet: 90, sure: 1700, renkler: KONFETI_RENK });
-      E.titre(wrapEl, 380, 5);
+      // maks his (sallama + guclu parlama); ayni hamlenin birlesme his'iyle birlesir: tek sallama
+      if(E.his) E.his(E.HIS_OLAY.h2048Hedef, wrapEl); else E.titre(wrapEl, 380, 5);
     }
     function kutlamaGoster(acilan, karo){
       kutlamaAcik = true;

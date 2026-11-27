@@ -160,6 +160,21 @@ Liste büyütülmez; yeni kod istisna eklemez.
 - Titreme Web Animations ile yalnız `transform` (translate); oyunun dokunma ölçüsü aldığı öğeye verilmez (Tempo: skor
   çubuğu, Süzül: tuval, 2048: tahta kapsayıcısı). Düşük kalite ve azaltılmış harekette titreme yerine tek parlama; azaltılmış
   harekette konfeti az ve kısa, sayaç anında. Denetim: `tools/efektTest.js`.
+- **His (sallama + parlama, `Efekt.his(seviye, el, o)`, seviye 0-6):** tablo tek yerde (`js/efekt.js` `HIS`; olay -> seviye
+  `HIS_OLAY`). Genlik 390 px genişlik için verilir, ekran genişliğine göre 0,8-1,6 kat ölçeklenir; sönümlü salınım, seviye 6'da
+  yön kayması + %1,5 ölçek vuruşu. Sallama Web Animations ile yalnız `transform`, yalnız görsel kapsayıcıya (2048: `.board-wrap`;
+  girdi ölçüsü ekran öğesinden alınır, `hedef2048.js measure` ölçek vuruşunu yerleşim birimine çevirir). Parlama `.phone` içinde tek
+  tam ekran katman (`.efekt-his`, `pointer-events:none`), yalnız `opacity` (filter yok), yalnız sürerken görünür. İkisi de bileşik
+  animasyon: rAF yok, kare başına JS / bellek ayırma yok. Çakışma: tek aktif sallama; aynı görevdeki `his()` çağrıları birikir,
+  mikro görevde yalnız en yüksek uygulanır; süren his / `titre` eşit ya da yüksekse yeni yok sayılır, düşükse kesilip devralınır
+  (`titre` aynı yuvayı kullanır: Tempo / Süzül çift sallamaz). Seviye 6 için bitişten sonra 600 ms bekleme. Kalite: düşükte yalnız
+  parlama, ortada sallama genliği %60, yüksekte tam; azaltılmış harekette parlama %40 ve sallama varsayılan kapalı (oyuncu anahtarı
+  elle açtıysa sallar). Ayarlar > "Ekran sallama"
+  (`ait_sallama`: 1 / 0, ayrı anahtar, ilerleme kaydına girmez; bozuk değer yok sayılır; varsayılan açık, "Animasyonları azalt"
+  açıksa kapalı; kayıt varsa kayıt geçerli); kapalıyken yalnız parlama. Ölçüm: `node tools/perfOlc.js --sahne his-2048,efekt-2048 --kisma 4 --gpu --kalite
+  yuksek --tekrar 3` (GPU yolu, 4x, 3 koşunun ortancası; önce = his yokken aynı adımlar): `his-2048` (maks his sırasında
+  kaydırma) medyan 16,7 / p95 16,8 ms (önce 16,7 / 16,8), > 50 ms kare 0 → 1-2, boyama ~78 → ~90 ms toplam; `efekt-2048` (hedef
+  kutlaması) 16,7 / 16,9 ms (önce aynı). Bütçe içinde.
 
 ## 3. Bütçeler (ölçülmüş)
 

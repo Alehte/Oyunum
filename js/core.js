@@ -419,14 +419,25 @@
     });
   }
   bindSwitch(document.getElementById('hapticsSwitch'), 'haptics', () => window.AppFX.vibrate(28));
-  bindSwitch(document.getElementById('motionSwitch'), 'reducedMotion', () => { settings.rmElle = true; saveSettings(); applyMotion(); });
+  // --- ekran sallama (js/efekt.js Efekt.his / titre): kayit AYRI anahtarda ('ait_sallama': 1 acik, 0 kapali; ait_kalite gibi
+  // ilerleme / market kaydina girmez). Kayit yoksa ya da bozuksa varsayilan: acik, "Animasyonlari azalt" (elle ya da sistem
+  // prefers-reduced-motion) aciksa kapali. Kayit varsa (oyuncunun acik secimi) kayit gecerli: elle Acik azaltmayi ezer.
+  const SALLAMA_ANAHTAR = 'ait_sallama';
+  const sallamaEl = document.getElementById('sallamaSwitch');
+  function sallamaSecim(){ const v = Store.get(SALLAMA_ANAHTAR, null); return v === 1 ? true : (v === 0 ? false : null); }
+  function sallamaAcik(){ const v = sallamaSecim(); return v === null ? !settings.reducedMotion : v; }
+  function sallamaGoster(){ if(sallamaEl) sallamaEl.setAttribute('aria-checked', sallamaAcik() ? 'true' : 'false'); }
+  window.AppFX.sallama = sallamaAcik;
+  if(sallamaEl) sallamaEl.addEventListener('click', () => { Store.set(SALLAMA_ANAHTAR, sallamaAcik() ? 0 : 1); sallamaGoster(); });
+  bindSwitch(document.getElementById('motionSwitch'), 'reducedMotion', () => { settings.rmElle = true; saveSettings(); applyMotion(); sallamaGoster(); });
+  sallamaGoster();
   applyMotion();
   if(sistemHareket){
     const sistemDegisti = () => {
       if(settings.rmElle) return;
       settings.reducedMotion = sistemHareket.matches;
       document.getElementById('motionSwitch').setAttribute('aria-checked', settings.reducedMotion ? 'true' : 'false');
-      applyMotion();
+      applyMotion(); sallamaGoster();
     };
     if(sistemHareket.addEventListener) sistemHareket.addEventListener('change', sistemDegisti);
     else if(sistemHareket.addListener) sistemHareket.addListener(sistemDegisti);

@@ -13,6 +13,9 @@
 //   biter, gecikmeli kutlama / teklif sonucu ekran disinda efekt baslatmaz (2048, Tempo, Suzul), Tempo rekor ani (titreme suruklemeyi kaydirmaz, bir kez),
 //   Tempo oyun sonu (teklif sirasinda efekt yok, reddedince "Yeni Rekor!" + sayac), Suzul rekor ani + ikinci sans (tekrar yok) + sonuc,
 //   efekt sirasinda Math.random cagrilmaz, tuval dokunmayi yutmaz.
+// His (gorev-guncelleme-3 IS 5): birimde tablo (seviye -> parametre), kalite / azaltilmis hareket / ayar, cakisma ve ayni gorevde
+//   birlesme, seviye 6 beklemesi, sallama / parlama kareleri, 2048 deger -> seviye; headless'ta 2048 128 / 1024 / 2048 kademeleri,
+//   coklu birlesmede tek sallama, sallarken kaydirma (karo olcusu bozulmaz), hedef kutlamasi tek sallama (5x5, 6x6), "Ekran sallama" anahtari.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert'), cp = require('child_process'), os = require('os'), http = require('http');
 const KOK = path.join(__dirname, '..');
@@ -399,6 +402,206 @@ dene('oyunlar efekti yalniz window.Efekt varsa cagirir; efekt.js uc oyunda yukle
 });
 
 // ---------------------------------------------------------------
+// HIS (sallama + parlama; docs/gorev-guncelleme-3.md IS 5) — saf fonksiyonlar ve sahte pencerede akis
+// ---------------------------------------------------------------
+console.log('his sistemi (js/efekt.js, birim)');
+// sahte pencere + elle ilerleyen performance.now (efekt.js zamani cagri aninda okur)
+function hisOrtam(o) {
+  const x = ortam(o); let T = 5000;
+  x.w.performance = { now: () => T };
+  x.ilerle = ms => { T += ms; };
+  x.sallamalar = el => x.anim.filter(a => a.el === el);
+  x.parlamalar = () => x.anim.filter(a => a.el.className.split(' ').indexOf('efekt-his') >= 0);
+  return x;
+}
+const TABLO = { genlik: [0, 1.5, 3, 5, 8, 12, 18], sure: [0, 180, 240, 300, 380, 480, 650], parlama: [0, 0.04, 0.07, 0.10, 0.15, 0.22, 0.35] };
+
+dene('his tablosu tek yerde (Efekt.HIS, 0-6; seviye 5 dahil): seviye -> genlik / sure / parlama; seviye 6 kayma + %1-2 olcek; genlik ekran genisligine gore', () => {
+  const E = ortam({ kalite: 'yuksek' }).E;
+  assert.strictEqual(E.HIS.length, 7);
+  ['genlik', 'sure', 'parlama'].forEach(k => assert.strictEqual(JSON.stringify(E.HIS.map(s => s[k])), JSON.stringify(TABLO[k]), k));
+  for (let s = 0; s <= 6; s++) {
+    const p = E._hisParam(s, { kalite: 'yuksek', genislik: 390 });
+    assert.strictEqual(p.seviye, s);
+    assert.strictEqual(p.genlik, TABLO.genlik[s], 'genlik ' + s); assert.strictEqual(p.sure, TABLO.sure[s]); assert.strictEqual(p.parlama, TABLO.parlama[s]);
+    assert.strictEqual(p.sallama, s > 0, 'sallama ' + s);
+    assert.strictEqual(p.kayma > 0, s === 6, 'kayma ' + s);
+    assert.ok(s === 6 ? p.olcek >= 0.01 && p.olcek <= 0.02 : p.olcek === 0, 'olcek ' + s + ': ' + p.olcek);
+    assert.strictEqual(p.bekleme, s === 6 ? 600 : 0);
+  }
+  // gorunum birimi: genislikle orantili (0,8-1,6 kat)
+  assert.strictEqual(E._hisParam(6, { kalite: 'yuksek', genislik: 585 }).genlik, 27);
+  assert.strictEqual(E._hisParam(6, { kalite: 'yuksek', genislik: 1200 }).genlik, 18 * 1.6);
+  assert.strictEqual(E._hisParam(6, { kalite: 'yuksek', genislik: 200 }).genlik, 18 * 0.8);
+  // aralik disi seviye kirpilir
+  assert.strictEqual(E._hisParam(9, { kalite: 'yuksek', genislik: 390 }).seviye, 6);
+  assert.strictEqual(E._hisParam(-2, { kalite: 'yuksek', genislik: 390 }).parlama, 0);
+});
+
+dene('his kalite / erisilebilirlik (saf): dusuk yalniz parlama, orta genlik %60, yuksek tam; azaltilmis hareket varsayilan sallama yok (elle acik secim sallar) + parlama dusuk; ayar kapali yalniz parlama', () => {
+  const E = ortam({ kalite: 'yuksek' }).E;
+  for (let s = 1; s <= 6; s++) {
+    const y = E._hisParam(s, { kalite: 'yuksek', genislik: 390 }), o = E._hisParam(s, { kalite: 'orta', genislik: 390 }),
+      d = E._hisParam(s, { kalite: 'dusuk', genislik: 390 }), az = E._hisParam(s, { kalite: 'yuksek', az: true, genislik: 390 }),
+      kp = E._hisParam(s, { kalite: 'yuksek', ayar: false, genislik: 390 });
+    assert.ok(y.sallama && Math.abs(o.genlik - y.genlik * 0.6) < 1e-9 && o.sallama, 'orta %60: ' + s);
+    assert.strictEqual(o.olcek, y.olcek * 0.6);
+    assert.strictEqual(o.parlama, y.parlama, 'orta parlama ayni');
+    [d, az, kp].forEach((p, i) => { assert.strictEqual(p.sallama, false, ['dusuk', 'az', 'ayar'][i] + ' ' + s); assert.strictEqual(p.genlik, 0); assert.strictEqual(p.olcek, 0); assert.strictEqual(p.kayma, 0); });
+    assert.strictEqual(d.parlama, y.parlama, 'dusukte parlama tam');
+    assert.strictEqual(kp.parlama, y.parlama, 'ayar kapali: parlama tam');
+    assert.ok(az.parlama > 0 && az.parlama <= y.parlama * 0.5, 'azaltilmis hareket parlama dusuk: ' + az.parlama);
+    // azaltilmis hareket + elle acik secim: sallar (tam genlik), parlama yine dusuk; azaltilmis + elle kapali: sallamaz
+    const azAcik = E._hisParam(s, { kalite: 'yuksek', az: true, ayar: true, genislik: 390 });
+    assert.ok(azAcik.sallama && azAcik.genlik === y.genlik && azAcik.parlama === az.parlama, 'az + elle acik ' + s + ': ' + JSON.stringify(azAcik));
+    assert.strictEqual(E._hisParam(s, { kalite: 'yuksek', az: true, ayar: false }).sallama, false);
+  }
+  // Kalite.efektAcikMi('titreme') false ise (dusuk) sallama yok
+  assert.strictEqual(E._hisParam(4, { kalite: 'yuksek', titreme: false }).sallama, false);
+});
+
+dene('his cakisma (saf karar): yeni daha yuksekse devralir, suren esit / dusuk yok sayilir, bitince her seviye; seviye 6 bekleme 600 ms (bitisten)', () => {
+  const E = ortam({ kalite: 'yuksek' }).E, K = E._hisKarar, son = new Float64Array(7);
+  assert.strictEqual(K(0, 0, 0, son, 100), false); assert.strictEqual(K(7, 0, 0, son, 100), false);
+  for (let s = 1; s <= 6; s++) assert.strictEqual(K(s, 0, 0, son, 100), true, 'bos yuva ' + s);
+  // suren 3 (bitis 400): 4 / 6 devralir, 3 / 2 / 1 yok sayilir
+  [[1, false], [2, false], [3, false], [4, true], [6, true]].forEach(([s, b]) => assert.strictEqual(K(s, 3, 400, son, 200), b, 'suren 3, yeni ' + s));
+  assert.strictEqual(K(1, 3, 400, son, 400), true, 'bitti: dusuk de olur');
+  // seviye 6: son bitis 1000 -> 1600'e kadar 6 yok sayilir (suren yokken bile); diger seviyeler etkilenmez
+  son[6] = 1000;
+  assert.strictEqual(K(6, 0, 0, son, 1599), false); assert.strictEqual(K(6, 0, 0, son, 1600), true);
+  assert.strictEqual(K(4, 0, 0, son, 1200), true, 'bekleme yalniz ayni seviye');
+  assert.strictEqual(E._titreSeviye(3), 2); assert.strictEqual(E._titreSeviye(4), 3); assert.strictEqual(E._titreSeviye(5), 3); assert.strictEqual(E._titreSeviye(30), 6);
+});
+
+dene('his akisi: ayni gorevde biriken istekler (2, 4, 1) tek uygulama (en yuksek 4); suren 4 varken 3 / 4 yok, 5 keser; titre ayni yuvada (cift sallama yok)', () => {
+  const x = hisOrtam({ kalite: 'yuksek' }), E = x.E, el = x.El('div');
+  assert.strictEqual(E.his(0, el), false);
+  E.his(2, el); E.his(4, el); E.his(1, el);
+  assert.strictEqual(E.hisDurum().bekleyen, 4);
+  assert.strictEqual(x.sallamalar(el).length, 0, 'gorev bitmeden uygulandi');
+  E._hisBosalt();
+  let d = E.hisDurum();
+  assert.strictEqual(x.sallamalar(el).length, 1, 'tek sallama');
+  assert.strictEqual(x.parlamalar().length, 1, 'tek parlama');
+  assert.deepStrictEqual([d.aktif, d.son.seviye, d.sayac.uygulanan, d.sayac.istek], [4, 4, 1, 4]);
+  // suren 4: 3 ve 4 yok sayilir, sallama sayisi degismez
+  x.ilerle(100); E.his(3, el); E._hisBosalt(); E.his(4, el); E._hisBosalt();
+  d = E.hisDurum(); assert.strictEqual(d.sayac.uygulanan, 1); assert.strictEqual(d.sayac.yoksayilan, 2); assert.strictEqual(x.sallamalar(el).length, 1);
+  // titre (siddet 4 -> esdeger 3) suren 4'u kesmez
+  assert.strictEqual(E.titre(el, 320, 4), null);
+  assert.strictEqual(x.sallamalar(el).length, 1, 'titre cift sallama yapti');
+  // 5 keser ve devralir
+  E.his(5, el); E._hisBosalt();
+  d = E.hisDurum(); assert.deepStrictEqual([d.aktif, d.sayac.uygulanan, x.sallamalar(el).length], [5, 2, 2]);
+  // sure dolunca (480 ms) dusuk seviye yine olur; suren titre (esdeger 3) iken his(2) yok, his(4) keser
+  x.ilerle(480); assert.strictEqual(E.hisDurum().aktif, 0);
+  assert.strictEqual(E.titre(el, 320, 4), 'titre');
+  E.his(2, el); E._hisBosalt(); assert.strictEqual(E.hisDurum().aktif, 3);
+  E.his(4, el); E._hisBosalt(); assert.strictEqual(E.hisDurum().aktif, 4);
+  assert.strictEqual(x.rasgele(), 0, 'his Math.random cagirdi');
+  // dur(): sallama / parlama kesilir, bekleyen istek atilir, katman gizlenir
+  E.his(6, el); E.dur(); E._hisBosalt();
+  d = E.hisDurum(); assert.deepStrictEqual([d.aktif, d.bekleyen, d.parliyor, d.sayac.uygulanan], [0, 0, false, 3]);
+  assert.strictEqual(x.parlamalar()[0].el.classList.contains('acik'), false);
+});
+
+dene('his seviye 6 bekleme: bitisinden sonra 600 ms ayni seviye yok sayilir (kutlama + birlesme ust uste: tek), diger seviyeler etkilenmez', () => {
+  const x = hisOrtam({ kalite: 'yuksek' }), E = x.E, el = x.El('div');
+  E.his(6, el); E._hisBosalt();
+  x.ilerle(300); E.his(6, el); E._hisBosalt();                  // surerken esit
+  x.ilerle(350 + 599); E.his(6, el); E._hisBosalt();            // bitti (650), bekleme 600 ms suruyor
+  assert.deepStrictEqual([E.hisDurum().sayac.uygulanan, E.hisDurum().sayac.yoksayilan], [1, 2]);
+  E.his(4, el); E._hisBosalt();                                 // baska seviye olur
+  assert.strictEqual(E.hisDurum().sayac.uygulanan, 2);
+  x.ilerle(380 + 1); E.his(6, el); E._hisBosalt();              // bitisten 600+ ms sonra
+  assert.strictEqual(E.hisDurum().sayac.uygulanan, 3);
+  assert.strictEqual(x.sallamalar(el).length, 3);
+});
+
+dene('his sallama kareleri: yalniz transform (translate, seviye 6 + scale), sonumlu, sifirdan baslar / biter; parlama tek katman, yalniz opacity, tepe = tablo', () => {
+  const x = hisOrtam({ kalite: 'yuksek' }), E = x.E, el = x.El('div');
+  E.his(6, el); E._hisBosalt();
+  const a = x.sallamalar(el)[0];
+  assert.strictEqual(a.a.duration, 650);
+  a.k.forEach(k => assert.deepStrictEqual(Object.keys(k), ['transform']));
+  assert.ok(a.k.every(k => /^translate\(-?[\d.]+px,-?[\d.]+px\) scale\([\d.]+\)$/.test(k.transform)), a.k.map(k => k.transform).join(' | '));
+  assert.strictEqual(a.k[0].transform, 'translate(0px,0px) scale(1)'); assert.strictEqual(a.k[a.k.length - 1].transform, 'translate(0px,0px) scale(1)');
+  const olc = a.k.map(k => Number(/scale\(([\d.]+)\)/.exec(k.transform)[1]));
+  assert.ok(Math.max.apply(null, olc) > 1.009 && Math.max.apply(null, olc) <= 1.02, 'olcek vurusu ' + Math.max.apply(null, olc));
+  // sonumlu salinim (kayma yok: seviye 4): son yarinin en buyuk sapmasi ilk yaridakinden kucuk, en buyuk sapma <= genlik
+  const y = hisOrtam({ kalite: 'yuksek' }), el2 = y.El('div');
+  y.E.his(4, el2); y.E._hisBosalt();
+  const k4 = y.sallamalar(el2)[0].k, sap = k4.map(k => { const m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(k.transform); return Math.hypot(Number(m[1]), Number(m[2])); });
+  const yari = Math.floor(sap.length / 2);
+  assert.ok(Math.max.apply(null, sap.slice(yari)) < Math.max.apply(null, sap.slice(0, yari)), 'sonumlu degil: ' + sap.map(v => v.toFixed(1)).join(','));
+  assert.ok(Math.max.apply(null, sap) <= 8 + 1e-6 && Math.max.apply(null, sap) > 4, 'genlik ' + Math.max.apply(null, sap));
+  assert.ok(k4.every(k => !/scale/.test(k.transform)), 'seviye 4 olcek');
+  // parlama: tek katman (.phone icinde, ikinci his ayni katman), yalniz opacity, tepe 0.35
+  const p = x.parlamalar();
+  assert.strictEqual(p.length, 1);
+  p[0].k.forEach(k => assert.ok(Object.keys(k).every(a2 => a2 === 'opacity' || a2 === 'offset' || a2 === 'easing'), JSON.stringify(k)));
+  assert.strictEqual(Math.max.apply(null, p[0].k.map(k => k.opacity)), 0.35);
+  assert.strictEqual(x.phone.children.filter(c => c.className.indexOf('efekt-his') >= 0).length, 1);
+  x.ilerle(700 + 600); E.his(5, el); E._hisBosalt();
+  assert.strictEqual(x.parlamalar().length, 2); assert.strictEqual(x.phone.children.filter(c => c.className.indexOf('efekt-his') >= 0).length, 1, 'ikinci katman');
+  assert.ok(/\.efekt-his\{[^}]*pointer-events:none[^}]*display:none/.test(CSS), '.efekt-his pointer-events:none / gizli degil');
+  assert.ok(!/\.efekt-his[^{]*\{[^}]*filter/.test(CSS), '.efekt-his filter kullaniyor');
+});
+
+dene('his sahte pencerede kalite / ayar: dusukte ve "Ekran sallama" kapaliyken yalniz parlama (titre de parla), ortada genlik %60, azaltilmis harekette parlama dusuk', () => {
+  [['dusuk', {}], ['yuksek', { azalt: true }], ['yuksek', { ayar: false }], ['orta', {}]].forEach(([s, ek]) => {
+    const x = hisOrtam(Object.assign({ kalite: s }, ek)), E = x.E, el = x.El('div');
+    if (ek.ayar === false) x.w.AppFX = { sallama: () => false };
+    E.his(4, el); E._hisBosalt();
+    const d = E.hisDurum(), ad = s + ' ' + JSON.stringify(ek);
+    assert.strictEqual(x.parlamalar().length, 1, ad + ' parlama');
+    if (s === 'orta') {
+      assert.strictEqual(x.sallamalar(el).length, 1, ad); assert.ok(Math.abs(d.son.genlik - 8 * 0.6) < 1e-9, ad + ' genlik ' + d.son.genlik);
+    } else {
+      assert.strictEqual(x.sallamalar(el).length, 0, ad + ' salladi'); assert.strictEqual(d.son.sallama, false);
+      assert.strictEqual(d.son.parlama, ek.azalt ? 0.15 * 0.4 : 0.15, ad + ' parlama ' + d.son.parlama);
+      assert.strictEqual(E.titre(x.El('div'), 320, 4), 'parla', ad + ' titre');
+    }
+  });
+  // AppFX.sallama acik: yuksekte sallar
+  const x = hisOrtam({ kalite: 'yuksek' }); x.w.AppFX = { sallama: () => true };
+  const el = x.El('div'); x.E.his(1, el); x.E._hisBosalt(); assert.strictEqual(x.sallamalar(el).length, 1);
+  // azaltilmis hareket (.phone.reduced-motion ya da prefers-reduced-motion) + elle acik secim (AppFX.sallama true): his ve titre sallar,
+  // his parlamasi dusuk; secim yoksa (core.js varsayilani azaltmada false) sallamaz
+  [{ azalt: true }, { telefonYok: true, mm: true }].forEach(sec => {
+    const z = hisOrtam(Object.assign({ kalite: 'yuksek' }, sec)), e2 = z.El('div'), ad = JSON.stringify(sec);
+    z.w.AppFX = { sallama: () => true };
+    z.E.his(4, e2); z.E._hisBosalt();
+    assert.strictEqual(z.sallamalar(e2).length, 1, ad + ' elle acik: sallamadi');
+    assert.strictEqual(z.E.hisDurum().son.parlama, 0.15 * 0.4, ad);
+    z.ilerle(400); assert.strictEqual(z.E.titre(z.El('div'), 320, 4), 'titre', ad + ' titre');
+    const v = hisOrtam(Object.assign({ kalite: 'yuksek' }, sec)), e3 = v.El('div');
+    v.w.AppFX = { sallama: () => false };
+    v.E.his(4, e3); v.E._hisBosalt();
+    assert.strictEqual(v.sallamalar(e3).length, 0, ad + ' varsayilan kapali: salladi');
+  });
+});
+
+dene('2048 deger -> seviye tablosu (Efekt.HIS_OLAY.h2048): < 128 yok, 128 1, 256 2, 512 3, 1024 4, >= 2048 6; hamle basina en buyuk karoyla TEK cagri', () => {
+  const E = ortam({ kalite: 'yuksek' }).E;
+  const D = [2, 4, 64, 127, 128, 255, 256, 511, 512, 1024, 2047, 2048, 4096, 8192, 32768, 131072];
+  assert.deepStrictEqual(D.map(E.hisSeviye2048), [0, 0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 6, 6, 6, 6, 6]);
+  assert.strictEqual(E.HIS_OLAY.h2048Hedef, 6);
+  const m = oku('js/hedef2048.js');
+  // birlesme dongusunde en buyuk karo toplanir, hamle sonunda tek his; hedef kutlamasi ve rekor ani titre yerine his
+  assert.ok(/if\(t\.value > enBuyuk\) enBuyuk = t\.value;/.test(m), 'en buyuk karo toplanmiyor');
+  assert.strictEqual((m.match(/hisBirlesme\(enBuyuk\)/g) || []).length, 1);
+  assert.ok(/E\.his\(E\.HIS_OLAY\.h2048Hedef, wrapEl\)/.test(govde(m, 'kutlamaEfekt')), 'kutlama his(6) degil');
+  assert.ok(/E\.his\(E\.HIS_OLAY\.h2048Rekor, wrapEl\)/.test(govde(m, 'rekorAni')), 'rekor ani his degil');
+  assert.ok(/efektEkranda\(\)/.test(govde(m, 'hisBirlesme')), 'ekran disinda his');
+  // ayni hamlede 128 + 512 + 256 birlesmesi + rekor ani: tek uygulama, seviye 3
+  const x = hisOrtam({ kalite: 'yuksek' }), el = x.El('div');
+  x.E.his(x.E.hisSeviye2048(512), el); x.E.his(x.E.HIS_OLAY.h2048Rekor, el); x.E._hisBosalt();
+  assert.deepStrictEqual([x.E.hisDurum().son.seviye, x.sallamalar(el).length], [3, 1]);
+});
+
+// ---------------------------------------------------------------
 // HEADLESS ENTEGRASYON
 // ---------------------------------------------------------------
 function chromeBul() {
@@ -461,7 +664,7 @@ const ENJEKTE = `(function(){
 // Efekt cagri sayaclari (oyunlar window.Efekt.X'i cagri aninda okur) + titre sonuclari + ikinci sans taklidi
 const SAYAC = `(function(){
   window.__say = {}; window.__titre = [];
-  ['konfeti','patlama','titre','vurgu','baslik','say','nabiz'].forEach(function(a){
+  ['konfeti','patlama','titre','vurgu','baslik','say','nabiz','his'].forEach(function(a){
     var f = Efekt[a]; __say[a] = 0;
     Efekt[a] = function(){ __say[a]++; var r = f.apply(Efekt, arguments); if (a === 'titre') __titre.push(r);
       if (a === 'titre') { var te = arguments[0]; window.__titreEl = te;
@@ -618,7 +821,7 @@ async function entegrasyon() {
       await deneA(seviye + ': 2048 hedef karo kutlamasi: parlama + konfeti + ' + titreBek + ' + patlama, pencere 1500 ms sonra; sonra rAF durur', async () => {
         // referans: ayni adimlar, Efekt cagrilari bos (efekt yokmus gibi) -> hamlenin Math.random cagri sayisi
         await ac(seviye, 'cardHedef2048', 'window.Game2048', null);
-        await deger('["konfeti","patlama","titre"].forEach(function(a){ Efekt[a] = function(){ return null; }; }); 1');
+        await deger('["konfeti","patlama","titre","his"].forEach(function(a){ Efekt[a] = function(){ return null; }; }); 1');
         await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
         await deger('Game2048._test.temizle(); Game2048._test.karoKoy(0,0,1024); Game2048._test.karoKoy(0,1,1024); 1');
         const q0 = await deger('__rasgele');
@@ -640,7 +843,11 @@ async function entegrasyon() {
         const d = await deger('__goz'), dm = await deger('({ kutlama: Game2048._test.durum().kutlamaAcik, parla: __goz.anlik.parla, dom: __goz.anlik.dom, pencere: __goz.anlik.pencere })');   // parla / dom / pencere: efektin basladigi AN (sonradan okumak yuk altinda gec kalir: 1,9 sn sonra parlama biter, 1,5 sn sonra pencere acilir)
         assert.ok(dm.kutlama && dm.parla && dm.dom > 0 && !dm.pencere, JSON.stringify(dm));
         assert.ok(d.parcacik > 0 && d.parcacik <= tavan && d.gorunur && d.raf, JSON.stringify(d));
-        assert.deepStrictEqual(await deger('__titre'), [titreBek]);
+        // 2048 sallamasi his sistemiyle (titre yok): birlesme his(6) + kutlama his(6) ayni gorevde -> TEK uygulama (dusukte yalniz parlama)
+        assert.deepStrictEqual(await deger('__titre'), [], '2048 titre cagirdi');
+        const hd = await deger('Efekt.hisDurum()');
+        assert.deepStrictEqual([hd.son.seviye, hd.sayac.uygulanan, hd.sayac.sallama, hd.sayac.parlama, hd.son.sallama], [6, 1, seviye === 'dusuk' ? 0 : 1, 1, seviye !== 'dusuk'], JSON.stringify(hd));
+        assert.ok(hd.sayac.istek >= 2, 'birlesme + kutlama his istegi: ' + JSON.stringify(hd.sayac));
         assert.deepStrictEqual(await deger('[__say.konfeti, __say.patlama, __say.vurgu]'), [1, 1, 0]);
         await ekran(seviye + '-2048-hedef');
         // oyun rastgeleligi: efektli ve efektsiz kosuda hamlenin Math.random cagri sayisi ayni (efekt tuketmedi)
@@ -662,9 +869,11 @@ async function entegrasyon() {
         await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
         await deger('Game2048._test.temizle(); Game2048._test.karoKoy(4,0,8); Game2048._test.karoKoy(4,1,8); 1');
         await deger('Game2048._test.hamle("left"), 1');
-        await canliBekle('__say.patlama >= 1 && __say.konfeti >= 1 && __say.titre >= 1', 'Efekt.durum()', '2048 rekor ani efektleri basladi');
+        await canliBekle('__say.patlama >= 1 && __say.konfeti >= 1 && __say.his >= 1', 'Efekt.durum()', '2048 rekor ani efektleri basladi');
         assert.strictEqual(await deger('Game2048._test.durum().score'), 16);
-        assert.deepStrictEqual(await deger('[__say.patlama, __say.konfeti, __say.titre]'), [1, 1, 1]);
+        assert.deepStrictEqual(await deger('[__say.patlama, __say.konfeti, __say.his, __say.titre]'), [1, 1, 1, 0]);
+        await bekle('Efekt.hisDurum().sayac.uygulanan >= 1', { ad: 'rekor ani his uygulandi' });   // mikro gorevde uygulanir
+        assert.deepStrictEqual(await deger('[Efekt.hisDurum().son.seviye, Efekt.hisDurum().sayac.uygulanan]'), [3, 1], 'rekor ani his(3) degil (16 birlesmesi < 128: birlesme his yok)');
         const d = await deger('__goz');                             // cagri aninda gozlenen havuz
         assert.ok(d.parcacik > 0 && d.parcacik <= tavan, JSON.stringify(d));
         const cl = await deger('__canli');                          // kosul gorulen yoklamada canli durum: efekt SURUYOR
@@ -678,7 +887,7 @@ async function entegrasyon() {
         // hamle zamanlayicisi bitti: skor artti VE kayit yazildi (saveState, rekorGuncelle'den hemen once ayni geri cagrida)
         await bekle('Game2048._test.durum().score > 16 && AppProgress.g2048active && AppProgress.g2048active.score > 16', { ad: '2. hamle tamamlandi' });
         await kare(18);                                             // negatif iddia (tekrar yok) oncesi: eski 300 ms ~ 18 kare
-        assert.deepStrictEqual(await deger('[__say.patlama, __say.konfeti, __say.titre]'), [1, 1, 1], 'ikinci kez tetiklendi');
+        assert.deepStrictEqual(await deger('[__say.patlama, __say.konfeti, __say.his, Efekt.hisDurum().sayac.uygulanan]'), [1, 1, 1, 1], 'ikinci kez tetiklendi');
         assert.strictEqual((await D()).parcacik, 0);
         hataYok();
       });
@@ -799,7 +1008,7 @@ async function entegrasyon() {
           await bekle('Game2048._test.durum().kutlamaAcik', { ad: 'hedef hamlesi tamamlandi (kutlama acik)' });
           await gecis('game2048', 'boards2048');
           await kare(27);                                             // negatif iddia (kutlama efekti baslamadi) oncesi: eski 450 ms ~ 27 kare
-          assert.deepStrictEqual(await deger('[__say.konfeti, __say.patlama, __say.titre, Game2048._test.durum().kutlamaAcik, AppProgress.boards.indexOf(6) >= 0]'), [0, 0, 0, true, true]);
+          assert.deepStrictEqual(await deger('[__say.konfeti, __say.patlama, __say.titre, __say.his, Game2048._test.durum().kutlamaAcik, AppProgress.boards.indexOf(6) >= 0]'), [0, 0, 0, 0, true, true]);
           const d = await D(); assert.ok(d.parcacik === 0 && !d.raf, JSON.stringify(d));
           await bekle('document.getElementById("resumeAsk").classList.contains("show")', { ad: 'kutlama penceresi acildi' });
           const pg = await deger('__sT.pencere - __hamleT');       // pencere zamanlayicisi ayni (1640 ms alt sinir; eski ortuk ust sinir: 450 + 2500 ms)
@@ -980,6 +1189,132 @@ async function entegrasyon() {
         hataYok();
       });
     }
+
+    // ---- HIS (gorev-guncelleme-3 IS 5): 2048 deger kademeli sallama, hedef kutlamasi tek sallama, sallarken kaydirma, ayar anahtari.
+    // Yalniz yuksek kalite (kalite seviyeleri birimde ve yukaridaki hedef kutlamasi denemesinde). Sabit bekleme yok: kosul / kare.
+    console.log('headless: his (yuksek)');
+    const WRAP = 'document.querySelector("#screen-game-2048 .board-wrap")';
+    // tahta kapsayicisinda baslayan her sallama (Efekt.his -> el.animate) sayfa ici kaydedilir: sure, kare sayisi, olcek var mi
+    const SALLAMA_IZ = '(function(){ var w = ' + WRAP + '; if (w.__iz) return 1; w.__iz = 1; var an = w.animate; window.__sall = [];' +
+      ' w.animate = function(k, o){ var a = an.apply(this, arguments); __sall.push({ sure: o && o.duration, kare: k.length, olcek: /scale/.test(k[1].transform), t: performance.now() }); return a; }; return 1; })()';
+    const h2048Ac = async (hazirlik, boyut) => {
+      await ac('yuksek', 'cardHedef2048', 'window.Game2048', hazirlik);
+      await deger('Game2048.start(' + boyut + '); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
+      await deger(SALLAMA_IZ);
+    };
+    // tahtayi kur, sola kaydir; his uygulanana kadar bekle (+3 kare: ikinci uygulama olmadi); donus: yeni sallamalar + his durumu
+    const hisHamle = async (karolar, ad) => {
+      await bekle('Efekt.hisDurum().aktif === 0 && ' + WRAP + '.getAnimations().length === 0', { ad: ad + ': onceki his bitti' });
+      const u0 = await deger('Efekt.hisDurum().sayac.uygulanan'), n0 = await deger('__sall.length');
+      await deger('(function(){ var T = Game2048._test; T.temizle(); ' + JSON.stringify(karolar) + '.forEach(function(k){ T.karoKoy(k[0], k[1], k[2]); }); T.hamle("left"); return 1; })()');
+      await bekle('Efekt.hisDurum().sayac.uygulanan > ' + u0, { ad: ad + ': his uygulandi' });
+      await kare(3);
+      return deger('({ yeni: __sall.slice(' + n0 + '), d: Efekt.hisDurum(), u: Efekt.hisDurum().sayac.uygulanan - ' + u0 + ', kutlama: Game2048._test.durum().kutlamaAcik })');
+    };
+    // Sallama (olcek vurusu) surerken asagi kaydirma, ATOMIK (yuk altinda da belirlenimci): tek rAF geri cagirisinda his(6) uygulanir
+    // (seviye 6 beklemesi bitene kadar her karede yeniden denenir), sallama animasyonu durdurulup olcek tepesine (78 ms) alinir,
+    // olcek okunur, sentetik TouchEvent ile kaydirilir (2048 dinleyicisi ekran ogesinde; hamlenin ilk render'i ayni gorevde olcer),
+    // karo genislikleri okunur, animasyon yeniden oynatilir. Hicbir adim sure penceresine yetismeye dayanmaz.
+    const KAYDIR_SALLARKEN = 'new Promise(function(c){ var w = ' + WRAP + ', sc = document.getElementById("screen-game-2048"), k = 0;' +
+      ' function olcek(){ var m = getComputedStyle(w).transform; if (!m || m === "none") return 1; var v = /matrix\\(([^,]+),\\s*([^,]+)/.exec(m); return v ? Math.hypot(Number(v[1]), Number(v[2])) : 1; }' +
+      ' requestAnimationFrame(function f(){ Efekt.his(6, w); if (!Efekt._hisBosalt()) { if (++k < 900) requestAnimationFrame(f); else c({ hata: "his(6) uygulanmadi" }); return; }' +
+      '  var an = w.getAnimations(); if (an.length !== 1) { c({ hata: "sallama sayisi " + an.length }); return; }' +
+      '  an[0].pause(); an[0].currentTime = 78; var s = olcek();' +
+      '  var r = document.getElementById("board").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.3, s0 = JSON.stringify(Game2048._test.durum().karolar);' +
+      '  function dokun(tur, yy){ var t = new Touch({ identifier: 7, target: sc, clientX: x, clientY: yy }); sc.dispatchEvent(new TouchEvent(tur, { bubbles: true, cancelable: true, touches: tur === "touchend" ? [] : [t], changedTouches: [t] })); }' +
+      '  dokun("touchstart", y); dokun("touchmove", y + 40); dokun("touchend", y + 90);' +
+      '  var g = [].map.call(document.querySelectorAll("#tileLayer .tile"), function(e){ return e.style.width; }), s1 = olcek(), hareket = JSON.stringify(Game2048._test.durum().karolar) !== s0;' +
+      '  an[0].play(); c({ olcek: s, olcekSonra: s1, hareket: hareket, kare: k, genislik: g }); }); })';
+
+    await deneA('his: 2048 128 / 1024 / 2048 birlesmesi seviye 1 / 4 / 6 (sure 180 / 380 / 650); ayni hamlede coklu birlesme tek sallama (en yuksek); sallarken kaydirma calisir, karo olculeri bozulmaz', async () => {
+      await h2048Ac('AppProgress.boards = [5,6]; 1', 5);           // 6x6 zaten acik: 2048 kutlamasiz (yalniz birlesme his'i)
+      let h = await hisHamle([[0, 0, 64], [0, 1, 64], [4, 0, 2], [4, 1, 2]], '128');
+      assert.deepStrictEqual([h.d.son.seviye, h.u, h.yeni.length, h.yeni[0].sure, h.yeni[0].olcek], [1, 1, 1, 180, false], '128: ' + JSON.stringify(h));
+      h = await hisHamle([[0, 0, 512], [0, 1, 512], [2, 0, 128], [2, 1, 128], [4, 0, 256], [4, 1, 256]], '1024 + 256 + 512');
+      assert.deepStrictEqual([h.d.son.seviye, h.u, h.yeni.length, h.yeni[0].sure], [4, 1, 1, 380], 'coklu: ' + JSON.stringify(h));
+      assert.ok(h.d.sayac.istek >= 1 && Math.abs(h.d.son.genlik - 8) < 1e-9, JSON.stringify(h.d.son));
+      const ref = await deger('document.querySelector("#tileLayer .tile").style.width');   // sallanmayan olcu
+      h = await hisHamle([[0, 0, 1024], [0, 1, 1024]], '2048');
+      assert.deepStrictEqual([h.d.son.seviye, h.u, h.yeni.length, h.yeni[0].sure, h.yeni[0].olcek, h.kutlama], [6, 1, 1, 650, true, false], '2048: ' + JSON.stringify(h));
+      // sallama (olcek vurusu) surerken asagi kaydirma (atomik): hamle olur, ayni gorevde yazilan karo genislikleri sallanmayan olcuyle ayni
+      const k = await deger(KAYDIR_SALLARKEN);
+      assert.ok(!k.hata && k.olcek > 1.01 && k.olcekSonra === k.olcek && k.hareket, 'kaydirma olcek vurusu sirasinda degil / hamle yok: ' + JSON.stringify(k));
+      assert.ok(k.genislik.length > 0 && k.genislik.every(g => g === ref), 'sallarken karo olcusu bozuldu: ' + ref + ' / ' + JSON.stringify(k.genislik));
+      await bekle('Game2048._test.durum().karolar.some(function(t){ return t[2] === 2048 && t[0] > 0 && t[1] === 0; })', { ad: 'sallarken kaydirma hamlesi (2048 asagi indi)' });
+      // sallama bitti, karolar oturdu: her karo bir hucrenin ustunde, genislik ayni
+      await bekle('Efekt.hisDurum().aktif === 0 && ' + WRAP + '.getAnimations().length === 0 && [].every.call(document.querySelectorAll("#tileLayer .tile"), function(e){ return e.getAnimations().length === 0; })', { ad: 'sallama bitti, karolar oturdu' });
+      const yer = await deger('(function(){ var h = [].map.call(document.querySelectorAll("#board .cell-bg"), function(e){ return e.getBoundingClientRect(); });' +
+        ' return [].map.call(document.querySelectorAll("#tileLayer .tile"), function(e){ var r = e.getBoundingClientRect(); return [e.style.width, h.some(function(c){ return Math.abs(c.left - r.left) < 0.6 && Math.abs(c.top - r.top) < 0.6; })]; }); })()');
+      assert.ok(yer.every(y => y[0] === ref && y[1]), 'karo yerlesimi: ' + JSON.stringify(yer));
+      assert.strictEqual(await deger('getComputedStyle(' + WRAP + ').transform'), 'none', 'sallama bitince transform kalmis');
+      // parlama (sure * 1,1) bitince katman gizlenir (onfinish)
+      await bekle('!Efekt.hisDurum().parliyor && getComputedStyle(document.querySelector(".efekt-his")).display === "none"', { ad: 'parlama bitti, katman gizlendi' });
+      hataYok();
+    });
+
+    await deneA('his: hedef karo kutlamasi (5x5 2048, 6x6 4096) maks seviye TEK sallama (birlesme + kutlama birlesir), cift sallama yok', async () => {
+      for (const [boyut, hazirlik, deger2] of [[5, null, 1024], [6, 'AppProgress.boards = [5,6]; AppProgress.h2048OnMesaj = 1; 1', 2048]]) {
+        await h2048Ac(hazirlik, boyut);
+        await deger('Game2048._test.temizle(); Game2048._test.karoKoy(0,0,' + deger2 + '); Game2048._test.karoKoy(0,1,' + deger2 + '); Game2048._test.hamle("left"), 1');
+        await bekle('Game2048._test.durum().kutlamaAcik && Efekt.hisDurum().sayac.uygulanan >= 1', { ad: boyut + 'x' + boyut + ' kutlama + his' });
+        await canliBekle('__sall.length >= 1', '{ calisan: ' + WRAP + '.getAnimations().length }', boyut + 'x' + boyut + ' sallama basladi');
+        assert.ok((await deger('__canli')).calisan <= 1, 'ayni anda birden cok sallama');
+        await kare(10);
+        const d = await deger('({ s: __sall, h: Efekt.hisDurum() })');
+        assert.deepStrictEqual([d.s.length, d.s[0].sure, d.h.son.seviye, d.h.sayac.uygulanan, d.h.sayac.sallama, d.h.sayac.parlama], [1, 650, 6, 1, 1, 1], boyut + ': ' + JSON.stringify(d));
+        assert.ok(d.h.sayac.istek >= 2, 'birlesme + kutlama istegi: ' + JSON.stringify(d.h.sayac));
+        assert.deepStrictEqual(await deger('__titre'), []);
+      }
+      hataYok();
+    });
+
+    await deneA('his: "Ekran sallama" anahtari: varsayilan acik; kapatinca kalici (ait_sallama, ilerleme kaydina girmez), kapaliyken yalniz parlama; bozuk kayit yok sayilir; animasyonlari azalt aciksa varsayilan kapali', async () => {
+      const yukle = async () => {
+        await deger('window.__eskiSayfa = 1');
+        await gonder('Page.navigate', { url: koken + '/index.html?kalite=yuksek' });
+        await bekle('!window.__eskiSayfa && document.readyState === "complete" && !!window.AppFX && !!document.getElementById("sallamaSwitch")', { zaman: 60000, ad: 'sayfa yeniden yuklendi' });
+      };
+      const anahtar = () => deger('[document.getElementById("sallamaSwitch").getAttribute("aria-checked"), AppFX.sallama(), localStorage.getItem("ait_sallama")]');
+      await ac('yuksek', 'cardHedef2048', 'window.Game2048', null);
+      assert.deepStrictEqual(await anahtar(), ['true', true, null], 'varsayilan');
+      await deger('document.getElementById("sallamaSwitch").click(), 1');
+      assert.deepStrictEqual(await anahtar(), ['false', false, '0'], 'kapatildi');
+      assert.strictEqual(await deger('/sallama/.test(String(localStorage.getItem("ait_settings")) + String(localStorage.getItem("ait_progress")))'), false, 'ayar ilerleme / ayarlar kaydina girdi');
+      await yukle();
+      assert.deepStrictEqual(await anahtar(), ['false', false, '0'], 'yeniden acilista kalici degil');
+      // kapaliyken 2048'de his(4): sallama yok, parlama var
+      await deger('document.getElementById("cardHedef2048").click(), 1');
+      await bekle('window.Game2048 && window.Efekt', { zaman: 60000, ad: 'oyun yuklendi' }); await gecis('home', 'boards2048');
+      await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
+      await deger(SALLAMA_IZ);
+      await deger('Efekt.his(4, ' + WRAP + '), 1');
+      await bekle('Efekt.hisDurum().sayac.uygulanan === 1', { ad: 'his uygulandi' });
+      assert.deepStrictEqual(await deger('[__sall.length, Efekt.hisDurum().sayac.sallama, Efekt.hisDurum().sayac.parlama, Efekt.hisDurum().son.sallama, Efekt.titre(' + WRAP + ', 320, 4)]'), [0, 0, 1, false, 'parla'], 'kapaliyken salladi');
+      // geri ac: kalici
+      await deger('document.getElementById("sallamaSwitch").click(), 1');
+      assert.deepStrictEqual(await anahtar(), ['true', true, '1']);
+      await yukle();
+      assert.deepStrictEqual(await anahtar(), ['true', true, '1'], 'acik kalici degil');
+      // bozuk kayit: yok sayilir (varsayilan acik)
+      for (const bozuk of ['abc', '"evet"', '2', '{}']) {
+        await deger('localStorage.setItem("ait_sallama", ' + JSON.stringify(bozuk) + '), 1');
+        await yukle();
+        assert.deepStrictEqual((await anahtar()).slice(0, 2), ['true', true], 'bozuk kayit ' + bozuk);
+      }
+      // "Animasyonlari azalt" acik ve secim yok: varsayilan kapali; elle Acik secilirse kayit gecerli (sallar)
+      await deger('localStorage.removeItem("ait_sallama"); localStorage.setItem("ait_settings", JSON.stringify({ reducedMotion: true, rmElle: true })), 1');
+      await yukle();
+      assert.deepStrictEqual(await anahtar(), ['false', false, null], 'azaltilmis harekette varsayilan');
+      await deger('document.getElementById("sallamaSwitch").click(), 1');  // azaltma acikken elle Acik: kayit gecerli (azaltmayi ezer)
+      assert.deepStrictEqual(await anahtar(), ['true', true, '1'], 'azaltmada elle acik');
+      await yukle();
+      assert.deepStrictEqual(await anahtar(), ['true', true, '1'], 'azaltmada elle acik kalici degil');
+      await deger('localStorage.removeItem("ait_sallama"), 1'); await yukle();
+      assert.deepStrictEqual(await anahtar(), ['false', false, null], 'kayit silinince azaltma varsayilani');
+      await deger('document.getElementById("motionSwitch").click(), 1');   // azaltmayi kapat: secim yoksa anahtar acik gorunur
+      assert.deepStrictEqual(await anahtar(), ['true', true, null], 'azaltma kapaninca varsayilan');
+      hataYok();
+    });
     cdp.ws.close();
   } finally {
     const canli = c.exitCode === null && c.signalCode === null;      // Chrome ana sureci hala calisiyor mu

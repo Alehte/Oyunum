@@ -18,7 +18,8 @@
 //
 // API: Efekt.konfeti(o), Efekt.patlama(x, y, o), Efekt.titre(el, sure, siddet), Efekt.parla(el), Efekt.nabiz(el, olcek, sure),
 //      Efekt.baslik(el), Efekt.say(el, hedef, o), Efekt.vurgu(kutu, etiket, metin, sure), Efekt.vurguKaldir(kutu, etiket),
-//      Efekt.rekorIzci(eskiRekor, mevcut), Efekt.dur(), Efekt.durum()
+//      Efekt.rekorIzci(eskiRekor, mevcut), Efekt.dur(), Efekt.durum(),
+//      Efekt.his(seviye, el, o) (sallama + parlama kademesi, tablo HIS; olay -> seviye HIS_OLAY), Efekt.hisDurum(), Efekt.hisSeviye2048(deger)
 (function () {
   'use strict';
 
@@ -32,6 +33,29 @@
   var VARSAYILAN_RENK = ['#2FE07A', '#FBE7AE', '#7FE6DC', '#F0C25C', '#FF7F92', '#B78BFF', '#6FD3FF', '#FFFFFF'];
   var YERCEKIM = 520, KONFETI_YERCEKIM = 150;         // px/sn^2
   var DT_TAVAN = 0.1;                                 // uzun karede fizik en cok 100 ms ilerler (yavas cihazda efekt yine ~zamaninda biter)
+
+  // ---- HIS: ekran sallama + parlama kademeleri (docs/gorev-guncelleme-3.md IS 5). TEK tablo: gorselde denenip buradan ayarlanir. ----
+  // genlik: px, HIS_GENISLIK (390 px) genislikteki ekran icin; gercek genislige gore olceklenir (gorunum birimi, 0,8-1,6 kat).
+  // sure: ms (sallama; parlama sure * 1,1). parlama: tam ekran isik katmaninin tepe opakligi. kayma: yon kaymasi (genligin kati,
+  // ekran kaymasi hissi). olcek: olcek vurusu (1 + olcek). bekleme: ayni seviyenin bir oncekinin BITISINDEN sonra bu kadar ms
+  // yok sayilir. konfeti: his(s, el, { konfeti: true }) ile istenirse taban adet (yoksa konfeti yok).
+  // Seviye 5 su an kullanilmiyor (gelecekte ara kademe icin).
+  var HIS = [
+    { genlik: 0,   sure: 0,   parlama: 0,    kayma: 0,   olcek: 0,     bekleme: 0,   konfeti: 0 },
+    { genlik: 1.5, sure: 180, parlama: 0.04, kayma: 0,   olcek: 0,     bekleme: 0,   konfeti: 0 },
+    { genlik: 3,   sure: 240, parlama: 0.07, kayma: 0,   olcek: 0,     bekleme: 0,   konfeti: 0 },
+    { genlik: 5,   sure: 300, parlama: 0.10, kayma: 0,   olcek: 0,     bekleme: 0,   konfeti: 0 },
+    { genlik: 8,   sure: 380, parlama: 0.15, kayma: 0,   olcek: 0,     bekleme: 0,   konfeti: 30 },
+    { genlik: 12,  sure: 480, parlama: 0.22, kayma: 0,   olcek: 0,     bekleme: 0,   konfeti: 50 },
+    { genlik: 18,  sure: 650, parlama: 0.35, kayma: 0.9, olcek: 0.015, bekleme: 600, konfeti: 90 }
+  ];
+  var HIS_GENISLIK = 390, HIS_ORTA = 0.6, HIS_AZ_PARLAMA = 0.4;   // orta kalitede sallama %60; azaltilmis harekette parlama %40
+  // Olay -> seviye (oyunlar buradan okur; IS 6 oyunlari da buraya eklenir).
+  var HIS_OLAY = {
+    h2048: [[2048, 6], [1024, 4], [512, 3], [256, 2], [128, 1]],   // birlesmede olusan karo >= esik -> seviye (ilk eslesen); < 128: 0
+    h2048Rekor: 3,                                                  // kosu ici rekor ani (eski titre 320 ms / 4 px karsiligi)
+    h2048Hedef: 6                                                   // hedef karo kutlamasi (tahta acildi; 4096, 8192 ... de)
+  };
 
   // ---- kendi rastgele ureteci (Math.random'a dokunmaz) ----
   var tohum = ((Date.now() ^ 0x9E3779B9) >>> 0) || 1;
@@ -52,6 +76,10 @@
     if (p) return p.classList.contains('reduced-motion');      // core.js sistem tercihini de icerir
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
+  // Ayarlar > "Ekran sallama" (js/core.js AppFX.sallama; kayit 'ait_sallama'). Kayit yoksa varsayilan: azaltilmis harekette
+  // kapali, degilse acik; kayit varsa (oyuncunun acik secimi) kayit gecerli, azaltmayi ezer. core.js yoksa varsayilan.
+  function sallamaAyar() { var F = window.AppFX; return F && typeof F.sallama === 'function' ? !!F.sallama() : !azHareket(); }
+  function zaman() { var p = window.performance; return p && p.now ? p.now() : Date.now(); }
 
   // ---- durum (hepsi bir kez ayrilir) ----
   var P = new Float32Array(HAVUZ * ALAN), PR = new Uint8Array(HAVUZ), PT = new Uint8Array(HAVUZ);   // PT: 0 konfeti, 1 kivilcim
@@ -269,6 +297,7 @@
     while (sn > 0) sayacBitir(sn - 1);                            // sayaclar son degerine yazilir (metin hicbir yolda yarim kalmaz)
     n = 0; hn = 0; flas = false;
     kapat();
+    hisDur();
   }
 
   // ---- disari ----
@@ -337,13 +366,18 @@
     baslat();
     return true;
   }
-  // Kisa sarsinti (yalniz transform). Dusuk kalitede / azaltilmis harekette titreme yerine tek parlama. Donus: 'titre' | 'parla' | null
+  // Kisa sarsinti (yalniz transform). Dusuk kalitede / "Ekran sallama" kapaliyken (azaltilmis harekette varsayilan) titreme yerine tek parlama.
+  // His sistemiyle ayni tek sallama yuvasini kullanir (cift sallama yok): siddet esdeger his seviyesine cevrilir (titreSeviye);
+  // suren his / titreme esit ya da daha yuksekse yok sayilir (donus null), daha dusukse kesilir. Donus: 'titre' | 'parla' | null
   function titre(el, sure, siddet) {
     if (!el) return null;
-    if (azHareket() || !efektAcik('titreme') || !el.animate) return parla(el) ? 'parla' : null;
-    var s = siddet > 0 ? siddet : 5, d = sure > 0 ? sure : 340;
+    if (!efektAcik('titreme') || !sallamaAyar() || !el.animate) return parla(el) ? 'parla' : null;
+    var s = siddet > 0 ? siddet : 5, d = sure > 0 ? sure : 340, es = titreSeviye(s), simdi = zaman();
+    if (hisAktif > 0 && simdi < hisBitis && es <= hisAktif) { hisSay.yoksayilan++; return null; }
+    sallamaKes();
     if (el._efektTitre) { try { el._efektTitre.cancel(); } catch (e) { /* bitmis */ } }
-    el._efektTitre = el.animate([
+    hisAktif = es; hisBitis = simdi + d; hisEl = el;
+    hisAnim = el._efektTitre = el.animate([
       { transform: 'translate(0px,0px)' },
       { transform: 'translate(' + (-s) + 'px,' + (s * 0.45).toFixed(1) + 'px)' },
       { transform: 'translate(' + (s * 0.8).toFixed(1) + 'px,' + (-s * 0.5).toFixed(1) + 'px)' },
@@ -352,6 +386,163 @@
       { transform: 'translate(0px,0px)' }
     ], { duration: d, easing: 'ease-out' });
     return 'titre';
+  }
+
+  // ---- HIS: tek aktif sallama + tek tam ekran parlama katmani ----
+  // Sallama: Web Animations, yalniz transform (translate; seviye 6'da + scale), yalniz verilen GORSEL ogeye (oyun girdisinin olcu
+  // aldigi ogeye verilmez). Parlama: .phone icinde tek tam ekran katman (.efekt-his, pointer-events:none), yalniz opacity canlanir
+  // (filter yok). Ikisi de bilesik (compositor) animasyon: rAF yok, kare basina JS / bellek ayirma yok; animasyon bitince katman gizlenir.
+  // Cakisma: ayni anda tek sallama. Ayni gorevde (senkron cagri zinciri, or. bir hamlenin birlesmeleri + rekor + kutlama) gelen
+  // his() cagrilari biriktirilir, gorev sonunda (mikro gorev) yalniz EN YUKSEK seviye uygulanir. Uygulanirken suren his / titreme
+  // esit ya da daha yuksekse yok sayilir, daha dusukse kesilir ve yenisi devralir. Toplama yok.
+  var hisAktif = 0, hisBitis = 0, hisEl = null, hisAnim = null, hisSon = null;      // suren sallama yuvasi (titre de kullanir)
+  var HIS_SON = new Float64Array(7);                                                 // seviye basina son bitis (bekleme icin)
+  var hisBek = 0, hisBekEl = null, hisBekO = null, hisPlan = false;                  // ayni gorevde biriken en yuksek istek
+  var hisKatman = null, hisParlama = null, hisGen = 0;
+  var hisSay = { istek: 0, birlesen: 0, uygulanan: 0, yoksayilan: 0, sallama: 0, parlama: 0 };
+  var HO = { kalite: 'yuksek', titreme: true, az: false, ayar: true, genislik: HIS_GENISLIK };
+
+  // saf: seviye + ortam -> parametreler. o: { kalite, titreme (Kalite.efektAcikMi('titreme'); verilmezse kalite !== 'dusuk'),
+  // az (azaltilmis hareket), ayar ("Ekran sallama" etkin degeri; verilmezse varsayilan !az), genislik (px) }.
+  // dusuk kalite / ayar kapali: sallama yok, yalniz parlama. Azaltilmis hareket: varsayilan ayar kapali (oyuncu elle actiysa sallar),
+  // parlama her durumda %40. orta: genlik %60.
+  function hisParam(s, o) {
+    s = Math.max(0, Math.min(6, s | 0));
+    o = o || HO;
+    var t = HIS[s], titreme = o.titreme !== undefined ? !!o.titreme : o.kalite !== 'dusuk';
+    var ayar = o.ayar !== undefined ? !!o.ayar : !o.az;
+    var sallama = s > 0 && titreme && ayar;
+    var kat = o.kalite === 'orta' ? HIS_ORTA : 1;
+    var gk = Math.min(1.6, Math.max(0.8, (o.genislik > 0 ? o.genislik : HIS_GENISLIK) / HIS_GENISLIK));
+    return { seviye: s, sallama: sallama, genlik: sallama ? t.genlik * gk * kat : 0, sure: t.sure,
+             parlama: s > 0 ? (o.az ? t.parlama * HIS_AZ_PARLAMA : t.parlama) : 0,
+             kayma: sallama ? t.kayma : 0, olcek: sallama ? t.olcek * kat : 0, bekleme: t.bekleme };
+  }
+  // saf: yeni seviye uygulanir mi? aktif / aktifBitis: suren his (bitis ms), son: seviye basina son bitis (bekleme), simdi: ms.
+  function hisKarar(yeni, aktif, aktifBitis, son, simdi) {
+    if (!(yeni >= 1 && yeni <= 6)) return false;
+    if (aktif > 0 && simdi < aktifBitis && yeni <= aktif) return false;            // suren esit / yuksek: yok say
+    var b = HIS[yeni].bekleme;
+    if (b > 0 && son[yeni] > 0 && simdi < son[yeni] + b) return false;             // ayni seviye beklemede
+    return true;
+  }
+  // titre siddeti (px) -> esdeger seviye: genligi siddete yetisen en kucuk seviye (3 -> 2, 4 / 5 -> 3).
+  function titreSeviye(px) { for (var s = 1; s < 6; s++) if (HIS[s].genlik >= px) return s; return 6; }
+  // 2048: birlesmede olusan karo degeri -> seviye
+  function hisSeviye2048(deger) {
+    var T = HIS_OLAY.h2048;
+    for (var i = 0; i < T.length; i++) if (deger >= T[i][0]) return T[i][1];
+    return 0;
+  }
+  function hisGenislik() {
+    if (!hisGen) { var p = document.querySelector('.phone'); hisGen = (p && p.clientWidth) || window.innerWidth || HIS_GENISLIK; }
+    return hisGen;
+  }
+  function hisOrtam() {
+    HO.kalite = seviye(); HO.titreme = efektAcik('titreme'); HO.az = azHareket(); HO.ayar = sallamaAyar(); HO.genislik = hisGenislik();
+    return HO;
+  }
+  // Sonumlu salinim kareleri (his cagrisi basina bir kez; kare dongusu yok). Yon her adimda kabaca tersine doner (kendi ureteci),
+  // genlik (1 - t)^2 ile azalir. Seviye 6: bastaki %20'de bir yone kayip geri gelir (kayma) + kisa olcek vurusu.
+  function hisKareler(p) {
+    var N = Math.max(4, Math.round(p.sure / 45)), K = new Array(N + 1), i, t, d, a = rnd() * 6.2832, x, y, k, kx = 0, ky = 0, sc;
+    var bos = p.olcek > 0 ? 'translate(0px,0px) scale(1)' : 'translate(0px,0px)';
+    if (p.kayma > 0) { k = 0.9 + rnd() * 1.34; kx = Math.cos(k); ky = Math.sin(k); }   // kayma yonu: asagi dogru yay (~50-130 derece)
+    K[0] = { transform: bos };
+    for (i = 1; i < N; i++) {
+      t = i / N; d = (1 - t) * (1 - t);
+      a += 3.1416 + (rnd() - 0.5) * 1.4;
+      x = Math.cos(a) * p.genlik * d; y = Math.sin(a) * p.genlik * d * 0.8;
+      if (p.kayma > 0) {
+        k = t < 0.2 ? t / 0.2 : (1 - (t - 0.2) / 0.8) * (1 - (t - 0.2) / 0.8);
+        x += kx * p.kayma * p.genlik * k; y += ky * p.kayma * p.genlik * k;
+      }
+      K[i] = { transform: 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)' };
+      if (p.olcek > 0) {
+        sc = 1 + p.olcek * (t < 0.12 ? t / 0.12 : Math.max(0, 1 - (t - 0.12) / 0.4));
+        K[i].transform += ' scale(' + sc.toFixed(4) + ')';
+      }
+    }
+    K[N] = { transform: bos };
+    return K;
+  }
+  function sallamaKes() {
+    if (hisAnim) { try { hisAnim.cancel(); } catch (e) { /* bitmis */ } }
+    if (hisEl && hisEl._efektTitre === hisAnim) hisEl._efektTitre = null;
+    hisAnim = null; hisEl = null;
+  }
+  function hisKatmanKur() {
+    if (hisKatman) return hisKatman;
+    if (!document.createElement) return null;
+    var k = document.createElement('div'), kp = document.querySelector('.phone') || document.body;
+    if (!k || !kp) return null;
+    k.className = 'efekt-his';
+    k.setAttribute('aria-hidden', 'true');
+    if (kp === document.body) k.style.position = 'fixed';
+    kp.appendChild(k);
+    hisKatman = k;
+    return k;
+  }
+  function parlamaBitti() { hisParlama = null; if (hisKatman) hisKatman.classList.remove('acik'); }
+  function parlamaBaslat(p) {
+    var k = hisKatmanKur();
+    if (!k || !k.animate) return false;
+    if (hisParlama) { try { hisParlama.cancel(); } catch (e) { /* bitmis */ } }
+    k.classList.add('acik');
+    hisParlama = k.animate([{ opacity: 0 }, { opacity: p.parlama, offset: 0.12, easing: 'ease-out' }, { opacity: 0 }],
+      { duration: Math.round(p.sure * 1.1), easing: 'linear' });
+    hisParlama.onfinish = parlamaBitti;
+    hisSay.parlama++;
+    return true;
+  }
+  function hisUygula(s, el, o) {
+    var simdi = zaman();
+    if (!hisKarar(s, hisAktif, hisBitis, HIS_SON, simdi)) { hisSay.yoksayilan++; return false; }
+    var p = hisParam(s, hisOrtam());
+    sallamaKes();                                                 // suren daha dusuk sallama kesilir, yenisi devralir
+    hisAktif = s; hisBitis = simdi + p.sure; HIS_SON[s] = hisBitis; hisSon = p;
+    if (p.sallama && el && el.animate) {
+      hisEl = el;
+      hisAnim = el.animate(hisKareler(p), { duration: p.sure, easing: 'linear' });
+      hisSay.sallama++;
+    } else p.sallama = false;
+    if (p.parlama > 0) parlamaBaslat(p);
+    if (o && o.konfeti) konfeti({ adet: o.konfeti === true ? HIS[s].konfeti : o.konfeti });
+    hisSay.uygulanan++;
+    return true;
+  }
+  function hisBosalt() {
+    var s = hisBek, el = hisBekEl, o = hisBekO;
+    hisPlan = false; hisBek = 0; hisBekEl = null; hisBekO = null;
+    return s > 0 ? hisUygula(s, el, o) : false;
+  }
+  // Efekt.his(seviye, el, o): seviye 0-6 (0: hicbir sey). el: sallanacak GORSEL oge (yoksa yalniz parlama). o: { konfeti: true | adet }.
+  // Donus: istek kabul edildi (gorev sonunda en yuksek olarak degerlendirilecek) mi.
+  function his(s, el, o) {
+    s = Math.min(6, s | 0);
+    hisSay.istek++;
+    if (s <= 0) return false;
+    if (hisPlan) hisSay.birlesen++;
+    if (s > hisBek) { hisBek = s; hisBekEl = el || null; hisBekO = o || null; }
+    if (!hisPlan) {
+      hisPlan = true;
+      if (typeof window.queueMicrotask === 'function') window.queueMicrotask(hisBosalt); else Promise.resolve().then(hisBosalt);
+    }
+    return true;
+  }
+  function hisDur() {
+    hisBek = 0; hisBekEl = null; hisBekO = null;
+    sallamaKes();
+    hisAktif = 0; hisBitis = 0;
+    if (hisParlama) { try { hisParlama.cancel(); } catch (e) { /* bitmis */ } }
+    parlamaBitti();
+  }
+  function hisDurum() {
+    var simdi = zaman(), a = hisAktif > 0 && simdi < hisBitis;
+    return { aktif: a ? hisAktif : 0, kalan: a ? Math.round(hisBitis - simdi) : 0, bekleyen: hisBek,
+             sallaniyor: !!(hisAnim && hisAnim.playState !== 'finished' && hisAnim.playState !== 'idle'), parliyor: !!hisParlama,
+             son: hisSon, sayac: { istek: hisSay.istek, birlesen: hisSay.birlesen, uygulanan: hisSay.uygulanan,
+             yoksayilan: hisSay.yoksayilan, sallama: hisSay.sallama, parlama: hisSay.parlama } };
   }
   // Kisa buyuyup donme (altin sayaci, kazanc satiri). Azaltilmis harekette yok.
   function nabiz(el, olcek, sure) {
@@ -427,11 +618,14 @@
 
   if (document.addEventListener) document.addEventListener('visibilitychange', function () { if (document.hidden) durdur(); });
   // efekt suruyorken pencere boyutu degisirse olcu guncellenir (efekt yokken bir sey yapilmaz; sonraki efekt zaten okur)
-  if (window.addEventListener) window.addEventListener('resize', function () { if (acik && tuval) olc(); });
+  if (window.addEventListener) window.addEventListener('resize', function () { hisGen = 0; if (acik && tuval) olc(); });
 
   window.Efekt = {
     konfeti: konfeti, patlama: patlama, titre: titre, parla: parla, nabiz: nabiz, baslik: baslik, say: say,
     vurgu: vurgu, vurguKaldir: vurguKaldir, rekorIzci: rekorIzci, dur: durdur,
+    his: his, hisDurum: hisDurum, hisSeviye2048: hisSeviye2048, HIS: HIS, HIS_OLAY: HIS_OLAY,
+    // test kancalari (saf): seviye -> parametre, cakisma karari, titre esdegeri; _hisBosalt: biriken istegi hemen uygula
+    _hisParam: hisParam, _hisKarar: hisKarar, _titreSeviye: titreSeviye, _hisKareler: hisKareler, _hisBosalt: hisBosalt,
     // test / olcum: anlik durum (cagri basina tek nesne; dongude kullanilmaz)
     durum: function () {
       return { parcacik: n, halka: hn, parlama: flas, sayac: sn, raf: !!raf, gorunur: acik, tavan: TAVAN[seviye()], seviye: seviye(),
