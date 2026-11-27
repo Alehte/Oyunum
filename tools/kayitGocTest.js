@@ -294,4 +294,18 @@ dene('sifirlama sonrasi varsayilan: atesBocegi sifir, her cagrida yeni nesne', (
   assert.strictEqual(varsayilan().atesBocegi.rekor, 0);
 });
 
+// 7.2 (Suzul bolge secimi): en yuksek / son bolge AYRI anahtarda ('ait_suzul_bolge'); ilerleme kaydi bicimi ve surumu degismez.
+dene('Suzul bolge secimi ilerleme kaydina girmez: KAYIT_SURUM 3, atesBocegi alanlari aynen; ayri anahtar yalniz sifirlamada silinir', () => {
+  assert.strictEqual(SURUM, 3);
+  assert.deepStrictEqual(Object.keys(varsayilan().atesBocegi).sort(), ['gun', 'gunJeton', 'kosu', 'rekor']);
+  // eski kayitta bilinmeyen bir alan (ornegin elle eklenmis) korunur, bolge alani eklenmez
+  const eski = { surum: 3, gold: 5, atesBocegi: { rekor: 4100, kosu: 9, gun: '2026-11-20', gunJeton: 12 } };
+  const g = gocEt(kopya(eski));
+  assert.strictEqual(g.degisti, false); assert.deepStrictEqual(kopya(g.p.atesBocegi), eski.atesBocegi);
+  assert.ok(kaynak.indexOf("Store.del('ait_suzul_bolge')") > 0, 'sifirlama bolge anahtarini silmiyor');
+  assert.strictEqual((kaynak.match(/ait_suzul_bolge/g) || []).length, 1, 'core.js anahtari yalniz sifirlamada anar');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'js', 'atesBocegiOyun.js'), 'utf8');
+  assert.ok(!/AppProgress[^;\n]*(enYuksek|suzul_bolge)/.test(ui) && !/ab\.(enYuksek|son)\b/.test(ui), 'arayuz bolge bilgisini ilerleme kaydina yaziyor');
+});
+
 console.log(gecti + ' test gecti' + (process.exitCode ? ', HATA VAR' : ''));

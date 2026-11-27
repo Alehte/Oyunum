@@ -31,7 +31,8 @@ function ortam(se) {
   })());
   ['screen-ates', 'abAlan', 'abTuval', 'abPuan', 'abRekor', 'abCarpan', 'abIsik', 'abIpucu', 'abDuraklat', 'abSonuc', 'abSonBaslik', 'abBolge',
     'abSonAlt', 'abDurBtn', 'abDevam', 'abYeniden', 'abTekrar', 'abAna', 'atesBackBtn'].forEach(el);
-  const AB2 = Object.assign({}, AB, { oyunOlustur(t) { o.durum = AB.oyunOlustur(t); return o.durum; } });
+  // 7.2: ikinci arguman (bolge secimi secenegi) aynen gecer; Bolge 1'de arayuz yalniz tohum verir (eskisiyle ayni)
+  const AB2 = Object.assign({}, AB, { oyunOlustur(t, s) { o.durum = AB.oyunOlustur(t, s); o.secenek = s; return o.durum; } });
   const sb = {
     console, Math, Date, Float32Array, Array, Number, String, JSON, parseInt, isFinite, Object, Promise,
     document: { getElementById: el, createElement: () => { const c = el('c' + Math.random()); o.tuvaller.push(c); return c; }, querySelector: () => null, addEventListener() {}, hidden: false },
@@ -51,6 +52,12 @@ function ortam(se) {
       abone(f) { KL.fn.push(f); return () => {}; } };
     o.kaliteDegis = y => { const e = KL.s; KL.s = y; KL.fn.forEach(f => f(y, e)); };
   }
+  if (se && se.depo) {               // 7.2: core.js AppStore gibi (JSON; bozuk metin -> varsayilan). o.depo: anahtar -> ham metin
+    o.depo = se.depo; o.depoYazim = 0;
+    sb.AppStore = { get(k, d) { if (!(k in o.depo)) return d; try { return JSON.parse(o.depo[k]); } catch (e) { return d; } },
+                    set(k, v) { o.depo[k] = JSON.stringify(v); o.depoYazim++; }, del(k) { delete o.depo[k]; } };
+  }
+  if (se && se.market) sb.AppMarket = { seciliId: () => se.market, aktif: () => ({ yerlesik: true }), isikCoz: () => null };
   vm.runInNewContext(KAYNAK, sb);
   o.sb = sb; o.O = sb.AtesBocegiOyun; o.el = el;
   o.kare = n => { for (let i = 0; i < n && o.rafF; i++) { o.t += 1000 / 60; const f = o.rafF; o.rafF = null; f(o.t); } };
@@ -941,6 +948,159 @@ dene('kosu surerken kalite degisimi kosu sonunda (sonuc karti) ya da yeni kosuda
   y.kaliteDegis('dusuk'); y.el('abYeniden').click();
   assert.strictEqual(y.el('abTuval').width, 360, 'yeni kosuda uygulanmadi');
   y.bas(); y.kare(3); y.durum.dokunulmaz = 100; assert.strictEqual(araTuvalCizimi(y, cizimKaydi(y, 3)), 0);
+});
+
+// ---------------------------------------------------------------
+// 7.1 / 7.2: acilis yazisi ve bolge secimi (kayit 'ait_suzul_bolge', ilerleme kaydina girmez)
+// ---------------------------------------------------------------
+console.log('7.2: acilis yazisi ve bolge secimi');
+const KADEME7 = AB.AYAR.zorluk.KADEME, ANAHTAR7 = 'ait_suzul_bolge';
+const kayit7 = o => (ANAHTAR7 in o.depo ? JSON.parse(o.depo[ANAHTAR7]) : undefined);
+const dugme7 = (o, i) => o.el('abSecB' + i);
+const secimGorunur7 = o => o.el('abSecim').hidden === false;
+dene('kayit yok: secim gizli, Bolge 1 (secenek yok, mesafe 0), acilis yazisi Bolge 1; kosuda kayit yazilmaz', () => {
+  const o = ortam({ depo: {} }); o.O.start();
+  assert.strictEqual(secimGorunur7(o), false); assert.strictEqual(o.secenek, undefined); assert.strictEqual(o.durum.mesafe, 0);
+  assert.strictEqual(o.el('abAcBolge').textContent, 'Bölge 1 · Işığı topla, karanlığa dikkat et.');
+  o.bas(); o.kare(30); assert.strictEqual(o.depoYazim, 0); assert.strictEqual(kayit7(o), undefined);
+});
+dene('enYuksekBolge: Bolge 1 kosusunda 500 gecilince 2 yazilir (ayri anahtar); ilerleme kaydina (AppProgress) alan eklenmez', () => {
+  const o = ortam({ depo: {} }); o.yeni();
+  atla(o, 499.5); o.kare(3);
+  assert.deepStrictEqual(kayit7(o), { v: 1, enYuksek: 2, son: 1 });
+  atla(o, 1599.8); o.kare(3); assert.strictEqual(kayit7(o).enYuksek, 3);
+  const yazim = o.depoYazim; atla(o, 1700); o.kare(5); assert.strictEqual(o.depoYazim, yazim, 'ayni bolgede yeniden yazilmaz');
+  o.olum(2600, 30); o.kare(80);
+  assert.deepStrictEqual(Object.keys(o.sb.AppProgress.atesBocegi).sort(), ['gun', 'gunJeton', 'kosu', 'rekor']);
+  assert.ok(!('enYuksek' in o.sb.AppProgress) && !('suzulBolge' in o.sb.AppProgress));
+});
+dene('secim katmani (enYuksek 3): Bolge 1-3 acik, 4-5 kilitli (disabled, soluk sinif); son secilen vurgulu; tema cumlesi', () => {
+  const o = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 3, son: 2 }) }, market: 'lav' }); o.O.start();
+  assert.strictEqual(secimGorunur7(o), true);
+  [1, 2, 3, 4, 5].forEach(i => {
+    assert.strictEqual(dugme7(o, i).disabled, i > 3, 'disabled ' + i);
+    assert.strictEqual(dugme7(o, i).cl.has('kilitli'), i > 3); assert.strictEqual(dugme7(o, i).cl.has('vurgu'), i === 2);
+  });
+  assert.strictEqual(o.el('abSecimTema').textContent, 'Lav akarken serin kal.');
+  // varsayilan (son secilen) bolgeden kurulu: tuvale dokunmak Bolge 2'den baslatir
+  assert.deepStrictEqual(o.secenek, AB.bolgeBaslangic(2)); assert.strictEqual(o.durum.mesafe, KADEME7[1]);
+  assert.strictEqual(o.el('abAcBolge').textContent, 'Bölge 2 · Hız ve ışığın tükenişi artar.');
+  o.bas(); o.kare(5); assert.ok(o.durum.t > 0 && o.durum.mesafe > KADEME7[1]);
+  assert.strictEqual(kayit7(o).son, 2);
+});
+dene('kilitli dugme secilemez: tiklama kosuyu baslatmaz, durum / kayit degismez; acik dugme hemen o bolgeden baslatir (ek onay yok)', () => {
+  const o = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 3, son: 1 }) } }); o.O.start();
+  const d0 = o.durum, yazim = o.depoYazim;
+  dugme7(o, 5).click(); dugme7(o, 4).click(); o.kare(5);
+  assert.strictEqual(o.durum, d0); assert.strictEqual(o.durum.t, 0); assert.ok(o.el('abIpucu').cl.has('show'));
+  assert.strictEqual(o.depoYazim, yazim); assert.strictEqual(o.durum.mesafe, 0);
+  dugme7(o, 3).click();
+  assert.ok(!o.el('abIpucu').cl.has('show'), 'katman kalkti');
+  const d = o.durum, z = AB.zorluk(KADEME7[2]);
+  assert.strictEqual(d.mesafe, KADEME7[2]); assert.strictEqual(d.puan, 0); assert.strictEqual(d.zincir, 0); assert.strictEqual(AB.carpan(d.zincir), 1);
+  assert.strictEqual(d.isik, 1); assert.strictEqual(d.kademe, 3); assert.strictEqual(d.uretimEk, Math.round(0.75 * KADEME7[2]));
+  assert.ok(z.hiz > AB.zorluk(0).hiz && z.sizinti > AB.zorluk(0).sizinti);
+  o.kare(10); assert.ok(o.durum.t > 0); assert.deepStrictEqual(kayit7(o), { v: 1, enYuksek: 3, son: 3 });
+  // kosu basladiktan sonra dugme etkisiz (gorunmez katmanda odakli kalsa bile)
+  const d1 = o.durum; dugme7(o, 1).click(); o.kare(2); assert.strictEqual(o.durum, d1);
+});
+dene('baslangic bolgesi gecilmis sayilmaz: Bolge 3 baslangicli kosu (enYuksek 3) 3te kalir; 1600 tekrar gecilmez; 2800 gecilince 4', () => {
+  const o = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 3, son: 3 }) } }); o.O.start();
+  assert.strictEqual(o.durum.mesafe, KADEME7[2]); o.bas(); o.kare(2);
+  atla(o, 2000); o.kare(20); assert.strictEqual(kayit7(o).enYuksek, 3);
+  atla(o, 2799.8); o.kare(3); assert.deepStrictEqual(kayit7(o), { v: 1, enYuksek: 4, son: 3 });
+  // enYuksek 4 iken Bolge 2'den baslayip 1600 / 2800 gecmek yukseltmez
+  const p = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 4, son: 2 }) } }); p.yeni();
+  atla(p, 1599.8); p.kare(3); atla(p, 2799.8); p.kare(3); assert.strictEqual(kayit7(p).enYuksek, 4);
+  atla(p, 3999.8); p.kare(3); assert.strictEqual(kayit7(p).enYuksek, 5);
+});
+dene('yuksek bolgeden baslayan kosu: hemen olum = 0 odul, rekor degismez (Bolge 1 hemen olumle ayni); kazanilan puan normal rekor/esik', () => {
+  const sonuc = n => {
+    const o = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 5, son: n }) } });
+    o.sb.AppProgress.atesBocegi = { rekor: 5000, kosu: 3, gun: '', gunJeton: 0 };
+    o.O.start(); const m0 = o.durum.mesafe; o.bas(); o.kare(2);
+    o.durum.isik = 1e-6; o.durum.dokunulmaz = 0; o.kare(90);
+    return { m0, puan: o.durum.puan, toz: o.durum.toz, gold: o.goldAdd.slice(), ab: Object.assign({}, o.sb.AppProgress.atesBocegi, { gun: '' }) };
+  };
+  const b1 = sonuc(1);
+  [2, 3, 4, 5].forEach(n => {
+    const r = sonuc(n);
+    assert.strictEqual(r.m0, KADEME7[n - 1]);
+    assert.deepStrictEqual([r.puan, r.toz, r.gold, r.ab], [b1.puan, b1.toz, b1.gold, b1.ab], 'Bolge ' + n);
+  });
+  assert.deepStrictEqual(b1.gold, []); assert.strictEqual(b1.ab.rekor, 5000); assert.strictEqual(b1.ab.kosu, 4);
+  // Bolge 5'ten baslayip 6000 puan (kosuda kazanilan) yapan oyuncu: rekor 6000, esik/kosu jetonu yalniz bu puandan (Bolge 1 ile ayni hesap)
+  const o = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 5, son: 5 }) } });
+  o.sb.AppProgress.atesBocegi = { rekor: 5000, kosu: 3, gun: '', gunJeton: 0 };
+  o.yeni(); o.olum(6000, 40); o.kare(80);
+  const bek = AB.esikOdulu(5000, 6000, AB.AYAR).jeton + AB.kosuJetonu(6000, 40, 0, AB.AYAR).jeton;
+  assert.deepStrictEqual(o.goldAdd, [bek]); assert.strictEqual(o.sb.AppProgress.atesBocegi.rekor, 6000);
+});
+dene('kayit bozuk / eksik -> yok sayilir (Bolge 1, secim yok); son gecersizse 1; daha yeni surum (v 2) okunmaz ve ustune yazilmaz', () => {
+  const kur = ham => { const o = ortam({ depo: ham === undefined ? {} : { [ANAHTAR7]: ham } }); o.O.start(); return o; };
+  ['{bozuk', 'null', '[]', '5', '"x"', '{}', JSON.stringify({ enYuksek: 4 }), JSON.stringify({ v: 1, enYuksek: 7 }), JSON.stringify({ v: 1, enYuksek: 2.5 }),
+   JSON.stringify({ v: 1, enYuksek: 0 }), JSON.stringify({ v: 1, enYuksek: '3' }), JSON.stringify({ v: '1', enYuksek: 3 })].forEach(h => {
+    const o = kur(h);
+    assert.strictEqual(secimGorunur7(o), false, h); assert.strictEqual(o.durum.mesafe, 0, h);
+  });
+  [[{ v: 1, enYuksek: 3, son: 5 }, 1], [{ v: 1, enYuksek: 3, son: 0 }, 1], [{ v: 1, enYuksek: 3 }, 1], [{ v: 1, enYuksek: 3, son: 3 }, 3]].forEach(([k, son]) => {
+    const o = kur(JSON.stringify(k));
+    assert.strictEqual(secimGorunur7(o), true); assert.strictEqual(o.durum.mesafe, KADEME7[son - 1], JSON.stringify(k));
+  });
+  // bozuk kayit ilk ilerlemede gecerli bicimle yazilir
+  const b = kur('{bozuk'); b.bas(); atla(b, 499.5); b.kare(3); assert.deepStrictEqual(kayit7(b), { v: 1, enYuksek: 2, son: 1 });
+  // daha yeni surum: dokunulmaz
+  const ham = JSON.stringify({ v: 2, enYuksek: 5, son: 4, ek: 'x' }), y = kur(ham);
+  assert.strictEqual(secimGorunur7(y), false); y.bas(); atla(y, 499.5); y.kare(3); atla(y, 1599.8); y.kare(3);
+  assert.strictEqual(y.depo[ANAHTAR7], ham);
+});
+dene('turetme yok: kayit yokken rekor ne olursa olsun (puan; mesafe saklanmiyor) enYuksek 1', () => {
+  const o = ortam({ depo: {} }); o.sb.AppProgress.atesBocegi = { rekor: 999999, kosu: 500, gun: '', gunJeton: 0 }; o.O.start();
+  assert.strictEqual(secimGorunur7(o), false); assert.strictEqual(o.durum.mesafe, 0); assert.strictEqual(kayit7(o), undefined);
+});
+dene('depo yok (AppStore / localStorage yok): oturum bellegi; secim ve enYuksek oturumda calisir, hata yok', () => {
+  const o = ortam(); o.yeni(); atla(o, 499.5); o.kare(3); o.olum(100, 1); o.kare(80);
+  o.O.start(); assert.strictEqual(secimGorunur7(o), true); assert.strictEqual(dugme7(o, 2).disabled, false); assert.strictEqual(dugme7(o, 3).disabled, true);
+});
+dene('sifirla: bellekteki bolge kaydi bosalir (anahtari core.js siler: kaynakta Store.del)', () => {
+  const o = ortam(); o.yeni(); atla(o, 499.5); o.kare(3); o.O.sifirla(); o.O.start();
+  assert.strictEqual(secimGorunur7(o), false);
+  const core = fs.readFileSync(path.join(__dirname, '..', 'js', 'core.js'), 'utf8');
+  assert.ok(/Store\.del\('ait_progress'\);\s*\n\s*Store\.del\('ait_suzul_bolge'\);/.test(core), 'core.js sifirlamasi bolge anahtarini silmiyor');
+});
+dene('tema cumleleri: 9 tema + varsayilan, her biri <= 6 kelime; bilinmeyen tema varsayilana duser', () => {
+  const ids = ['varsayilan', 'toprak', 'buz', 'kumsal', 'murekkep', 'kiraz', 'sedef', 'cini', 'vitray', 'lav'], gor = {};
+  ids.concat(['yok-boyle']).forEach(id => {
+    const o = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 2, son: 1 }) }, market: id }); o.O.start();
+    gor[id] = o.el('abSecimTema').textContent;
+  });
+  ids.forEach(id => { assert.ok(gor[id] && gor[id].split(/\s+/).length <= 6, id + ': ' + gor[id]); });
+  assert.strictEqual(new Set(ids.map(id => gor[id])).size, ids.length, 'cumleler farkli');
+  assert.strictEqual(gor['yok-boyle'], gor.varsayilan);
+  const katalog = fs.readFileSync(path.join(__dirname, '..', 'js', 'marketKatalog.js'), 'utf8');
+  const temalar = Array.from(katalog.matchAll(/\bid: '([a-z]+)', ad: '[^']+', nadirlik:/g)).map(m => m[1]);
+  assert.deepStrictEqual(temalar.sort(), ids.slice().sort(), 'katalogdaki temalar');
+});
+dene('acilis yazilari: 5 bolge metni; Bolge 3 metninde "örümcek ve çekirge"; bolge secilince yazi o bolgenin', () => {
+  for (let n = 1; n <= 5; n++) {
+    const o = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 5, son: n }) } }); o.O.start();
+    const t = o.el('abAcBolge').textContent;
+    assert.ok(t.indexOf('Bölge ' + n + ' · ') === 0 && t.length < 60, t);
+    if (n === 3) assert.ok(/örümcek ve çekirge/i.test(t), t);
+  }
+});
+dene('dugme secimi katman yazisini / vurguyu gunceller; kosu baslayinca dugmeler odak almaz (tabIndex -1), yeni kosuda geri gelir (0)', () => {
+  const o = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 4, son: 1 }) } }); o.O.start();
+  [1, 2, 3, 4, 5].forEach(i => assert.strictEqual(dugme7(o, i).tabIndex, 0));
+  dugme7(o, 4).click();
+  assert.ok(o.el('abAcBolge').textContent.indexOf('Bölge 4 · ') === 0); assert.ok(dugme7(o, 4).cl.has('vurgu') && !dugme7(o, 1).cl.has('vurgu'));
+  [1, 2, 3, 4, 5].forEach(i => assert.strictEqual(dugme7(o, i).tabIndex, -1, 'kosuda ' + i));
+  o.O.start(); [1, 2, 3, 4, 5].forEach(i => assert.strictEqual(dugme7(o, i).tabIndex, 0, 'yeni kosu ' + i));
+});
+dene('Bolge 1 secimi eski kosuyla ayni: oyunOlustur yalniz tohumla (secenek yok); ikinci sans / sonuc akisi degismez', () => {
+  const o = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 4, son: 3 }) } }); o.O.start();
+  dugme7(o, 1).click(); assert.strictEqual(o.secenek, undefined); assert.strictEqual(o.durum.mesafe, 0); assert.strictEqual(o.durum.uretimEk, undefined);
+  o.kare(5); o.olum(500, 12); o.kare(80); assert.ok(o.el('abSonuc').cl.has('show')); assert.strictEqual(o.goldAdd.length, 1);
 });
 
 console.log(gecti + ' deneme gecti');

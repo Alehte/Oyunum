@@ -84,3 +84,19 @@ Cihazda bakılacak:
 - Zorluk hissi 16000'den sonra (yaklaşık 7 dk oyun). Çok sertse `D_BOMBA` / `D_TARA` küçült ya da `D_ADIM` büyüt; yumuşaksa `D_MAX` artırma yerine `D_*` uç değerlerini büyüt (sınırlar `ayarDogrula`'da).
 - Kıvılcım yüksek d'de nadir (%0,4); ışık dengesi.
 - Örümcek + bomba arka arkaya geldiğinde okunurluk.
+
+## 2026-11-27 oturumu (docs/gorev-guncelleme-3.md İŞ 7: açılış yazıları ve bölge seçimi; commit koordinatörde)
+Yapıldı (SURUM'a dokunulmadı; ayrıntı tasarım §15):
+- Açılış katmanı: saydam karartma (blur yok) + 3 kısa satır (başlangıç bölgesinin cümlesi, kontrol, "her yeni bölgede zorlaşır"). Bölge 3 cümlesi: "Örümcek ve çekirge yolunu keser."
+- Bölge seçimi: `enYuksekBolge >= 2` ise "Nereden başlamak istersin?" + tema ek cümlesi + Bölge 1–5 düğmeleri. Ulaşılmamış bölge kilitli; son seçilen vurgulu ve varsayılan. Kayıt ayrı anahtar `ait_suzul_bolge` = `{v:1, enYuksek, son}`, ilerlemeyle sıfırlanıyor.
+- Türetme yok: ilerleme kaydında yalnız rekor puanı var, mesafe yok.
+- Çekirdek `bolgeBaslangic(n)`: mesafe eşikte, puan 0. Üretim eşikleri için `uretimPuan` 0,75 · mesafe (`durum.uretimEk`; puana / ödüle girmez). Seçeneksiz koşu bayt bayt aynı.
+- Ödül formülleri mesafe almıyor; başlangıç mesafesi puana girmiyor. Düzeltme gerekmedi, testle gösterildi (odulTest).
+- Geliştirme kancaları (yerel adres): `?enYuksekBolge=N`, konsolda `bolgeGit(N)`.
+- Testler: atesBocegiTest 165, atesBocegiOyunTest 90, atesBocegiIkinciSansTest 27, atesBocegiBolgeTest 9, atesBocegiTemaTest 55 (en düşük kontrast 3,74), atesBocegiGenislikTest 51, odulTest 16, kayitGocTest 32, reklamTest 39, perfTest 36 (+1 atlandı), cevrimdisiTest --statik 8 (+1 atlandı), yeni atesBocegiBolgeSecimTest 19 (headless).
+- Adalet 49/49 (446 sn). Yeni başlangıç bölgesi kümesi: Bölge 1..5 × Bot A / B / Bg, 100 tohum × 6000 birim, hepsinde 0 çarpışma, 0 bomba hasarı, 0 ölüm. Bg'de en az ışık 0,640–0,699.
+Cihazda bakılacak:
+- Katmanın okunurluğu 9 temada (çini vurgusu turuncu).
+- Düğme boyu dar ekranda (5 düğme tek satır, gerekirse sarar).
+- Bölge 5'ten başlamanın zorluk hissi (bomba/örümcek ilk saniyelerden).
+- Son seçilen bölgenin varsayılan olması kafa karıştırıyor mu (tuvale dokunmak oradan başlatır).

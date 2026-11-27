@@ -257,7 +257,19 @@
         <div class="ab-isik" role="progressbar" aria-label="Işık" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="abIsik"></i></div>
         <div class="ab-alan" id="abAlan">
           <canvas class="ab-tuval" id="abTuval" role="img" aria-label="Karanlıkta Süzül oyun alanı"></canvas>
-          <div class="ab-ipucu show" id="abIpucu"><b>Dokun ve başla</b><span>Basılı tut: yüksel<br>Bırak: süzül</span></div>
+          <div class="ab-ipucu show" id="abIpucu">
+            <div class="ab-secim" id="abSecim" hidden>
+              <div class="ab-secim-soru">Nereden başlamak istersin?</div>
+              <div class="ab-secim-tema" id="abSecimTema"></div>
+              <div class="ab-secim-dugmeler" role="group" aria-label="Başlangıç bölgesi">
+                <button type="button" id="abSecB1">Bölge<b>1</b></button><button type="button" id="abSecB2">Bölge<b>2</b></button><button type="button" id="abSecB3">Bölge<b>3</b></button><button type="button" id="abSecB4">Bölge<b>4</b></button><button type="button" id="abSecB5">Bölge<b>5</b></button>
+              </div>
+            </div>
+            <b>Dokun ve başla</b>
+            <span class="ab-ac-bolge" id="abAcBolge">Bölge 1 · Işığı topla, karanlığa dikkat et.</span>
+            <span>Basılı tut: yüksel · Bırak: süzül</span>
+            <span class="ab-ac-not">Her yeni bölgede oyun biraz daha zorlaşır.</span>
+          </div>
           <div class="ab-gerisayim" id="abGeriSayim" role="status" aria-live="assertive"></div>
           <div class="ab-bolge" id="abBolge" role="status" aria-live="polite"></div>
           <div class="ab-ortu" id="abDuraklat" role="dialog" aria-modal="true" aria-label="Duraklatıldı">

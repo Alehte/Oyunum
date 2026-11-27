@@ -1354,6 +1354,46 @@ dene('D_MAX 0 kopyasi HEAD (5bb9227) ile birebir: uretici 0-40000, oyunOlustur +
   assert.deepStrictEqual(oz, HEAD_OZET);
 });
 
+// ---- 7.2 bolge secimi: bolgeBaslangic + oyunOlustur(t, {mesafe, puan, uretimPuan})
+console.log('Bolge secimi (7.2)');
+dene('bolgeBaslangic: 1 / gecersiz -> null (secenek yok); 2-5 -> {mesafe: KADEME[n-1], puan 0, uretimPuan round(0,75 * mesafe)}', () => {
+  [1, 0, 6, -1, NaN, 'x', undefined].forEach(n => assert.strictEqual(AB.bolgeBaslangic(n), null, String(n)));
+  assert.strictEqual(AB.BOLGE_SECIM.URETIM_ORAN, 0.75); assert.ok(Object.isFrozen(AB.BOLGE_SECIM));
+  for (let n = 2; n <= 5; n++) assert.deepStrictEqual(AB.bolgeBaslangic(n), { mesafe: KAD[n - 1], puan: 0, uretimPuan: Math.round(0.75 * KAD[n - 1]) });
+  assert.strictEqual(JSON.stringify(AB.oyunOlustur(4242, AB.bolgeBaslangic(1))), JSON.stringify(AB.oyunOlustur(4242)));
+  assert.strictEqual(JSON.stringify(AB.oyunOlustur(4242, { mesafe: 0, puan: 0, uretimPuan: 0 })), JSON.stringify(AB.oyunOlustur(4242)));
+  assert.ok(!('uretimEk' in AB.oyunOlustur(4242)) && !('uretimEk' in AB.oyunOlustur(4242, { mesafe: 3000, puan: 6000 })), 'kancasiz / eski kanca: alan yok');
+});
+dene('Bolge n baslangici: mesafe esik, puan 0, zincir 0 (x1), isik 1, kademe n (olay yok), hiz/sizinti o mesafenin; Bolge 5 d = 0', () => {
+  for (let n = 2; n <= 5; n++) {
+    const d = AB.oyunOlustur(31 + n, AB.bolgeBaslangic(n)), m = KAD[n - 1], z = AB.zorluk(m);
+    assert.strictEqual(d.mesafe, m); assert.strictEqual(d.puan, 0); assert.strictEqual(d.zincir, 0); assert.strictEqual(AB.carpan(d.zincir), 1);
+    assert.strictEqual(d.isik, A.isik.BASLANGIC); assert.strictEqual(d.kademe, n); assert.strictEqual(d.toz, 0);
+    assert.strictEqual(d.uretimEk, Math.round(0.75 * m)); assert.strictEqual(d.bolge, AB.bolgeNo(AB.uretimPuani(d.uretimEk, 0)));
+    assert.strictEqual(d.dilimler[0].hiz, AB.zorluk(d.dilimler[0].x - XB).hiz);
+    assert.ok(d.dilimler.slice(0, 3).every(s => s.alt - s.ust === A.uretici.ACILIS_BOSLUK), 'ilk 3 dilim acilis');
+    const o = AB.adim(korumali(d), false);
+    assert.strictEqual(o.filter(q => q.tur === 'kademe').length, 0, 'baslangicta kademe olayi');
+    yakin(d.mesafe - m, z.hiz * DT, 1e-9, 'ilk adim hizi'); yakin(A.isik.BASLANGIC - d.isik, z.sizinti * DT, 1e-12, 'ilk adim sizintisi');
+  }
+  assert.strictEqual(AB.derece(KAD[4]), 0);
+});
+// Uretim esdegerligi: {mesafe m, puan 0, uretimPuan P} ile {mesafe m, puan P} ayni girdiyle ayni dunyayi uretir (dilimler, olaylar,
+// mesafe, isik birebir); yalniz puan P eksik. Girdi puandan bagimsiz (korumali, sabit desen): uretim yalniz esik puanina bagli.
+dene('uretimPuan esdegerligi: {m, 0, P} == {m, P} (dilimler/olaylar/mesafe birebir, puan farki tam P), Bolge 2-5 x 4 tohum x 40 sn', () => {
+  for (let n = 2; n <= 5; n++) for (const t of [3, 17, 4242, 99991]) {
+    const s = AB.bolgeBaslangic(n), a = AB.oyunOlustur(t, s), b = AB.oyunOlustur(t, { mesafe: s.mesafe, puan: s.uretimPuan });
+    for (let i = 0; i < 40 * 120 && !a.bitti; i++) {
+      a.isik = b.isik = 1; a.dokunulmaz = b.dokunulmaz = 1;
+      const oa = AB.adim(korumali(a), girdi(i)), ob = AB.adim(korumali(b), girdi(i));
+      if (i % 240 === 0 || oa.length) assert.strictEqual(JSON.stringify(oa), JSON.stringify(ob), 'olaylar n ' + n + ' t ' + t + ' adim ' + i);
+      assert.strictEqual(b.puan - a.puan, s.uretimPuan);
+    }
+    assert.strictEqual(JSON.stringify(a.dilimler), JSON.stringify(b.dilimler), 'dilimler n ' + n + ' t ' + t);
+    assert.strictEqual(a.mesafe, b.mesafe); assert.strictEqual(a.esikPuan, b.esikPuan); assert.ok(a.mesafe > s.mesafe + 900);
+  }
+});
+
 console.log('Ekonomi (EKONOMI blogu)');
 const bas = kaynak.indexOf('// EKONOMI-BASI'), son = kaynak.indexOf('// EKONOMI-SONU');
 const ctx = {};

@@ -6,6 +6,7 @@
 // Kayit: AppProgress.atesBocegi = { rekor, kosu, gun, gunJeton, bo? }
 //   bo (OPSIYONEL): ikinci sans teklifi / reklami suresince bekleyen odeme { p: puan, t: toz }.
 //   Uygulama o an kapanirsa oyun bir sonraki yuklenisinde odenir (bkz. eskiOdemeyiTamamla).
+// Bolge secimi (7.2, tasarim 15): AYRI anahtar 'ait_suzul_bolge' = { v:1, enYuksek, son } (ilerleme / market kaydina girmez).
 (function () {
   'use strict';
 
@@ -80,6 +81,95 @@
   var geriSayimEl = q('abGeriSayim');   // ikinci sans geri sayimi (eski onbellekli index.html'de yoksa sayi gosterilmez)
   var bolgeEl = q('abBolge');           // 13: kademe gecisinde "Bolge N" yazisi (eski onbellekli index.html'de yoksa gosterilmez)
   var BOLGE_YAZI_SN = 1.5, bolgeKalan = 0;   // yazi suresi (sn; CSS animasyonuyla ayni), kalan sure
+
+  // ---------------------------------------------------------------
+  // ACILIS YAZISI VE BOLGE SECIMI (7.1 / 7.2, tasarim 15)
+  // ---------------------------------------------------------------
+  // Acilis katmani (#abIpucu): kosu baslamadan saydam karartma + kisa yazi; dokununca baslar. enYuksekBolge >= 2 ise ayni katmanda
+  // "Nereden baslamak istersin?" ve Bolge 1..5 dugmeleri (ulasilmamis: disabled, soluk). Dugme kosuyu hemen o bolgeden baslatir;
+  // tuvale dokunmak vurgulu (son secilen) bolgeden baslatir. Eski onbellekli index.html'de ogeler yoksa yalniz Bolge 1 (eskisi gibi).
+  var BOLGE_METIN = ['', 'Işığı topla, karanlığa dikkat et.', 'Hız ve ışığın tükenişi artar.', 'Örümcek ve çekirge yolunu keser.',
+                     'Işıklar dağılır, yolu bulmak zorlaşır.', 'Hepsi bir arada; ilerledikçe zorlaşır.'];
+  // Tema ek cumlesi (secim katmaninda; en cok 6 kelime). Anahtar: AppMarket.seciliId(); bilinmeyen tema varsayilana duser.
+  var TEMA_CUMLE = {
+    varsayilan: 'Gece ormanı seni bekliyor.',
+    toprak: 'Islak toprak kokusu, sıcak ışık.',
+    buz: 'Donmuş gölün üstünde süzül.',
+    kumsal: 'Sığ suyun parıltısıyla ilerle.',
+    murekkep: 'Mürekkep dağılmadan yolunu çiz.',
+    kiraz: 'Kiraz çiçekleri arasından süzül.',
+    sedef: 'İnci ışığı yolunu gösterir.',
+    cini: 'Çini desenleri arasından geç.',
+    vitray: 'Renkli camların ardından ışık sızar.',
+    lav: 'Lav akarken serin kal.'
+  };
+  // Kayit (ayri anahtar): { v:1, enYuksek: 1..5 tamsayi, son: 1..enYuksek }. Yok / bozuk: enYuksek 1, son 1 (ilk ilerlemede yazilir).
+  // v > 1 (daha yeni surum): okunmaz, uzerine yazilmaz. Mevcut kayittan turetme yok: ilerleme kaydinda yalniz rekor PUANI var
+  // (mesafe saklanmiyor) ve puan mesafeyi gostermez (toz / kivilcim / carpan; yalniz mesafe <= 4 * puan ust siniri).
+  var BOLGE_ANAHTAR = 'ait_suzul_bolge', BOLGE_SAYI = AYAR.zorluk.KADEME.length;
+  var bolgeKayit = { enYuksek: 1, son: 1, yaz: true }, bolgeBellek = null;   // bolgeBellek: depo yoksa (oturum boyu)
+  var kosuBolge = 1, kosuTohum = 0, secimAcik = false;
+  var acBolgeEl = q('abAcBolge'), secimEl = q('abSecim'), secimTemaEl = q('abSecimTema'), secimDugme = [null];
+  (function () { for (var i = 1; i <= BOLGE_SAYI; i++) secimDugme.push(q('abSecB' + i)); })();
+  function tamBolge(n) { return typeof n === 'number' && Math.floor(n) === n && n >= 1 && n <= BOLGE_SAYI; }
+  function bolgeKayitCoz(v) {
+    var o = { enYuksek: 1, son: 1, yaz: true };
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return o;
+    if (typeof v.v === 'number' && v.v > 1) { o.yaz = false; return o; }
+    if (v.v !== 1 || !tamBolge(v.enYuksek)) return o;
+    o.enYuksek = v.enYuksek;
+    if (tamBolge(v.son) && v.son <= v.enYuksek) o.son = v.son;
+    return o;
+  }
+  function depoOku() {
+    try {
+      var S = window.AppStore, L = window.localStorage, v;
+      if (S && typeof S.get === 'function') return S.get(BOLGE_ANAHTAR, null);   // core.js: JSON; bozuk metin -> null
+      if (L) { v = L.getItem(BOLGE_ANAHTAR); return v === null ? null : JSON.parse(v); }
+    } catch (e) { return null; }
+    return bolgeBellek;
+  }
+  function depoYaz(v) {
+    try {
+      var S = window.AppStore, L = window.localStorage;
+      if (S && typeof S.set === 'function') { S.set(BOLGE_ANAHTAR, v); return; }
+      if (L) { L.setItem(BOLGE_ANAHTAR, JSON.stringify(v)); return; }
+    } catch (e) { /* kota / gizli mod: oturum boyu bellekte */ }
+    bolgeBellek = v;
+  }
+  function bolgeKaydet() { if (bolgeKayit.yaz) depoYaz({ v: 1, enYuksek: bolgeKayit.enYuksek, son: bolgeKayit.son }); }
+  // Kosuda gercekten yeni bolgeye gecildi (kademe olayi; baslangic bolgesi olay vermez, sayilmaz)
+  function bolgeUlasti(k) {
+    if (!tamBolge(k) || k <= bolgeKayit.enYuksek) return;
+    bolgeKayit.enYuksek = k; bolgeKaydet();
+  }
+  function temaCumlesi() {
+    var id = '';
+    try { if (window.AppMarket && AppMarket.seciliId) id = AppMarket.seciliId(); } catch (e) { id = ''; }
+    return Object.prototype.hasOwnProperty.call(TEMA_CUMLE, id) ? TEMA_CUMLE[id] : TEMA_CUMLE.varsayilan;
+  }
+  // Katman kapaliyken bolge dugmeleri odaklanamaz (tabIndex -1; eski WebView'da da calisir), acilinca geri gelir (acilisYaz).
+  function secimOdak(acik) {
+    for (var i = 1; i <= BOLGE_SAYI; i++) if (secimDugme[i]) secimDugme[i].tabIndex = acik ? 0 : -1;
+  }
+  function acilisYaz() {
+    var i, b, kilit;
+    if (acBolgeEl) acBolgeEl.textContent = 'Bölge ' + kosuBolge + ' · ' + BOLGE_METIN[kosuBolge];
+    if (!secimEl) return;
+    secimEl.hidden = !secimAcik;
+    secimOdak(secimAcik && bekle);
+    if (!secimAcik) return;
+    if (secimTemaEl) secimTemaEl.textContent = temaCumlesi();
+    for (i = 1; i <= BOLGE_SAYI; i++) {
+      b = secimDugme[i]; if (!b) continue;
+      kilit = i > bolgeKayit.enYuksek;
+      b.disabled = kilit;
+      b.classList.toggle('kilitli', kilit);
+      b.classList.toggle('vurgu', i === kosuBolge);
+      b.setAttribute('aria-pressed', i === kosuBolge ? 'true' : 'false');
+      b.setAttribute('aria-label', 'Bölge ' + i + (kilit ? ', kilitli' : ''));
+    }
+  }
 
   // ---------------------------------------------------------------
   // DURUM
@@ -1498,7 +1588,7 @@
         gecis = azHareketOn ? 1 : 0;
         dizi([[392, .12, .09, 0], [523, .12, .09, 100], [659, .2, .09, 200]], 'triangle');
       }
-      else if (o.tur === 'kademe') { if (!durum.bitti) { bolgeYaz(o.kademe); hisVer('suzulBolge', null); } }              // 13: "Bolge N" (sessiz; ayni adimda olum varsa yazi yok)
+      else if (o.tur === 'kademe') { bolgeUlasti(o.kademe); if (!durum.bitti) { bolgeYaz(o.kademe); hisVer('suzulBolge', null); } }              // 13: "Bolge N" (sessiz; ayni adimda olum varsa yazi yok)
       else if (o.tur === 'sersem') { ton(640, 320, 0.12, 'triangle', 0.08); ton(900, 700, 0.18, 'sine', 0.04); titret(20); hisVer('suzulCarpma', tuval); }   // tavana carpma: hafif "tok"
       else if (o.tur === 'uyandi') { ton(500, 760, 0.08, 'sine', 0.05); }
       else if (o.tur === 'zemin') { ton(330, 660, 0.12, 'square', 0.06); }                 // zemine degme: kisa sicrama sesi (olum sesi bitti'de)
@@ -1637,11 +1727,21 @@
   // ---------------------------------------------------------------
   // KOSU YASAM DONGUSU
   // ---------------------------------------------------------------
-  function yeniKosu() {
+  // Kosu durumu: Bolge 1 eskisi gibi secenek yok (oyunOlustur(tohum)); n >= 2 cekirdegin bolgeBaslangic secenegiyle (7.2).
+  function durumKur(n) {
+    kosuBolge = tamBolge(n) ? n : 1;
+    var s = kosuBolge > 1 && AB.bolgeBaslangic ? AB.bolgeBaslangic(kosuBolge) : null;
+    durum = s ? AB.oyunOlustur(kosuTohum, s) : AB.oyunOlustur(kosuTohum);
+  }
+  // bolgeIste (yalniz sayi; tiklama dinleyicisinden gelen olay nesnesi yok sayilir): gelistirme kancasi bolgeGit.
+  function yeniKosu(bolgeIste) {
     rafDurdur();
     odemeyiTamamla();                 // acik teklifin kosusu (normalde dur() zaten odedi)
     kosuNo++;
-    durum = AB.oyunOlustur(tohumUret());
+    bolgeKayit = bolgeKayitCoz(depoOku());                 // her kosuda tazeden (konsoldan yazilan kayit da gecerli)
+    secimAcik = !!secimEl && bolgeKayit.enYuksek >= 2;
+    kosuTohum = tohumUret();
+    durumKur(typeof bolgeIste === 'number' ? bolgeIste : (secimAcik ? bolgeKayit.son : 1));
     var kk = kayitOku(); rekor = Math.max(rekor, kk ? kk.rekor : 0);
     rekorIz = window.Efekt ? window.Efekt.rekorIzci(rekor, 0) : null;
     if (window.Efekt) window.Efekt.vurguKaldir(puanEl.parentNode, puanEl.parentNode.querySelector('.l'));
@@ -1649,11 +1749,12 @@
     birikim = 0; sonZaman = 0; kare = 0; basili = false; isaretciler = 0; tusBasili = false;
     bekle = true; duraklatildi = false; bitisIsleniyor = false; sonSonuc = null;
     gecis = 1; eskiBolge = oncekiBolge = durum.gorunenBolge; izN = 0; izBas = 0; adimSayaci = 0;
-    hizOnbellek = AB.zorluk(0).hiz; hizSayac = 0; parcBirikim = 0;
+    hizOnbellek = AB.zorluk(durum.mesafe).hiz; hizSayac = 0; parcBirikim = 0;
     parc.fill(0); kanatFaz = 0; azHareketOn = azHareket();
     sonme = -1; olumTur = '';
     sansKullanildi = false; geriSayimGizle(); bolgeGizle();
     sonEl.classList.remove('show'); durEl.classList.remove('show');
+    acilisYaz();
     ipucuEl.classList.remove('show'); void ipucuEl.offsetWidth; ipucuEl.classList.add('show');     // belirme animasyonu her kosuda yeniden
     hudSifirla();
     if (kaliteBekliyor && cssW) boyutla();     // onceki kosuda ertelenen kalite degisimi (boyutla gorselKur'u guncel paletle yapar)
@@ -1695,10 +1796,26 @@
   function basla() {
     if (!bekle) return;
     bekle = false; ipucuEl.classList.remove('show'); sonZaman = 0;
+    secimOdak(false);                           // gorunmez katmandaki dugmeler Tab ile odak almaz
     if (window.Kalite) window.Kalite.olc();     // otomatik kalitede oyun ici izlemeyi ac (is suresi; yalniz dusurur; js/kalite.js)
     if (!rafId && calisiyor && !duraklatildi) rafId = requestAnimationFrame(dongu);
   }
   function aktifMi() { return calisiyor && !duraklatildi && durum && !durum.bitti && !ekran.classList.contains('offstage'); }
+  // Bolge dugmesi (7.2): kosu hemen o bolgeden baslar (ek onay yok). Kilitli (ulasilmamis) bolge secilemez: dugme disabled ve burada da
+  // reddedilir. Secim "son" olarak yazilir (bir sonraki acilista vurgulu). Bekleme disinda (kosu basladiysa) etkisiz.
+  function bolgeSec(n, el) {
+    if (!secimAcik || !bekle || !aktifMi() || !tamBolge(n) || n > bolgeKayit.enYuksek) return false;
+    if (n !== kosuBolge) {
+      durumKur(n);
+      eskiBolge = oncekiBolge = durum.gorunenBolge; izN = 0; izBas = 0; hizOnbellek = AB.zorluk(durum.mesafe).hiz;
+      acilisYaz();                              // katman sonerken vurgu ve 'Bolge N' yazisi secilen bolgeyi gostersin
+    }
+    if (n !== bolgeKayit.son) { bolgeKayit.son = n; bolgeKaydet(); }
+    if (el && el.blur) el.blur();               // odak dugmede kalmasin (Bosluk tusu kosuyu yonetir)
+    basla();
+    return true;
+  }
+  secimDugme.forEach(function (b, i) { if (b) b.addEventListener('click', function () { bolgeSec(i, b); }); });
 
   tuval.addEventListener('pointerdown', function (e) {
     if (!aktifMi()) return;
@@ -1713,6 +1830,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (!aktifMi()) return;
+    if (bekle && secimEl && e.target && secimEl.contains && secimEl.contains(e.target)) return;   // odakli bolge dugmesi: tus dugmenin (click)
     if (e.code === 'Space' || e.code === 'ArrowUp') {
       e.preventDefault();
       if (!e.repeat) { tusBasili = true; basili = true; basla(); }
@@ -1754,6 +1872,38 @@
   eskiOdemeyiTamamla();
 
   // ---------------------------------------------------------------
+  // GELISTIRME KANCALARI (YALNIZ yerel adreste; js/reklam.js yerelAdres kurali, kopya: kalite.js / fpsGosterge.js gibi)
+  //   ?enYuksekBolge=N   (1..5) 'ait_suzul_bolge' kaydina en yuksek bolgeyi yazar (kalici; son secilen N'yi asamaz)
+  //   bolgeGit(N)        konsoldan: acik kosu birakilir (Yeniden Basla gibi, odeme yok), Bolge N basindan yeni kosu hemen baslar
+  //                      (kilit sayilmaz, son secilen ve en yuksek bolge degismez; sonraki bolgeye gecis normal sayilir)
+  // ---------------------------------------------------------------
+  function yerelAdres() {
+    var l = window.location || {};
+    if (l.protocol === 'file:') return true;
+    var h = String(l.hostname || '').toLowerCase();
+    if (/^(localhost|127\.0\.0\.1|\[::1\]|::1)$/.test(h)) return true;
+    var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+    if (!m) return false;
+    var a = Number(m[1]), b = Number(m[2]);
+    if (Number(m[3]) > 255 || Number(m[4]) > 255) return false;
+    return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+  }
+  if (yerelAdres()) {
+    (function () {
+      var m = /[?&]enYuksekBolge=(\d+)(?:&|$)/.exec(String((window.location || {}).search || '')), n = m ? Number(m[1]) : 0, g;
+      if (!tamBolge(n)) return;
+      g = bolgeKayitCoz(depoOku());
+      if (g.yaz) depoYaz({ v: 1, enYuksek: n, son: Math.min(g.son, n) });
+    })();
+    window.bolgeGit = function (n) {
+      n = Math.floor(+n);
+      if (!tamBolge(n) || !calisiyor || ekran.classList.contains('offstage')) return false;
+      yeniKosu(n); basla();
+      return true;
+    };
+  }
+
+  // ---------------------------------------------------------------
   // DISARI
   // ---------------------------------------------------------------
   window.AtesBocegiOyun = {
@@ -1779,6 +1929,7 @@
       odemeBekliyor = false;     // sifirlanan kayda eski kosu yazilmaz
       dur();
       durum = null; rekor = 0; sonSonuc = null;
+      bolgeKayit = { enYuksek: 1, son: 1, yaz: true }; bolgeBellek = null;   // 'ait_suzul_bolge' anahtarini core.js sifirlamasi siler
       hudSifirla();
     }
   };

@@ -856,8 +856,9 @@
     }
     return top;
   }
+  // d.uretimEk (yalniz bolge secimiyle baslayan kosuda, bkz. bolgeBaslangic): uretim esiklerine eklenen sabit; yoksa 0 (aynen).
   function esikGuncelle(d) {
-    var p = uretimPuani(d.puan, ileriTozPuani(d));
+    var p = uretimPuani(d.puan + (d.uretimEk || 0), ileriTozPuani(d));
     if (!(d.esikPuan >= p)) d.esikPuan = p;
     return d.esikPuan;
   }
@@ -865,10 +866,14 @@
     while (d.uretici.x <= d.mesafe + D.X_BOCEK + U.UFUK) d.dilimler.push(uret(d.uretici, d.bolge, esikGuncelle(d)));
   }
   // secenek (OPSIYONEL, test kancasi 13): { mesafe, puan } baslangic. Kosu o mesafede (ilk 3 dilim acilis dilimi) ve
-  // puanla baslar; kademe, bolge ve esik puani ona gore kurulur (baslangicta kademe olayi yok). Arayuz bunu kullanmaz.
+  // puanla baslar; kademe, bolge ve esik puani ona gore kurulur (baslangicta kademe olayi yok).
+  // secenek.uretimPuan (OPSIYONEL, bolge secimi 7.2): yalniz uretim esiklerine (tozsuz/bomba/sarmasik/cakisma, biyom) eklenir,
+  // durum.uretimEk olarak saklanir; puan, oduller ve rekor bundan etkilenmez. Verilmezse alan hic yazilmaz (durum aynen).
+  // Arayuz bu kancayi yalniz bolgeBaslangic(n) sonucuyla kullanir (Bolge 1: secenek yok).
   function oyunOlustur(tohum, secenek) {
     var m0 = secenek && secenek.mesafe > 0 ? +secenek.mesafe : 0, p0 = secenek && secenek.puan > 0 ? Math.floor(+secenek.puan) : 0;
-    var ep = uretimPuani(p0, 0), b0 = bolgeNo(ep);
+    var ek = secenek && secenek.uretimPuan > 0 ? Math.floor(+secenek.uretimPuan) : 0;
+    var ep = uretimPuani(p0 + ek, 0), b0 = bolgeNo(ep);
     var d = {
       t: 0, mesafe: m0, puan: p0, y: D.Y_BASLA, vy: 0, ay: 0, isik: I.BASLANGIC, dokunulmaz: 0,
       zincir: 0, zincirSure: 0, toz: 0, bolge: b0, esikPuan: ep, gorunenBolge: b0, bitti: 0, dilimler: [], tohum: tohum >>> 0,
@@ -876,9 +881,22 @@
       kademe: kademeNo(m0),                          // 13: gecilen en yuksek kademe (ekranda "Bolge N")
       uretici: ureticiVerisi(tohum)
     };
+    if (ek > 0) d.uretimEk = ek;
     d.uretici.x = m0 + D.X_BOCEK; d.uretici.bolge = b0;
     doldur(d);
     return d;
+  }
+  // Bolge secimi (7.2, docs/atesBocegi-tasarim.md 15): Bolge n'den baslayan kosunun secenegi. mesafe = KADEME[n - 1] (hiz, sizinti,
+  // kademe ve Bolge 5 derecesi d = 0 bu mesafeden), puan 0 ve zincir 0 (skor, carpan x1; oduller ve rekor yalniz bu kosuda kat
+  // edilenden). uretimPuan = round(URETIM_ORAN * mesafe): bolgenin baslangic uretimi (tozsuz/bomba/sarmasik esikleri puana bagli;
+  // puan 0'dan sayilsa Bolge 5 bombasiz baslardi). Oran testlerin ve dikkatli botun "puan ~ 0,75 * mesafe" kurali (14.3).
+  // n = 1 ya da gecersiz: null (secenek yok; uretim bayt bayt eskisi). AYAR gruplarina katilmaz (IKINCI_SANS gibi ayri, donuk).
+  var BOLGE_SECIM = dondur({ URETIM_ORAN: 0.75 });
+  function bolgeBaslangic(n) {
+    n = Math.floor(+n);
+    if (!(n >= 2 && n <= Z.KADEME.length)) return null;
+    var m = Z.KADEME[n - 1];
+    return { mesafe: m, puan: 0, uretimPuan: Math.round(BOLGE_SECIM.URETIM_ORAN * m) };
   }
   // Sarmasik buyumeye basladiginda zarfindaki alinmamis tozlar yutulur (toplanamaz, miknatis cekmez).
   function yut(s, olay) {
@@ -1131,7 +1149,7 @@
     uyanmaDususu: function (tepki) { return uyanmaDususu(M, D.DT, tepki); },
     bolgeNo: bolgeNo, carpan: carpan, uretimPuani: uretimPuani, ileriTozPuani: ileriTozPuani,
     ureticiOlustur: ureticiOlustur, dilimZarfi: dilimZarfi,
-    oyunOlustur: oyunOlustur, adim: adim,
+    oyunOlustur: oyunOlustur, adim: adim, BOLGE_SECIM: BOLGE_SECIM, bolgeBaslangic: bolgeBaslangic,
     IKINCI_SANS: IKINCI_SANS, dogmaSec: dogmaSec, ikinciSans: ikinciSans,
     esikOdulu: esikOdulu, kosuJetonu: kosuJetonu
   };

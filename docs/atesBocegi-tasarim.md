@@ -893,3 +893,78 @@ Düzeltme bütün mesafelerde geçerlidir:
 Normal üretim değişmez (yalnız canlanma anında hangi dilimlerin temizleneceği değişir).
 
 Test (`tools/atesBocegiIkinciSansTest.js`) artık kesindir. İlk N = `TEMIZ_SN` adım (240) toleranssız koşulur; eskiden `TEMIZ_SN − 0,1` idi. İlk kalan dilime ön kenarın adım adım benzetilmiş varışı en az `TEMIZ_SN`'dir. Kümeler: kademe 3–5 (1700–9000), d = 8 (16000–26500, 80 ölüm, denetim örneği dahil), uzak (60000–77500, 40 ölüm). En az paylar: salınan 0,178 / 0,117 / 0,283 sn, ilk kalan dilim 0,033 / 0,117 / 0,008 sn. Eski `dogmaSec` bu testte üç denemede düşer.
+
+## 15. Açılış yazısı ve bölge seçimi (docs/gorev-guncelleme-3.md İŞ 7, 2026-11-27)
+
+### 15.1 Açılış katmanı
+Koşu başlamadan oyun alanının üstünde saydam bir katman durur (`#abIpucu`). Arka plan aktif temanın karanlığıyla %50 kararır. Blur hiçbir kalitede yoktur; katman yalnız opaklık ve transform ile canlanır (19 DOM öğesi). Katman dokunuşu tuvale geçirir (`pointer-events:none`): tuvale dokunmak koşuyu başlatır.
+
+Yazı 3 kısa satırdır: başlangıç bölgesinin cümlesi, kontrol ("Basılı tut: yüksel · Bırak: süzül") ve "Her yeni bölgede oyun biraz daha zorlaşır."
+
+| Bölge | Cümle |
+|---|---|
+| 1 | Işığı topla, karanlığa dikkat et. |
+| 2 | Hız ve ışığın tükenişi artar. |
+| 3 | Örümcek ve çekirge yolunu keser. |
+| 4 | Işıklar dağılır, yolu bulmak zorlaşır. |
+| 5 | Hepsi bir arada; ilerledikçe zorlaşır. |
+
+### 15.2 Bölge seçimi
+`enYuksekBolge >= 2` ise aynı katmanda "Nereden başlamak istersin?", temanın ek cümlesi ve Bölge 1–5 düğmeleri çıkar. Soru temanın ışık rengiyle, seçili düğme temanın vurgu rengiyle çizilir. Ulaşılmamış bölge soluk ve kesik kenarlıdır; `disabled` olduğu için seçilemez, arayüz de reddeder. Düğmeye dokununca koşu hemen o bölgeden başlar ve seçim "son" olarak yazılır. Sonraki açılışta son seçilen bölge vurgulu ve varsayılandır: tuvale dokunmak oradan başlatır.
+
+Tema ek cümleleri (`js/atesBocegiOyun.js` `TEMA_CUMLE`, anahtar `AppMarket.seciliId()`; bilinmeyen tema varsayılana düşer):
+
+| Tema | Cümle |
+|---|---|
+| varsayılan | Gece ormanı seni bekliyor. |
+| toprak | Islak toprak kokusu, sıcak ışık. |
+| buz | Donmuş gölün üstünde süzül. |
+| kumsal | Sığ suyun parıltısıyla ilerle. |
+| mürekkep | Mürekkep dağılmadan yolunu çiz. |
+| kiraz | Kiraz çiçekleri arasından süzül. |
+| sedef | İnci ışığı yolunu gösterir. |
+| çini | Çini desenleri arasından geç. |
+| vitray | Renkli camların ardından ışık sızar. |
+| lav | Lav akarken serin kal. |
+
+### 15.3 Kayıt
+Ayrı anahtar `ait_suzul_bolge` = `{ v:1, enYuksek, son }`. İlerleme ve market kaydına girmez (`ait_progress` biçimi ve `KAYIT_SURUM` 3 aynen). Kurallar:
+- Yok ya da bozuk kayıt yok sayılır: en yüksek 1, son 1. İlk ilerlemede geçerli biçimle yazılır.
+- `son` geçersizse ya da `enYuksek`'ten büyükse 1 olur.
+- `v > 1` (daha yeni sürüm) okunmaz ve üzerine yazılmaz.
+- "İlerlemeyi Sıfırla" anahtarı siler (`js/core.js`).
+
+Mevcut kayıttan türetme yapılmaz. İlerleme kaydında yalnız rekor **puanı** var, mesafe saklanmıyor. Puan mesafeyi göstermez: toz, kıvılcım ve çarpan puanı mesafe puanını birkaç kat aşabilir. Yalnız üst sınır vardır (mesafe ≤ 4 · puan). Bu yüzden herkes 1'den başlar.
+
+`enYuksek` yalnız koşuda gerçekten yeni bölgeye geçince (çekirdeğin `kademe` olayı) yükselir. Başlangıç bölgesi olay vermez, geçilmiş sayılmaz.
+
+### 15.4 Çekirdek: `bolgeBaslangic(n)`
+Bölge n (2–5) seçeneği `{ mesafe: KADEME[n−1], puan: 0, uretimPuan: round(0,75 · mesafe) }`'dur. Bölge 1 ve geçersiz değerde sonuç `null` olur (seçenek yok).
+
+Başlangıç değerleri:
+- Hız, sızıntı ve kademe başlangıç mesafesinden gelir. Bölge 5'te d = 0'dır.
+- Skor 0'dır, çarpan x1, ışık 1.
+
+`uretimPuan` neden var: tozsuz, bomba ve sarmaşık eşikleri ile biyom puana bağlıdır (§11.8). Puan 0'dan sayılsaydı Bölge 5 bombasız ve sarmaşıksız başlardı (bir kolaylaştırma). `oyunOlustur` bu değeri `durum.uretimEk` olarak saklar ve yalnız üretim eşiğine ekler (`esikGuncelle`). Puana, ödüle ve rekora girmez.
+
+Oran 0,75, testlerin ve dikkatli botun kuralıdır (§14.3). Toz kovalayan korumalı botla da ölçüldü: eşik geçişinde puan / mesafe ortancası Bölge 2'de 0,74, 3'te 0,83, 4'te 0,76, 5'te 0,72.
+
+Seçenek verilmezse alan yazılmaz. Kancasız koşu ve eski `{mesafe, puan}` kancası bayt bayt aynı kalır (HEAD özetleri, D_MAX 0 kopyası).
+
+Eşdeğerlik testi: `{m, 0, P}` ile `{m, P}` aynı girdiyle aynı dilimleri, olayları ve mesafeyi üretir; yalnız puan P eksiktir.
+
+### 15.5 Ödül ve rekor
+Ödül formüllerinde mesafe girdisi yoktur: `esikOdulu(eskiRekor, puan)` ve `kosuJetonu(puan, toz, gunJeton)`. Puanın mesafe terimi `adim()`'da her adımda `floor(mesafe / 4)` farkıdır. Bu yüzden başlangıç mesafesi puana girmez; puan 0'dan başlar. Düzeltme gerekmedi.
+
+Testlerde:
+- 4000'den başlayıp hemen ölen koşu, 0'dan başlayıp hemen ölen koşuyla aynı ödülü alır (0).
+- Puan = kat edilen mesafe puanı + toz / kıvılcım puanı.
+
+Rekor mantığı değişmedi. Yüksek bölgeden başlayan koşunun puanı da 0'dan sayılır; atlanan bölgelerin puanı yoktur. Rekor kırmak için daha zor ortamda o puanı kazanmak gerekir; kolaylaştırma yok.
+
+### 15.6 Geliştirme kancaları (yalnız yerel adres)
+- `?enYuksekBolge=N` (1–5): kayda en yüksek bölgeyi yazar (kalıcı). Konsoldan `localStorage.setItem('ait_suzul_bolge', '{"v":1,"enYuksek":5,"son":1}')` da olur; her koşuda yeniden okunur.
+- `bolgeGit(N)` (konsol): açık koşu bırakılır ("Yeniden Başla" gibi, ödeme yok) ve Bölge N başından yeni koşu hemen başlar. Kilit sayılmaz; kayıt değişmez.
+
+### 15.7 Adalet ve testler
+`tools/atesBocegiAdaletTest.js` başlangıç bölgesi kümesi: Bölge 1..5'in her biri `bolgeBaslangic`'ten 100 tohum × 6000 birim, Bot A / B / Bg. Eşik ve yapısal denetim `puan + uretimEk` ile yapılır. `tools/atesBocegiBolgeSecimTest.js` (headless, normal ve `?reklamTest=1`): seçim katmanı, kilitli düğme, gerçek dokunuşla başlangıç mesafesi, son seçilen, `bolgeGit`, `{mesafe, puan}` kancası, ikinci şans; 10 tema toplu görüntü (argüman: PNG yolu).

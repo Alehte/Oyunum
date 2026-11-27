@@ -459,6 +459,7 @@
     clearTimeout(resetTimer);
     resetArmed = false;
     Store.del('ait_progress');
+    Store.del('ait_suzul_bolge');   // Suzul bolge secimi (en yuksek / son bolge; ayri anahtar, js/atesBocegiOyun.js) ilerlemeyle sifirlanir
     window.AppProgress = varsayilanIlerleme();
     if(window.AppGold) window.AppGold.render();
     window.AppReset.forEach(fn => { try{ fn(); }catch(e){} });

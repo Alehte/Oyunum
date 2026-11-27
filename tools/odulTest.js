@@ -64,4 +64,57 @@ console.log('Sirala Dur yildiz farki');
   });
 });
 
+// ---- Karanlikta Suzul (7.2 bolge secimi): oduller yalniz bu kosuda kat edilen mesafe / puandan ----
+// Odul formulleri (js/atesBocegi.js EKONOMI): esikOdulu(eskiRekor, puan), kosuJetonu(puan, toz, gunJeton). Mesafe girdisi yok; puanin
+// mesafe terimi adim()'da floor(mesafe / MESAFE_BIRIM) farkidir (baslangic mesafesi sayilmaz). Bolge secimi puan 0 ile baslar.
+console.log('Karanlikta Suzul: bolge secimi odul somurusu');
+const AB = require(path.join(__dirname, '..', 'js', 'atesBocegi.js'));
+const AY = AB.AYAR, KAD = AY.zorluk.KADEME;
+const odul = (d, eski, gj) => { const p = Math.floor(d.puan); return AB.esikOdulu(eski, p, AY).jeton + AB.kosuJetonu(p, d.toz, gj, AY).jeton; };
+function hemenOl(t, n) {                     // Bolge n'den baslar, ilk adimda isik biter (oyuncunun ilk karede olmesi)
+  const d = AB.oyunOlustur(t, AB.bolgeBaslangic(n)); d.isik = 1e-6; d.dokunulmaz = 0;
+  for (let i = 0; i < 10 && !d.bitti; i++) AB.adim(d, false);
+  return d;
+}
+dene('Bolge 2-5 basindan (500 / 1600 / 2800 / 4000) baslayip hemen olen kosu = Bolge 1 (0) hemen olen kosu: puan, toz, odul ayni (0)', () => {
+  for (const t of [1, 7, 4242]) {
+    const d1 = hemenOl(t, 1);
+    assert.ok(d1.bitti && d1.puan === 0 && d1.toz === 0);
+    for (let n = 2; n <= 5; n++) {
+      const d = hemenOl(t, n);
+      assert.ok(d.bitti && d.mesafe >= KAD[n - 1], 'n ' + n);
+      assert.deepStrictEqual([d.puan, d.toz], [d1.puan, d1.toz], 'n ' + n);
+      for (const [eski, gj] of [[0, 0], [999, 0], [5000, 150], [0, 250]]) assert.strictEqual(odul(d, eski, gj), odul(d1, eski, gj), 'n ' + n + ' eski ' + eski);
+    }
+  }
+  assert.strictEqual(odul(hemenOl(1, 5), 0, 0), 0);
+});
+dene('puan = kat edilen mesafe puani (floor(m / 4) - floor(m0 / 4)) + toplanan toz / kivilcim puani; baslangic mesafesi sayilmaz (Bolge 1-5, 30 sn)', () => {
+  for (let n = 1; n <= 5; n++) for (const t of [3, 99]) {
+    const d = AB.oyunOlustur(t, AB.bolgeBaslangic(n)), m0 = d.mesafe, B = AY.puan.MESAFE_BIRIM; let top = 0;
+    for (let i = 0; i < 30 * 120 && !d.bitti; i++) {
+      d.isik = 1; d.dokunulmaz = 1; d.zeminKoruma = 1;
+      let c = d.y; for (const s of d.dilimler) if (s.x + s.w >= d.mesafe + AY.dunya.X_BOCEK - 2) { c = s.c; break; }
+      for (const o of AB.adim(d, d.y > c)) if (o.tur === 'toz' || o.tur === 'kivilcim') top += o.puan;
+    }
+    assert.ok(top > 0 && d.mesafe - m0 > 500, 'kosu ilerlemedi');
+    assert.strictEqual(d.puan, Math.floor(d.mesafe / B) - Math.floor(m0 / B) + top, 'n ' + n + ' t ' + t);
+    // ayni toz ve kat edilen mesafeyle Bolge 1 kosusunun odul hesabi ayni girdiyi gorur (formul mesafeye bakmaz)
+    const esdeger = { puan: Math.floor((d.mesafe - m0) / B) + top, toz: d.toz };
+    if (m0 % B === 0) assert.strictEqual(odul(d, 0, 0), odul(esdeger, 0, 0));
+  }
+});
+dene('arayuz odemesi yalniz durum.puan / durum.toz okur (kosuBitti, bekleyen odeme); odul islevlerinde mesafe yok', () => {
+  const ui = oku('atesBocegiOyun.js'), cek = oku('atesBocegi.js');
+  const govde = (s, ad) => { const i = s.indexOf('function ' + ad + '('); assert.ok(i >= 0, ad); return s.slice(i, s.indexOf('\n  }\n', i)); };
+  ['kosuBitti', 'odemeUygula', 'bekleyenOdemeYaz', 'eskiOdemeyiTamamla'].forEach(f => assert.ok(!/mesafe|uretimEk/.test(govde(ui, f)), f + ' mesafe okuyor'));
+  assert.ok(/puan = Math\.floor\(durum\.puan\), toz = durum\.toz/.test(govde(ui, 'kosuBitti')));
+  assert.ok(/ab\.bo = \{ p: Math\.floor\(durum\.puan\), t: durum\.toz \}/.test(govde(ui, 'bekleyenOdemeYaz')));
+  const eko = cek.slice(cek.indexOf('// EKONOMI-BASI'), cek.indexOf('// EKONOMI-SONU'));
+  assert.ok(eko.length > 100 && !/mesafe|uretimEk/.test(eko), 'EKONOMI blogunda mesafe');
+  // puanin mesafe terimi: adim() yalniz farki ekler; uretimEk puana hic yazilmaz
+  assert.ok(/d\.puan \+= Math\.floor\(d\.mesafe \/ P\.MESAFE_BIRIM\) - eski;/.test(cek));
+  assert.ok(!/d\.puan\s*[+]?=\s*[^;]*uretimEk/.test(cek), 'uretimEk puana ekleniyor');
+});
+
 console.log(gecti + ' test gecti' + (process.exitCode ? ', HATA VAR' : ''));

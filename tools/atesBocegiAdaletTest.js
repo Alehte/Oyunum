@@ -1,5 +1,7 @@
 // atesBocegiAdaletTest.js — tohum x bot adalet testi (tasarim 8.2).
-// Calistirma:  node tools/atesBocegiAdaletTest.js [tohumSayisi=1000] [mesafe=20000] [uzunTohum=100] [uzunMesafe=60000] [sersemTohum=60] [ustTohum=200]
+// Calistirma:  node tools/atesBocegiAdaletTest.js [tohumSayisi=1000] [mesafe=20000] [uzunTohum=100] [uzunMesafe=60000] [sersemTohum=60] [ustTohum=200] [bolgeTohum=100]
+// 7.2 (bolge secimi): baslangic bolgesi kumesi; Bolge 1..5'in her biri oyunun gercek seceneginden (AB.bolgeBaslangic: puan 0,
+// uretimPuan 0,75 * mesafe) bolgeTohum tohum x 6000 birim, Bot A / B / Bg; esik ve yapisal denetim puan + uretimEk ile.
 // FAZ B (tasarim 13): kademe olaylari, salinan engel (supurulen zarf, her fazda gecit), dogumda isik-engel marji, kinematik
 // ulasilabilirlik, duzensiz isik; ust hiz kumesi (60000 birimden, puan 6000: hiz 44, en dar bosluk, kademe 5) olum nedenleri.
 // FAZ 3 (tasarim 14): zorluk derecesi d (Bolge 5'te her D_ADIM birimde +1, en cok D_MAX). Beklenen degerler AYAR'dan bagimsiz
@@ -684,6 +686,8 @@ function kos(t, bot, secenek) {
   const d = AB.oyunOlustur(t, secenek.bas), dn = yeniDenetci(t, (secenek.bas ? secenek.bas.mesafe : 0) + XB), hedefMesafe = secenek.mesafe || MESAFE;
   // 13: olum nedenleri (olay turu / engel turu / bitis sebebi) ve kademe olaylari (sirayla, esigi gecen adimda, her biri bir kez)
   const neden = {}; let kdSon = AB.kademeNo(d.mesafe);
+  // 7.2: bolge secimi baslangicinda uretim esikleri puan + uretimEk ile olculur (gercek puan 0'dan); kancasiz / eski kancada 0
+  const EK = d.uretimEk || 0;
   const mek = { tozsuz: [], bomba: [], sarmasik: [] };
   // (b) esik: her tur icin esigi gecen ilk nefes olmayan dilim; ekrana (ESIK_EKRAN) varista gercek puan - esik
   const denetle = secenek.yapi || secenek.zaman, izE = ESIK_TUR.map(() => null), kayE = ESIK_TUR.map(() => ESIK_EKRAN.map(() => false));
@@ -693,9 +697,9 @@ function kos(t, bot, secenek) {
       const s = izE[j]; if (!s) continue;
       for (let e = 0; e < ESIK_EKRAN.length; e++) {
         if (kayE[j][e] || s.x - d.mesafe > ESIK_EKRAN[e]) continue;
-        kayE[j][e] = true; const fark = d.puan - ESIK_TUR[j][1];
+        kayE[j][e] = true; const fark = d.puan + EK - ESIK_TUR[j][1];
         if (olcE) olcE[j][e].push(fark);
-        if (e === 0 && !(fark >= -ESIK_TOL)) kusur(t, s, ESIK_TUR[j][0] + ' esigi erken: esigi gecen ilk dilim ekran x = W konumunda, gercek puan ' + d.puan + ' < ' + ESIK_TUR[j][1] + ' - ' + ESIK_TOL);
+        if (e === 0 && !(fark >= -ESIK_TOL)) kusur(t, s, ESIK_TUR[j][0] + ' esigi erken: esigi gecen ilk dilim ekran x = W konumunda, gercek puan ' + (d.puan + EK) + ' < ' + ESIK_TUR[j][1] + ' - ' + ESIK_TOL);
       }
     }
   };
@@ -705,7 +709,7 @@ function kos(t, bot, secenek) {
       const s = L[i];
       if (s.tozsuz) mek.tozsuz.push(s); if (s.bomba) mek.bomba.push(s); if (s.sarmasik) mek.sarmasik.push(s);
       if (denetle) {
-        dilimDenetle(dn, s, d.puan);
+        dilimDenetle(dn, s, d.puan + EK);
         if (!s.nefes) ESIK_TUR.forEach(([, T], j) => { if (!izE[j] && s.puan >= T) izE[j] = s; });
       } else dn.sonNo = s.no;
       if (secenek.zaman) izBaslat(dn, s);
@@ -837,6 +841,23 @@ UST_KUME.forEach(([ad, UST_BAS, t0]) => {
     q.Bg.push(Object.assign(ozet(Object.assign(ug, { t: t })), { neden: ug.neden, isik: ug.enAzIsik, bitti: ug.d.bitti, hiz: AB.zorluk(ug.d.mesafe).hiz }));
   }
 });
+// Baslangic bolgesi kumesi (7.2 bolge secimi): kosu oyunun gercek seceneginden (AB.bolgeBaslangic(n): mesafe KADEME[n - 1], puan 0,
+// uretimPuan 0,75 * mesafe; Bolge 1 secenek yok) baslar, BOLGE_UZUN birim. Bot A (sabit isik, zaman denetimi), Bot B (isik 0, T_MIN
+// gecikmeli) ve Bot B gercek isikla; yapisal denetim her kosuda (degismezler, esikler puan + uretimEk ile). Hedef: 0 olum / 0 hasar.
+const BOLGE_TOHUM = process.argv[8] !== undefined ? +process.argv[8] : 100, BOLGE_UZUN = 6000;
+const bolgeK = {};
+for (let n = 1; n <= KAD.length; n++) {
+  const q = bolgeK[n] = { A: [], B: [], Bg: [], bas: AB.bolgeBaslangic(n) }, m0 = q.bas ? q.bas.mesafe : 0;
+  for (let i = 0; i < BOLGE_TOHUM; i++) {
+    const t = tohum(800000 + n * 10000 + i), sec = o => Object.assign({ bas: q.bas || undefined, mesafe: m0 + BOLGE_UZUN }, o);
+    const ra = kos(t, botA(), sec({ isikSabit: true, zaman: true }));
+    q.A.push(Object.assign(ozet(Object.assign(ra, { t: t })), { neden: ra.neden, m0: m0 }));
+    const rb = kos(t, botB(true), sec({ isikSabit: true, yapi: true }));
+    q.B.push(Object.assign(ozet(Object.assign(rb, { t: t })), { neden: rb.neden, m0: m0 }));
+    const rg = kos(t, botB(false), sec({ yapi: true }));
+    q.Bg.push(Object.assign(ozet(Object.assign(rg, { t: t })), { neden: rg.neden, isik: rg.enAzIsik, bitti: rg.d.bitti, m0: m0 }));
+  }
+}
 // Bagimsiz ulasilabilirlik benzetimi (13, denetci): cekirdegin isikUlasir / kacisMesafesi / benzet'ini KULLANMAZ. adim()
 // butunlemesinin aynisi (ivme rampasi, hiz siniri), gercek A_YUKSEL / G_SUZUL; frenli bang-bang oyuncu. Onceki boslugun
 // merkezinde (x = a + R_CARPMA, durgun) baslar; 1. bacak tozun R_TOPLA'sina, 2. bacak sonraki boslugun serbest bandina
@@ -1064,6 +1085,29 @@ dene('ulasilamaz isik 0 (bagimsiz benzetim, cekirdek kacis islevleri kullanilmaz
       assert.deepStrictEqual(no, {});
     });
   }));
+}
+// 7.2: baslangic bolgesi kumesi sonuclari (Bolge 1..5 x Bot A / B / Bg)
+{
+  const nedenOzet = L => { const o = {}; L.forEach(r => Object.keys(r.neden).forEach(k => { o[k] = (o[k] || 0) + r.neden[k]; })); return o; };
+  const tablo = [];
+  for (let n = 1; n <= KAD.length; n++) {
+    const q = bolgeK[n]; if (!q.A.length) continue;
+    [['A', 'Bot A (sabit isik)'], ['B', 'Bot B (isik 0 sabit, T_MIN)'], ['Bg', 'Bot B gercek isikla']].forEach(([ad, ac]) => {
+      const r = q[ad], m0 = q.bas ? q.bas.mesafe : 0;
+      const kot = x => x.c > 0 || x.b > 0 || x.s > 0 || x.z > 0 || x.bitti || x.m < m0 + BOLGE_UZUN;
+      const no = nedenOzet(r), gb = r.reduce((s, x) => s + x.bomba, 0), gs = r.reduce((s, x) => s + x.sarmasik, 0), gt = r.reduce((s, x) => s + x.tozsuz, 0);
+      tablo.push('       | ' + n + ' (' + m0 + ') | ' + ad + ' | ' + r.length + ' | ' + r.filter(kot).length + ' | ' + r.reduce((s, x) => s + x.c, 0) + ' | ' + r.reduce((s, x) => s + x.b, 0) +
+                 ' | ' + gb + ' / ' + gs + ' / ' + gt + ' | ' + Math.round(r.reduce((s, x) => s + x.puan, 0) / r.length) + (ad === 'Bg' ? ' | ' + Math.min(...r.map(x => x.isik)).toFixed(3) : ' | -') + ' |');
+      dene('baslangic bolgesi ' + n + ' (bolgeBaslangic, mesafe ' + m0 + ', puan 0) ' + ac + ': ' + r.length + ' tohum x ' + BOLGE_UZUN + ' birim: 0 olum / 0 haksiz hasar', () => {
+        const bit = r.filter(kot);
+        assert.strictEqual(bit.length, 0, bit.length + ' tohum: ' + JSON.stringify(no) + ' ' + kotu(bit, () => true));
+        assert.deepStrictEqual(no, {});
+        if (n >= 3) assert.ok(gb > 0, 'Bolge ' + n + ' baslangicinda bomba uretilmiyor (uretimPuan esikleri)');
+        if (ad === 'Bg') assert.ok(Math.min(...r.map(x => x.isik)) >= 0.25, 'isik 0,25 altina indi');
+      });
+    });
+  }
+  console.log('       | bolge (mesafe) | bot | tohum | kotu | carpisma | bomba hasari | gecilen bomba / sarmasik / tozsuz | puan ort | en az isik |\n' + tablo.join('\n'));
 }
 dene('Bot B gercek isikla: isik hicbir tohumda 0,25 altina inmez', () => {
   const n = sonuc.Bg.filter(x => x.isik < 0.25 || x.bitti || x.m < MESAFE).length;
