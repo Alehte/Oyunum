@@ -107,7 +107,7 @@
           <div class="set-block">
             <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Grafik kalitesi</div>
             <div class="kalite-sec" id="kaliteSec" role="radiogroup" aria-label="Grafik kalitesi">
-              <button type="button" role="radio" aria-checked="true" data-kalite-sec="oto">Otomatik</button>
+              <button type="button" role="radio" aria-checked="true" data-kalite-sec="oto">Otomatik<span class="kalite-ayrac">, </span><span class="kalite-simdi" id="kaliteSimdi"></span></button>
               <button type="button" role="radio" aria-checked="false" data-kalite-sec="yuksek">Yüksek</button>
               <button type="button" role="radio" aria-checked="false" data-kalite-sec="orta">Orta</button>
               <button type="button" role="radio" aria-checked="false" data-kalite-sec="dusuk">Düşük</button>
@@ -584,6 +584,11 @@
     <!-- oyun dosyalari inerken / inemezse -->
     <div class="yukle-ortu" id="yukleOrtu" aria-live="polite"><i></i><span>Yükleniyor…</span></div>
     <div class="ana-toast" id="anaToast" role="status"></div>
+    <!-- js/kalite.js: surekli yavaslikta tek seferlik oneri (elle Yuksek / Orta secilmisken; ana ekranda gosterilir) -->
+    <div class="kalite-oneri" id="kaliteOneri" role="status" aria-live="polite" aria-hidden="true" aria-labelledby="kaliteOneriMetin">
+      <p id="kaliteOneriMetin">Oyun akıcı değil mi? Grafik kalitesini düşür</p>
+      <button type="button" data-kalite-oneri="hayir">Hayır</button><button type="button" class="evet" data-kalite-oneri="evet">Evet</button>
+    </div>
   </div>
 </div>
 <!-- Acilista yalnizca ortak altyapi (core) ve market yuklenir. Oyunlarin kendi

@@ -118,6 +118,10 @@
   // kaliteBekliyor: kosu surerken gelen kalite degisimi; yeniden boyutlama duraklama / kosu sonu / yeni kosuda (boyutla).
   var sadeGrad = null, sade = false, kurSade = false, kaliteBekliyor = false;
   var katmanlar = [null, null, null, null];   // bolge -> [tuval, tuval, tuval]
+  // bolge -> [bant0, bant1, bant2]: katman tuvalinin icerik olan satir araliklari [y0, y1, y0, y1, ...] (kaynak pikseli; bolgeKur
+  // sonrasi ayri gorevlerde bir kez bulunur, o zamana kadar [0, th]). Saydam katmanin bos satirlari kare basina kopyalanmaz. dokuUst / dokuAlt: dosemenin dunya y siniri (sade yol:
+  // isik dairesinin disi zaten opak karanlik; kare basina cizimden once yazilir, sonra 0 / H'ye doner).
+  var katmanBant = [null, null, null, null], dokuUst = 0, dokuAlt = H;
   var sprBocek = null, sprToz = null, sprKivilcim = null, sprBomba = null, sprBombaHale = null;
   var paletAnahtar = '', bocekParlak = '#FFFFFF';
   var gecis = 1, eskiBolge = 0, oncekiBolge = 0;       // arka plan capraz gecisi
@@ -396,15 +400,60 @@
   function bolgeKur(b) {              // yalniz ilk gerektiginde; bir kez cizilir
     var zemin = karistir(pal.bolgeler[b], pal.isik, ISIK_KARISIM);       // bolge tonu temadan (12.3); kimlik katman sekilleriyle korunur
     var bel = Number((window.navigator || {}).deviceMemory);      // yoksa NaN: muhafazakar (tam cozunurluk yok)
-    katmanTam = (olcek * W * dpr) * (olcek * H * dpr) <= ARKA_PIKSEL_TAVAN && bel >= 4;
-    var d = katmanTam ? dpr : Math.min(dpr, ARKA_DPR), tw = Math.round(olcek * W * d), th = Math.round(olcek * H * d), k, c, x, set = [];
+    var d = (olcek * W * dpr) * (olcek * H * dpr) <= ARKA_PIKSEL_TAVAN && bel >= 4 ? dpr : Math.min(dpr, ARKA_DPR);
+    // tam cozunurluk: d cihaz DPR'ine esit (dusuk kalitede DPR 1 <= ARKA_DPR oldugu icin bellek kosulundan bagimsiz). Tuval olcusu
+    // yukari yuvarlanir ve dosemede olceksiz (tuval pikseli = cihaz pikseli) kopyalanir: W * S kesirli olunca da 1:1 kalir, dosemeler
+    // arasinda bosluk olmaz (en cok 1 piksel ust uste biner; desen W periyotlu).
+    katmanTam = d === dpr;
+    var tw = katmanTam ? Math.ceil(olcek * W * d - 1e-6) : Math.round(olcek * W * d), th = katmanTam ? Math.ceil(olcek * H * d - 1e-6) : Math.round(olcek * H * d);
+    var k, c, x, set = [], bant = [];
     for (k = 0; k < 3; k++) {
-      c = yeniTuval(tw, th); x = c.getContext('2d');
+      // kat 0 tam opak (zemin dolgusu): alpha:false ile yazilim canvas'ta kopya karistirmasiz (ayni pikseller)
+      c = yeniTuval(tw, th); x = k === 0 ? c.getContext('2d', { alpha: false }) : c.getContext('2d');
       x.scale(tw / W, th / H);
       katmanCiz(x, b, k, zemin);
       set.push(c);
+      bant.push([0, th]);                                         // once tum katman; saydam katlarin bandi kurulumdan sonra (bantSirala)
     }
-    katmanlar[b] = set;
+    katmanlar[b] = set; katmanBant[b] = bant;
+    bantSira.push(b, 1, b, 2); if (!bantZaman) bantZaman = setTimeout(bantSiradaki, 0);
+  }
+  // Saydam katmanin icerik satirlari: katman en cok BANT_SATIR satirlik (dunya biriminde 0,5) ayri kucuk bir CPU tuvaline yeniden
+  // cizilir ve alfasi taranir (kenar yumusatmasi icerige dokunan her satiri isaretler); asil katman tuvali okunmaz (GPU tuvalinden
+  // geri okuma yok). Araliklar BANT_PAY satir payli, aradaki bosluk BANT_BIRLES satirdan kisaysa birlesir (az drawImage). Okuma
+  // olmazsa tum katman. Kurulum maliyeti katman basina ~20 000 piksel tarama (cozunurlukten bagimsiz).
+  var BANT_SATIR = 200, BANT_PAY = 3, BANT_BIRLES = 12, bantTuval = null, bantCtx = null;   // tarama tuvali: tek, ilk gerektiginde
+  // Bantlar kurulumun (ekran acilisi) uzun gorevini buyutmesin: her katman ayri bir gorevde bulunur; o zamana kadar tum katman
+  // kopyalanir (ayni pikseller). Sira [bolge, kat, ...]; gorselKur yeniden kurarsa eski sira bosaltilir.
+  var bantSira = [], bantZaman = 0;
+  function bantSiradaki() {
+    bantZaman = 0;
+    if (!bantSira.length) return;
+    var b = bantSira.shift(), k = bantSira.shift(), set = katmanlar[b];
+    if (set && katmanBant[b]) katmanBant[b][k] = bantBul(b, k, karistir(pal.bolgeler[b], pal.isik, ISIK_KARISIM), set[k].height);
+    if (bantSira.length) bantZaman = setTimeout(bantSiradaki, 0);
+  }
+  function bantBul(b, kat, zemin, th) {
+    var h = Math.max(8, Math.min(th, BANT_SATIR)), w = Math.max(8, Math.round(h * W / H)), k = th / h, x, d, y, i, j, dolu, bas = -1, a = [], s0, s1, n;
+    try {
+      if (!bantCtx) { bantTuval = yeniTuval(w, h); bantCtx = bantTuval.getContext('2d', { willReadFrequently: true }); }
+      if (bantTuval.width !== w || bantTuval.height !== h) { bantTuval.width = w; bantTuval.height = h; }
+      x = bantCtx;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, w, h);
+      x.scale(w / W, h / H);
+      katmanCiz(x, b, kat, zemin);
+      d = x.getImageData(0, 0, w, h).data;
+    } catch (e) { return [0, th]; }
+    for (y = 0; y <= h; y++) {
+      dolu = false;
+      if (y < h) for (i = y * w * 4 + 3, j = 0; j < w; j++, i += 4) if (d[i] !== 0) { dolu = true; break; }
+      if (dolu) { if (bas < 0) bas = y; continue; }
+      if (bas < 0) continue;
+      s0 = Math.max(0, Math.floor(bas * k) - BANT_PAY); s1 = Math.min(th, Math.ceil(y * k) + BANT_PAY); n = a.length;
+      if (n && s0 - a[n - 1] <= BANT_BIRLES) a[n - 1] = s1; else a.push(s0, s1);
+      bas = -1;
+    }
+    return a;
   }
 
   // Bomba sprite'i: koyu kure + acik kenar + diken (silüet sabit; renkler temadan cozulen rk, 12.3); toplam yaricap = R_BOMBA (gorsel = carpisma).
@@ -450,7 +499,7 @@
     var k;
     if (cssW <= 0 || cssH <= 0) return;
     rk = renkCoz(pal);
-    katmanlar = [null, null, null, null];
+    katmanlar = [null, null, null, null]; katmanBant = [null, null, null, null]; bantSira.length = 0;
     for (k = 0; k < DAL_TAVAN; k++) { dalAnahtar[k] = -1; dalSira[k] = 0; dalTuval[k] = null; }   // olcek / dpr / tema degisti: dal onbellegi temizlenir
     sprBocek = parilti(M.R_GORSEL * 4, pal.halo);              // bocek halesi: temanin halo rengi (yerlesikte isik)
     sprToz = parilti(M.R_TOZ_GORSEL * 3.2, pal.toz);
@@ -974,8 +1023,19 @@
   }
 
   // Katman tuvalleri W periyotlu (dikissiz): tuval genisligini (GA, atmosfer dahil) kaplayacak kadar yan yana dosenir.
-  function katmanDose(c, set, off) {
-    for (var x = -off; x < GA; x += W) c.drawImage(set, katmanTam ? Math.round(x * S) / S : x, 0, W, H);   // tam cozunurlukte cihaz pikseline (1:1 hizli kopya)
+  // Tam cozunurlukte (katmanTam) olceksiz ve cihaz pikseline hizali kopya (yazilim canvas'ta hizli yol); yalniz icerik satirlari (bant)
+  // ve dokuUst..dokuAlt (dunya y) arasi kopyalanir. Olcekli katman (ARKA_DPR) eskisi gibi tam ve tek drawImage (alt dikdortgen
+  // olcekli ornekleme pikselleri degistirirdi).
+  function katmanDose(c, set, off, bant) {
+    var x, i, sy, ey, tw = set.width, k = 1 / S, a, e;
+    if (!katmanTam) { for (x = -off; x < GA; x += W) c.drawImage(set, x, 0, W, H); return; }
+    a = Math.floor(dokuUst * S); e = Math.ceil(dokuAlt * S);
+    for (x = -off; x < GA; x += W) {
+      for (i = 0; i < bant.length; i += 2) {
+        sy = bant[i] > a ? bant[i] : a; ey = bant[i + 1] < e ? bant[i + 1] : e;
+        if (ey > sy) c.drawImage(set, 0, sy, tw, ey - sy, Math.round(x * S) * k, sy * k, tw * k, (ey - sy) * k);
+      }
+    }
   }
   function arkaPlanCiz(c) {
     var b = durum.gorunenBolge, kat, off;
@@ -984,10 +1044,10 @@
     for (kat = 0; kat < 3; kat++) {
       off = (durum.mesafe * PARALAKS[kat]) % W;
       if (gecis < 1) {
-        katmanDose(c, katmanlar[eskiBolge][kat], off);
+        katmanDose(c, katmanlar[eskiBolge][kat], off, katmanBant[eskiBolge][kat]);
         c.globalAlpha = gecis;
       }
-      katmanDose(c, katmanlar[b][kat], off);
+      katmanDose(c, katmanlar[b][kat], off, katmanBant[b][kat]);
       c.globalAlpha = 1;
     }
   }
@@ -1105,20 +1165,34 @@
 
   // Dusuk kalite karanligi dogrudan ana tuvale: sonuc = (1 - a) * dunya + a * karanlik (a: 0 isik icinde, R..1,25R'de 1'e cikar);
   // ust uste karanlik + hale, ara tuvaldeki surumle ayni (sizinti haric).
+  // Gradyan yalniz gecis halkasinda (R..KARARTMA*R) degerlendirilir: ic daire gradyanda tam seffaf (dokunulmaz), dis bolge
+  // gradyanin son duragiyla ayni opak karanlik oldugu icin duz dolgu (tam ekran gradyan yerine; yazilim canvas'ta en pahali adimdi).
+  // Halka kirpmasi ic dairede 2 cihaz pikseli iceri, dista 2 piksel disari tasar: kenar yumusatmasi seffaf / opak bolgede kalir, dikis
+  // yok. Hale gradyani da halka disinda seffaf: ayni kirpma.
   function karanlikSadeCiz(p) {
     var f = sonmeCarpan(p), R = AB.isikYaricapi(durum.isik, hizOnbellek, durum.gorunenBolge) * f, ks = S, by = bocekY() + BY;   // kc sade kurulumda 1x1: olcek S
-    var x0 = Math.round(ox * dpr), y0 = Math.round((oy - BY * olcek) * dpr), u;
+    var x0 = Math.round(ox * dpr), y0 = Math.round((oy - BY * olcek) * dpr), u, e;
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     if (R > 0.01) {
       ctx.setTransform(R * ks, 0, 0, R * ks, x0 + XB * ks, y0 + by * ks);
-      u = (tuval.width + tuval.height) / (R * ks) + 2 * AD.KARARTMA;     // tuvalin tamami (gradyan disi son durakla opak)
-      ctx.fillStyle = sadeGrad;
-      ctx.fillRect(-u, -u, 2 * u, 2 * u);
+      u = (tuval.width + tuval.height) / (R * ks) + 2 * AD.KARARTMA;     // tuvalin tamami
+      e = 2 / (R * ks);                                                  // 2 cihaz pikseli (gradyan biriminde)
+      ctx.save();                                                        // dis bolge: daire disina kirpilmis duz opak karanlik
+      ctx.beginPath(); ctx.rect(-u, -u, 2 * u, 2 * u); ctx.moveTo(AD.KARARTMA, 0); ctx.arc(0, 0, AD.KARARTMA, 0, 6.2832);
+      ctx.clip('evenodd');
+      ctx.fillStyle = pal.karanlik; ctx.fillRect(-u, -u, 2 * u, 2 * u);
+      ctx.restore();
+      ctx.save();                                                        // gecis halkasi: gradyan (ve hale) halkaya kirpilir
+      ctx.beginPath(); ctx.arc(0, 0, AD.KARARTMA + e, 0, 6.2832); ctx.moveTo(Math.max(0, 1 - e), 0); ctx.arc(0, 0, Math.max(0, 1 - e), 0, 6.2832);
+      ctx.clip('evenodd');
+      u = AD.KARARTMA + e;
+      ctx.fillStyle = sadeGrad; ctx.fillRect(-u, -u, 2 * u, 2 * u);
       if (haloGrad) {
         ctx.globalAlpha = f; ctx.fillStyle = haloGrad;
-        ctx.fillRect(-AD.KARARTMA, -AD.KARARTMA, 2 * AD.KARARTMA, 2 * AD.KARARTMA);
+        ctx.fillRect(-u, -u, 2 * u, 2 * u);
         ctx.globalAlpha = 1;
       }
+      ctx.restore();
     } else {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = pal.karanlik; ctx.fillRect(0, 0, tuval.width, tuval.height);
@@ -1157,17 +1231,25 @@
     hudYaz();
   }
   function cizSade(dt) {
-    var x0 = Math.round(ox * dpr), y0 = Math.round((oy - BY * olcek) * dpr);
+    var x0 = Math.round(ox * dpr), y0 = Math.round((oy - BY * olcek) * dpr), p = sonmeIlerleme(), r;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    ctx.fillStyle = pal.karanlik;
-    ctx.fillRect(0, 0, tuval.width, tuval.height);
+    if (BY > 0) {
+      ctx.fillStyle = pal.karanlik;
+      ctx.fillRect(0, 0, tuval.width, tuval.height);
+    } else {
+      // Bant yokken tam ekran zemin dolgusu gerekmez ve arka plan yalniz isik dairesinin (dis yaricap KARARTMA * R) satirlarinda
+      // dosenir: daire disindaki her piksel karanlikSadeCiz'de opak karanlikla kapanir, daire satirlarini kat 0 (opak) tam kaplar.
+      r = AB.isikYaricapi(durum.isik, hizOnbellek, durum.gorunenBolge) * sonmeCarpan(p);
+      if (r > 0.01) { r = r * AD.KARARTMA + 3 * pxD; dokuUst = bocekY() - r; dokuAlt = bocekY() + r; }
+      else { dokuUst = 0; dokuAlt = 0; }                         // tam karanlik: arka plan gorunmez
+    }
     ctx.setTransform(S, 0, 0, S, x0, y0 + BY * S);              // ac'ye cizilen arka planin aynisi, dogrudan ana tuvale
     arkaPlanCiz(ctx);
+    dokuUst = 0; dokuAlt = H;
     if (BY > 0) bantCiz(ctx);
     ctx.save();
     ctx.setTransform(S, 0, 0, S, ox * dpr, oy * dpr);
-    var p = sonmeIlerleme();
     if (GW < GA || BY > 0) { ctx.beginPath(); ctx.rect(0, 0, GW, H); ctx.clip(); }
     dunyaCiz(ctx, dt, p);
     ctx.restore();
@@ -1388,6 +1470,7 @@
     if (bolgeKalan > 0) { bolgeKalan -= dt; if (bolgeKalan <= 1e-9) bolgeGizle(); }
     if (!bekle && !duraklatildi && !durum.bitti && geriSayim > 0) geriSayimIlerlet(dt);   // ikinci sans: dunya donuk
     else if (!bekle && !duraklatildi && !durum.bitti) {
+      if (window.Kalite && window.Kalite.nabiz) window.Kalite.nabiz();   // kosu suruyor: kalite izlemesi girdi duraklamasinda da canli (js/kalite.js)
       birikim += dt;
       while (birikim >= DT && !durum.bitti) {
         zincirOnce = durum.zincirSure > DT ? durum.zincir : 0;   // bu adimda suresi dolmayacak zincir
@@ -1543,7 +1626,7 @@
   function basla() {
     if (!bekle) return;
     bekle = false; ipucuEl.classList.remove('show'); sonZaman = 0;
-    if (window.Kalite) window.Kalite.olc();     // otomatik kalitede oyun ici 3 sn kare olcumu (yalniz dusurur; js/kalite.js)
+    if (window.Kalite) window.Kalite.olc();     // otomatik kalitede oyun ici izlemeyi ac (is suresi; yalniz dusurur; js/kalite.js)
     if (!rafId && calisiyor && !duraklatildi) rafId = requestAnimationFrame(dongu);
   }
   function aktifMi() { return calisiyor && !duraklatildi && durum && !durum.bitti && !ekran.classList.contains('offstage'); }

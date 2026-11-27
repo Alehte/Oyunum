@@ -862,7 +862,7 @@
   window.TempoKup = {
     // Ekrana her girişte çağrılır: yarım oyun varsa kaldığı yerden sürer.
     start: function () {
-      if (window.Kalite) window.Kalite.olc();   // otomatik kalitede oyun ici 3 sn kare olcumu (yalniz dusurur; js/kalite.js)
+      if (window.Kalite) window.Kalite.olc();   // otomatik kalitede oyun ici izlemeyi ac (is suresi; yalniz dusurur; js/kalite.js)
       if (!oyun) {
         tahtaKur();
         rekor = rekorOku(); rekorBasta = rekor;

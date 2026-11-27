@@ -177,30 +177,74 @@ dene('Kacis suzulmesinde kafa transform ile tasiniyor (kare basina left/top yazi
 // ---------------------------------------------------------------
 console.log('kalite katmani (js/kalite.js)');
 const KALITE = oku('js/kalite.js');
+// Sahte pencere. Saat (performance.now) elle ilerler; rAF tek bekleyen geri cagri; MessageChannel kuyrugu elle bosaltilir
+// (kare sonrasi gorev); setTimeout kuyruga yazar (zaman[i].f elle calistirilir); PerformanceObserver geri cagrisi uzun() ile beslenir.
+// o.dom: #kaliteOneri / #kaliteSimdi / #kaliteNot / #sheet ogeleri; o.ekran: AppEkran.aktif() degeri (varsayilan 'home').
 function kaliteKur(o) {
   o = o || {};
-  const depo = Object.assign({}, o.depo || {}), attr = {}, olaylar = [], zaman = [], dinle = {};
+  const depo = Object.assign({}, o.depo || {}), attr = {}, olaylar = [], zaman = [], dinle = {}, wdinle = {};
+  const saat = { t: 1000, adim: 0 }, kuyruk = [], raf = { f: null, istek: 0 }, uzunlar = [], ekran = { ad: o.ekran || 'home' };
+  let p2 = null;
   const depoNesne = {
     getItem: k => (k in depo ? depo[k] : null),
     setItem: (k, v) => { if (o.depoHata) throw new Error('kota'); depo[k] = String(v); },
     removeItem: k => { delete depo[k]; }
   };
+  const El = id => {
+    const s = new Set();
+    return { id, textContent: '', attr: {}, _s: s, setAttribute(k, v) { this.attr[k] = v; }, addEventListener(t, f) { this['_' + t] = f; },
+      classList: { add: x => s.add(x), remove: x => s.delete(x), contains: x => s.has(x), toggle: (x, f) => { if (f === undefined) f = !s.has(x); if (f) s.add(x); else s.delete(x); return f; } } };
+  };
+  const dom = {};
+  if (o.dom) ['kaliteOneri', 'kaliteSimdi', 'kaliteNot', 'sheet', 'kaliteSec'].forEach(id => { dom[id] = El(id); });
+  if (o.dom) dom.kaliteSec.querySelectorAll = () => [];
   const w = {
     location: { protocol: o.protokol || 'http:', hostname: o.host || '127.0.0.1', search: o.arama || '' },
     navigator: Object.assign({ hardwareConcurrency: 8, deviceMemory: 8, userAgent: 'Mozilla/5.0 Chrome/1' }, o.nav || {}),
     devicePixelRatio: o.dpr || 3,
     matchMedia: () => ({ matches: !!o.azHareket }),
-    addEventListener: () => {}, dispatchEvent: e => { olaylar.push(e); return true; },
+    addEventListener: (t, f) => { (wdinle[t] = wdinle[t] || []).push(f); }, removeEventListener: (t, f) => { const a = wdinle[t] || []; const i = a.indexOf(f); if (i >= 0) a.splice(i, 1); }, dispatchEvent: e => { olaylar.push(e); return true; },
     CustomEvent: function (ad, i) { this.type = ad; this.detail = i && i.detail; },
-    setTimeout: f => { zaman.push(f); return zaman.length; }, requestAnimationFrame: null,
-    console: { error: () => {} }, JSON, Math, Number, String
+    setTimeout: (f, ms) => { zaman.push({ f, ms: ms || 0 }); return zaman.length; },
+    requestAnimationFrame: o.rafYok ? null : (f => { raf.f = f; return ++raf.istek; }), cancelAnimationFrame: () => { raf.f = null; },
+    performance: { now: () => { saat.t += saat.adim; return saat.t; } },
+    MessageChannel: o.kanalYok ? undefined : function () { this.port1 = { postMessage: d => kuyruk.push(d) }; this.port2 = { onmessage: null }; p2 = this.port2; },
+    PerformanceObserver: function (f) { this.observe = () => { uzunlar.push(f); }; },
+    AppEkran: { aktif: () => ekran.ad },
+    Float32Array, Float64Array, console: { error: () => {} }, JSON, Math, Number, String
   };
   Object.defineProperty(w, 'localStorage', { get: () => { if (o.depoYok) throw new Error('SecurityError'); return depoNesne; } });
   w.window = w;
-  w.document = { readyState: 'complete', documentElement: { setAttribute: (k, v) => { attr[k] = v; } }, getElementById: () => null, hidden: false,
-    addEventListener: (t, f) => { dinle[t] = f; }, removeEventListener: (t, f) => { if (dinle[t] === f) delete dinle[t]; } };
+  w.document = { readyState: 'complete', documentElement: { setAttribute: (k, v) => { attr[k] = v; } }, getElementById: id => dom[id] || null, hidden: false,
+    addEventListener: (t, f) => { (dinle[t] = dinle[t] || []).push(f); },
+    removeEventListener: (t, f) => { const a = dinle[t] || []; const i = a.indexOf(f); if (i >= 0) a.splice(i, 1); } };
   vm.runInNewContext(KALITE, w, { filename: 'kalite.js' });
-  return { K: w.Kalite, depo, attr, olaylar, w, zaman, dinle };
+  const ates = (t, e) => (dinle[t] || []).concat(wdinle[t] || []).slice().forEach(f => f(e || {}));
+  let sonBas = 0, sonG = -1e9;
+  return {
+    K: w.Kalite, depo, attr, olaylar, w, zaman, dinle, saat, raf, dom, ekran,
+    ates, girdi: () => ates('pointerdown'),
+    // bir kare: onceki kare basindan `aralik` ms sonra rAF, `is` ms sonra kare sonrasi gorev (MessageChannel). rAF yoksa false.
+    kare(is, aralik) {
+      const f = raf.f; if (!f) return false;
+      raf.f = null; saat.t = Math.max(saat.t, (sonBas || saat.t) + aralik); sonBas = saat.t;
+      f(saat.t);
+      saat.t += is;
+      while (kuyruk.length) { kuyruk.shift(); if (p2 && p2.onmessage) p2.onmessage({}); }
+      return true;
+    },
+    // ms boyunca kareler (her 1 sn'de bir girdi: oyuncu oynuyor); izleme durursa false (saat yine ms ilerler)
+    oyna(ms, is, aralik, girdiYok) {
+      const bas = saat.t;
+      while (saat.t - bas < ms) {
+        if (!girdiYok && saat.t - sonG >= 1000) { sonG = saat.t; ates('pointerdown'); }
+        if (!this.kare(is, aralik)) { saat.t = bas + ms; return false; }   // izleme durdu: saat yine ilerler (dongu biter)
+      }
+      return true;
+    },
+    uzun: e => uzunlar.forEach(f => f({ getEntries: () => e })),
+    zamanlayicilar: () => { const z = zaman.splice(0); z.forEach(x => x.f()); return z.length; }
+  };
 }
 
 dene('varsayilan: kayit yok -> otomatik, ipucu yuksek; html[data-kalite] yazilir; DPR tavani 2', () => {
@@ -276,98 +320,284 @@ dene('ipuclari: deviceMemory <= 1 dusuk, <= 2 orta; hardwareConcurrency <= 2 ort
   assert.strictEqual(kaliteKur({ depo: { ait_kalite: '{"secim":"oto","oto":"orta"}' } }).K.seviye(), 'orta', 'kayitli otomatik karar');
 });
 
-dene('olcum karari: > 30 ms dusuk, > 22 ms bir alt; yukselme yalniz < 18 ms ve bir adim; oyun ici olcum yalniz dusurur', () => {
-  const k = kaliteKur().K._karar;
-  assert.strictEqual(k(35, 'yuksek', 'yuksek'), 'dusuk');
-  assert.strictEqual(k(25, 'yuksek', 'yuksek'), 'orta');
-  assert.strictEqual(k(25, 'orta', 'orta'), 'dusuk');
-  assert.strictEqual(k(16.7, 'yuksek', 'yuksek'), 'yuksek');
-  assert.strictEqual(k(16.7, 'yuksek', 'dusuk'), 'orta', 'bir adim yukselir');
-  assert.strictEqual(k(20, 'yuksek', 'orta'), 'orta', '18-22 ms arasi yukselmez');
-  assert.strictEqual(k(16.7, 'yuksek', 'orta', true), 'orta', 'oyun ici olcum yukseltmez');
-  assert.strictEqual(k(25, 'yuksek', 'yuksek', true), 'orta');
-  assert.strictEqual(k(40, 'orta', 'orta', true), 'dusuk');
+dene('saf karar: is suresi esigi / agir / uzun gorev payi; 30 Hz kilitli + hafif is akici; 60 Hz gostermis cihazda 33 ms aralik yavas', () => {
+  const K = kaliteKur().K, Z = K._IZ, y = K._yavasMi;
+  assert.strictEqual(y(4, 33.3, 0, 0), 0, '30 Hz kilitli (taban bilinmiyor), is 4 ms: akici');
+  assert.strictEqual(y(4, 33.3, 0, 33.3), 0, '30 Hz kilitli (taban 33): akici');
+  assert.strictEqual(y(Z.isEsik + 1, 33.3, 0, 33.3), 1, 'is yuksek: yavas (kare araligi ne olursa olsun)');
+  assert.strictEqual(y(Z.isAgir + 1, 50, 0, 0), 2, 'is cok yuksek: agir');
+  assert.strictEqual(y(Z.isEsik, 16.7, 0, 16.7), 0, 'esikte: akici');
+  assert.strictEqual(y(3, 16.7, Z.uzunPay + 0.01, 16.7), 1, 'uzun gorev payi: yavas');
+  assert.strictEqual(y(3, 33.3, 0, 16.7), 3, '60 Hz gostermis cihazda surekli 33 ms aralik (GPU / raster darbogazi): yavas (aralik)');
+  assert.strictEqual(y(3, 20, 0, 16.7), 0, 'aralik taban x oran altinda: akici');
+  assert.strictEqual(y(3, 33.3, 0, 25), 0, 'taban 60 Hz degil: aralik sayilmaz');
+  const o = K._pencere([5, 50, 4, 6, 3], 5, [16.7, 16.7, 60, 16.7], 4, 1000, 5000, 16.7);
+  assert.strictEqual(o.is, 5, 'tek uzun kare ortancayi kaydirmaz'); assert.strictEqual(o.aralik, 16.7);
+  assert.ok(Math.abs(o.uzunPay - 0.2) < 1e-9); assert.strictEqual(o.yavas, 0);
+  assert.strictEqual(K._ortanca(new Float32Array([3, 1, 2, 9]), 4), 2.5);
+  assert.strictEqual(K._ortanca([], 0), 0);
 });
 
-dene('otomasyon altinda (webdriver / HeadlessChrome) otomatik olcum baslamaz; ?kaliteOlc=1 yerelde acar', () => {
-  const sayac = o => { let n = 0; o.w.requestAnimationFrame = () => { n++; return n; }; return () => n; };
-  const a = kaliteKur({ nav: { userAgent: 'Mozilla/5.0 HeadlessChrome/158' } }); const na = sayac(a);
-  assert.strictEqual(a.K.olc(), false); assert.strictEqual(na(), 0);
-  const b = kaliteKur({ nav: { webdriver: true } }); sayac(b); assert.strictEqual(b.K.olc(), false);
-  const c = kaliteKur({ nav: { userAgent: 'HeadlessChrome' }, arama: '?kaliteOlc=1' }); const nc = sayac(c);
-  assert.strictEqual(c.K.olc(), true); assert.strictEqual(nc(), 1);
-  const d = kaliteKur({ host: 'ornek.github.io', nav: { userAgent: 'HeadlessChrome' }, arama: '?kaliteOlc=1' }); sayac(d);
-  assert.strictEqual(d.K.olc(), false, 'yayinda ?kaliteOlc etkisiz');
-  const e = kaliteKur({ depo: { ait_kalite: '{"secim":"orta"}' } }); sayac(e);
-  assert.strictEqual(e.K.olc(), false, 'elle secimde olcum yok');
+dene('mikro olcum karari (muhafazakar): skor tek basina en cok orta; dusuk yalniz cok uc skor ya da uc skor + zayif ipucu', () => {
+  const K = kaliteKur().K, M = K._MIKRO, m = K._mikroSeviye, b = K._birles;
+  assert.ok(M.orta < M.zayifDusuk && M.zayifDusuk < M.dusuk && M.dusuk < M.dur && M.dur < M.isinmaDur, 'esik sirasi');
+  assert.strictEqual(m(M.orta * 0.5), 'yuksek'); assert.strictEqual(m(M.orta + 0.01), 'orta'); assert.strictEqual(m(M.dusuk + 0.01), 'dusuk');
+  assert.strictEqual(m(M.dusuk), 'orta', 'cok uc olmayan skor tek basina dusuk degil');
+  assert.strictEqual(m(0), null); assert.strictEqual(m(NaN), null);
+  assert.strictEqual(b('yuksek', M.orta * 0.5, 4, 2), 'yuksek', 'hizli skor: zayif ipucu tek basina dusurmez');
+  assert.strictEqual(b('orta', M.orta * 0.5, 8, 8), 'orta', 'ipucu tabanin altina inilmez');
+  assert.strictEqual(b('yuksek', M.orta + 1, 8, 8), 'orta');
+  assert.strictEqual(b('yuksek', M.orta + 1, 4, 2), 'orta', 'orta skor + zayif ipucu: yine orta (dusuk yok)');
+  assert.strictEqual(b('yuksek', M.zayifDusuk + 1, 8, 8), 'orta', 'uc skor, ipucu guclu: orta');
+  assert.strictEqual(b('yuksek', M.zayifDusuk + 1, 4, 8), 'dusuk', 'uc skor + 4 cekirdek: dusuk');
+  assert.strictEqual(b('yuksek', M.zayifDusuk + 1, 8, 2), 'dusuk', 'uc skor + 2 GB: dusuk');
+  assert.strictEqual(b('yuksek', M.dusuk + 1, 8, 8), 'dusuk', 'cok uc skor: dusuk');
+  assert.strictEqual(b('yuksek', null, 2, 1), 'yuksek', 'olcum yok: yalniz ipucu');
 });
 
-// sahte rAF: kare(ms araligi, adet) zaman damgasi ilerletip bekleyen geri cagrimi calistirir; istek(): bekleyen var mi
-function rafSur(o) {
-  let f = null, t = 1000;
-  o.w.requestAnimationFrame = g => { f = g; return 1; };
-  return {
-    kare(d, n) { for (let i = 0; i < n && f; i++) { const g = f; f = null; t += d; g(t); } },
-    istek: () => !!f, t: () => t
-  };
-}
-
-dene('olcum ozeti: ortanca; sabit 30 Hz tavani (1000/30 +-%10, karelerin en az %75) "tavanli"; tavanli olcum dusurmez', () => {
-  const K = kaliteKur().K, oz = (a) => K._ozet(a, a.length);
-  assert.strictEqual(oz([10, 20, 30]).ortanca, 20); assert.strictEqual(oz([10, 20, 30, 40]).ortanca, 25);
-  assert.strictEqual(oz([16.7, 16.7, 16.7, 500]).ortanca, 16.7, 'tek uzun kare ortancayi kaydirmaz');
-  const otuz = []; for (let i = 0; i < 90; i++) otuz.push(i % 9 ? 33.3 : (i % 2 ? 34.9 : 31.8));
-  assert.strictEqual(oz(otuz).tavanli, true);
-  const yavas = []; for (let i = 0; i < 90; i++) yavas.push(i % 3 ? 33.3 : 50);   // %33 uzun kare: gercek yavaslik
-  assert.strictEqual(oz(yavas).tavanli, false);
-  const kirk = []; for (let i = 0; i < 90; i++) kirk.push(40);
-  assert.strictEqual(oz(kirk).tavanli, false);
-  const k = K._karar;
-  assert.strictEqual(k(33.3, 'yuksek', 'yuksek', false, true), 'yuksek', 'tavanli: dusurmez');
-  assert.strictEqual(k(33.3, 'yuksek', 'yuksek', true, true), 'yuksek');
-  assert.strictEqual(k(33.3, 'yuksek', 'dusuk', false, true), 'dusuk', 'tavanli: yukseltmez de');
-  assert.strictEqual(k(33.3, 'yuksek', 'yuksek', false, false), 'dusuk', 'tavansiz 33 ms: dusuk (eskisi gibi)');
+dene('otomasyon altinda (webdriver / HeadlessChrome) mikro olcum ve izleme yok; ?kaliteOlc=1 yerelde acar, yayinda etkisiz; zorlamada yok', () => {
+  const a = kaliteKur({ nav: { userAgent: 'Mozilla/5.0 HeadlessChrome/158' } });
+  assert.strictEqual(a.zaman.length, 0, 'acilis zamanlayicisi kuruldu'); assert.strictEqual(a.K.olc(), false); assert.strictEqual(a.raf.istek, 0);
+  a.girdi(); assert.strictEqual(a.raf.istek, 0, 'girdi izleme baslatti'); assert.strictEqual(a.dinle.pointerdown, undefined, 'dinleyici kuruldu');
+  const b = kaliteKur({ nav: { webdriver: true } }); assert.strictEqual(b.K.olc(), false); assert.strictEqual(b.zaman.length, 0);
+  const c = kaliteKur({ nav: { userAgent: 'HeadlessChrome' }, arama: '?kaliteOlc=1' });
+  assert.strictEqual(c.zaman.length, 1, 'acilis olcumu kurulmadi'); assert.strictEqual(c.K.olc(), true); assert.strictEqual(c.raf.istek, 1);
+  const d = kaliteKur({ host: 'ornek.github.io', nav: { userAgent: 'HeadlessChrome' }, arama: '?kaliteOlc=1' });
+  assert.strictEqual(d.K.olc(), false, 'yayinda ?kaliteOlc etkisiz'); assert.strictEqual(d.zaman.length, 0);
+  const e = kaliteKur({ arama: '?kalite=orta' }); assert.strictEqual(e.K.olc(), false, 'gelistirme zorlamasinda izleme yok');
+  const f = kaliteKur({ depo: { ait_kalite: '{"secim":"dusuk"}' } }); assert.strictEqual(f.K.olc(), false, 'elle dusukte izleme yok');
+  const g = kaliteKur({ depo: { ait_kalite: '{"secim":"orta","oneri":"hayir"}' } }); assert.strictEqual(g.K.olc(), false, 'oneri cevaplandi: elle secimde izleme yok');
+  const h = kaliteKur({ kanalYok: true }); assert.strictEqual(h.K.olc(), false, 'MessageChannel yok: izleme yok (hata da yok)');
 });
 
-dene('olcum akisi: 30 Hz tavaninda seviye kalir (kayit yuksek); 40 ms karelerde dusuk; ilk 500 ms atilir (olcum 3,5 sn surer)', () => {
-  const a = kaliteKur(), ra = rafSur(a);
-  assert.strictEqual(a.K.olc(), true);
-  ra.kare(1000 / 30, 200);
-  assert.strictEqual(ra.istek(), false); assert.strictEqual(a.K.seviye(), 'yuksek'); assert.strictEqual(JSON.parse(a.depo.ait_kalite).oto, 'yuksek');
-  const b = kaliteKur(), rb = rafSur(b);
-  b.K.olc(); rb.kare(40, 200);
-  assert.strictEqual(b.K.seviye(), 'dusuk'); assert.strictEqual(JSON.parse(b.depo.ait_kalite).oto, 'dusuk');
-  // ilk 500 ms (gecis / kurulum takilmasi) sayilmaz: 400 ms'lik takilma + akici kareler -> seviye kalir; olcum 3,5 sn surer
-  const c = kaliteKur(), rc = rafSur(c), bas = rc.t() + 400;
-  c.K.olc(); rc.kare(400, 1);
-  let son = 0; while (rc.istek()) { son = rc.t(); rc.kare(16.7, 1); }
-  assert.ok(rc.t() - bas >= 3500 && son - bas < 3500, 'olcum suresi ' + (rc.t() - bas));
-  assert.strictEqual(c.K.seviye(), 'yuksek');
+dene('izleme: 30 Hz kilitli + hafif is (60 sn) dusurmez; is yuksek -> ardisik pencerelerden sonra bir seviye, bekleme, sonra bir seviye daha; dusukte izleme durur', () => {
+  const a = kaliteKur(); assert.strictEqual(a.K.olc(), true);
+  assert.ok(a.oyna(60000, 4, 1000 / 30)); assert.strictEqual(a.K.seviye(), 'yuksek'); assert.strictEqual(a.K._iz().dusus, 0);
+  assert.strictEqual(a.K._iz().son.yavas, 0);
+  const b = kaliteKur(), Z = b.K._IZ, bas = b.saat.t; b.K.olc();
+  let ilk = 0; while (b.K.seviye() === 'yuksek' && b.saat.t - bas < 30000) b.oyna(100, Z.isEsik + 6, 1000 / 30);
+  ilk = b.saat.t - bas;
+  assert.strictEqual(b.K.seviye(), 'orta'); assert.strictEqual(JSON.parse(b.depo.ait_kalite).oto, 'orta');
+  // en erken: atla + pencere + (ardisik - 1) degerlendirme araligi
+  assert.ok(ilk >= Z.atla + Z.pencere + (Z.ardisik - 1) * Z.adim && ilk < Z.atla + Z.pencere + (Z.ardisik + 1) * Z.adim, 'ilk dusus ' + ilk);
+  const ikinci = b.saat.t; while (b.K.seviye() === 'orta' && b.saat.t - ikinci < 30000) b.oyna(100, Z.isEsik + 6, 1000 / 30);
+  assert.strictEqual(b.K.seviye(), 'dusuk'); assert.ok(b.saat.t - ikinci >= Z.bekle + Z.pencere + (Z.ardisik - 1) * Z.adim, 'bekleme yok');
+  assert.strictEqual(b.K._iz().acik, false, 'dusukte izleme durmadi'); assert.strictEqual(b.raf.f, null);
+  // agir: daha az ardisik degerlendirme
+  const c = kaliteKur(), bc = c.saat.t; c.K.olc();
+  while (c.K.seviye() === 'yuksek' && c.saat.t - bc < 30000) c.oyna(100, Z.isAgir + 10, 1000 / 30);
+  assert.strictEqual(c.K.seviye(), 'orta'); assert.ok(c.saat.t - bc < Z.atla + Z.pencere + Z.agirArdisik * Z.adim + 200, 'agir dusus ' + (c.saat.t - bc));
 });
 
-dene('acilis olcumu sayfa gizlenince iptal: sayfa gorununce bir kez yeniden denenir (ikinci iptalde tekrar yok)', () => {
-  const o = kaliteKur(), r = rafSur(o);
-  assert.strictEqual(o.zaman.length, 1, 'acilis zamanlayicisi');
-  o.zaman[0]();                                   // acilis olcumu basladi
-  assert.strictEqual(r.istek(), true);
-  o.w.document.hidden = true; r.kare(16.7, 1);    // gizlendi: iptal
-  assert.strictEqual(r.istek(), false); assert.strictEqual(typeof o.dinle.visibilitychange, 'function');
-  o.dinle.visibilitychange();                      // hala gizli: bir sey olmaz
-  assert.strictEqual(o.zaman.length, 1);
-  o.w.document.hidden = false; o.dinle.visibilitychange();
-  assert.strictEqual(o.dinle.visibilitychange, undefined, 'dinleyici birakilmadi'); assert.strictEqual(o.zaman.length, 2);
-  o.zaman[1](); assert.strictEqual(r.istek(), true, 'yeniden olcum baslamadi');
-  r.kare(40, 200); assert.strictEqual(o.K.seviye(), 'dusuk', 'yeniden olcum karar vermedi');
-  // ikinci acilis iptali yok: tekrar en cok bir kez
-  const p = kaliteKur(), rp = rafSur(p);
-  p.zaman[0](); p.w.document.hidden = true; rp.kare(16.7, 1);
-  p.w.document.hidden = false; p.dinle.visibilitychange(); p.zaman[1]();
-  p.w.document.hidden = true; rp.kare(16.7, 1);
-  assert.strictEqual(p.dinle.visibilitychange, undefined, 'ikinci kez dinleyici kuruldu');
-  // oyun ici olcum (Kalite.olc) iptali yeniden denenmez
-  const q = kaliteKur(), rq = rafSur(q);
-  q.K.olc(); q.w.document.hidden = true; rq.kare(16.7, 1);
-  assert.strictEqual(q.dinle.visibilitychange, undefined);
+dene('izleme: otomatik YUKSELTME yok; tek sicrama (2 sn agir) ve 4 sn yavas / 4 sn akici salinim (60 sn) dusurmez', () => {
+  const a = kaliteKur({ depo: { ait_kalite: '{"secim":"oto","oto":"orta","m":1}' } });
+  a.K.olc(); a.oyna(60000, 2, 1000 / 60);
+  assert.strictEqual(a.K.seviye(), 'orta', 'akici kareler seviyeyi yukseltti');
+  const b = kaliteKur(); b.K.olc();
+  b.oyna(8000, 3, 1000 / 60); b.oyna(2000, 120, 1000 / 60); b.oyna(20000, 3, 1000 / 60);   // sandik acilisi / gecis benzeri sicrama
+  assert.strictEqual(b.K.seviye(), 'yuksek', 'tek sicrama dusurdu');
+  const c = kaliteKur(), Z = c.K._IZ; c.K.olc();
+  for (let i = 0; i < 8; i++) { c.oyna(4000, Z.isEsik + 6, 1000 / 30); c.oyna(4000, 3, 1000 / 60); }
+  assert.strictEqual(c.K.seviye(), 'yuksek', 'salinim dusurdu'); assert.ok(c.K._iz().acik);
+  // uzun gorevler: kareler hafif ama surekli > %25 uzun gorev -> yavas
+  const d = kaliteKur(), bd = d.saat.t; d.K.olc();
+  while (d.K.seviye() === 'yuksek' && d.saat.t - bd < 30000) { d.oyna(500, 3, 1000 / 60); d.uzun([{ startTime: d.saat.t - 200, duration: 180 }]); }
+  assert.strictEqual(d.K.seviye(), 'orta', 'uzun gorev payi dusurmedi');
+});
+
+dene('izleme: 60 Hz gosterip sonra surekli 33 ms (is kucuk: GPU / raster darbogazi) bir seviye dusurur (gorunurluk basina bir); bastan 30 Hz kilitli dusurmez', () => {
+  const a = kaliteKur(), ba = a.saat.t; a.K.olc();
+  a.oyna(8000, 2, 1000 / 60); assert.ok(Math.abs(a.K._iz().taban - 1000 / 60) < 0.5, 'taban ogrenilmedi ' + a.K._iz().taban);
+  while (a.K.seviye() === 'yuksek' && a.saat.t - ba < 40000) a.oyna(100, 3, 1000 / 30);
+  assert.strictEqual(a.K.seviye(), 'orta');
+  assert.ok(!a.depo.ait_kalite || JSON.parse(a.depo.ait_kalite).oto !== 'orta', 'yalniz kare araligiyla dusus kayda yazildi');
+  assert.strictEqual(a.K._iz().oturumOto, 'orta');
+  assert.strictEqual(kaliteKur({ depo: a.depo }).K.seviye(), 'yuksek', 'yeni oturum yalniz kare araligi dususunu tasidi');
+  a.oyna(40000, 3, 1000 / 30); assert.strictEqual(a.K.seviye(), 'orta', 'yalniz kare araligiyla ikinci dusus (gorunurluk basina bir)');
+  a.oyna(20000, a.K._IZ.isEsik + 6, 1000 / 30); assert.strictEqual(a.K.seviye(), 'dusuk', 'is suresi yuksekse yine duser');
+  const b = kaliteKur(); b.K.olc(); b.oyna(60000, 3, 1000 / 30);
+  assert.strictEqual(b.K.seviye(), 'yuksek'); assert.strictEqual(b.K._iz().taban, 0, '30 Hz taban sayildi');
+  // gizlenip donunce taban unutulur (pil tasarrufu arka planda acilmis olabilir)
+  a.w.document.hidden = true; a.ates('visibilitychange'); assert.strictEqual(a.K._iz().taban, 0); assert.strictEqual(a.K._iz().acik, false);
+  // acilis taban ornegi (tabanOlc) de 60 Hz'den yavas araligi taban saymaz
+  const t = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"yuksek","m":1}' } }); t.zamanlayicilar();
+  assert.strictEqual(t.K._iz().tabanOlcuyor, true); for (let i = 0; i < 40 && t.raf.f; i++) t.kare(1, 1000 / 30);
+  assert.strictEqual(t.K._iz().tabanOlcuyor, false); assert.strictEqual(t.K._iz().taban, 0, '30 Hz acilis ornegi taban sayildi');
+});
+
+dene('izleme: oyun dongusu nabzi girdisiz izlemeyi canli tutar; <= 3 sn duraklama pencereyi sifirlamaz, uzun ara sifirlar', () => {
+  const a = kaliteKur(), Z = a.K._IZ; a.K.olc();
+  for (let i = 0; i < 600; i++) { a.K.nabiz(); a.kare(3, 1000 / 60); }          // 10 sn, hic girdi yok
+  assert.strictEqual(a.K._iz().acik, true, 'nabiz izlemeyi canli tutmadi');
+  const b = kaliteKur(); b.K.olc(); b.oyna(7000, 3, 1000 / 60);
+  const bas = b.K._iz().izBas;
+  assert.strictEqual(b.oyna(Z.bos + 1500, 3, 1000 / 60, true), false); assert.strictEqual(b.K._iz().acik, false);
+  b.girdi(); assert.strictEqual(b.K._iz().izBas, bas, 'kisa duraklama pencereyi sifirladi');
+  b.oyna(Z.bos + 1500, 3, 1000 / 60, true); b.saat.t += Z.devam + 1000; b.girdi();
+  assert.ok(b.K._iz().izBas > bas, 'uzun aradan sonra pencere sifirlanmadi');
+  const c = kaliteKur(); c.K.olc(); for (let i = 0; i < 50; i++) c.K.nabiz();
+  assert.strictEqual(c.K._iz().acik, true);
+});
+
+dene('izleme: cok yavas cihaz (5 sn\'de 20 kareden az, agir kareler) agir sayilir ve duser; az ama hafif kare karar vermez', () => {
+  const a = kaliteKur(), ba = a.saat.t; a.K.olc();
+  while (a.K.seviye() === 'yuksek' && a.saat.t - ba < 30000) a.oyna(1000, 300, 300);
+  assert.strictEqual(a.K.seviye(), 'orta', '300 ms kareler dusurmedi');
+  const b = kaliteKur(); b.K.olc(); b.oyna(30000, 2, 300);             // seyrek ama hafif kareler (ornegin arali oturum)
+  assert.strictEqual(b.K.seviye(), 'yuksek');
+});
+
+dene('dinleyiciler: izleme kalici kapaninca (en dusuk, elle Dusuk, oneriye Hayir) belge dinleyicileri ve PerformanceObserver birakilir; gerekince geri', () => {
+  const a = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"yuksek","m":3}' } }); a.K.olc();   // m var: mikro olcum beklemiyor
+  assert.strictEqual(a.K._iz().dinliyor, true); assert.strictEqual(a.K._iz().gozcu, true);
+  for (let i = 0; i < 400 && a.K.seviye() !== 'dusuk'; i++) a.oyna(100, a.K._IZ.isAgir + 10, 1000 / 30);
+  assert.strictEqual(a.K.seviye(), 'dusuk');
+  assert.strictEqual(a.K._iz().dinliyor, false, 'dusukte dinleyici kaldi'); assert.strictEqual(a.K._iz().gozcu, false);
+  ['pointerdown', 'pointermove', 'keydown', 'visibilitychange', 'click'].forEach(t => assert.strictEqual((a.dinle[t] || []).length, 0, t + ' birakilmadi'));
+  a.K.sec('yuksek'); assert.strictEqual(a.K._iz().dinliyor, true, 'elle Yuksek: oneri icin dinleyici geri gelmedi');
+  a.K.sec('dusuk'); assert.strictEqual(a.K._iz().dinliyor, false, 'elle Dusuk: dinleyici kaldi');
+  const m = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"dusuk","m":3}' } }); assert.strictEqual(m.K._iz().dinliyor, false, 'acilista gereksiz dinleyici');
+  const h = kaliteKur({ dom: true, depo: { ait_kalite: '{"v":1,"secim":"yuksek","oto":null,"m":3}' } }); h.K.olc();
+  for (let i = 0; i < 300 && !h.K._iz().oneriAcik; i++) h.oyna(100, h.K._IZ.isEsik + 6, 1000 / 30);
+  assert.strictEqual(h.K._iz().dinliyor, true, 'oneri acikken dinleyici yok');
+  h.K._oneriCevap('hayir'); assert.strictEqual(h.K._iz().dinliyor, false, 'Hayir sonrasi dinleyici kaldi');
+});
+
+dene('izleme: girdi yoksa 4 sn sonra durur (rAF istegi yok); sayfa gizlenince durur; girdi yeniden baslatir, pencere bastan dolar', () => {
+  const a = kaliteKur(), Z = a.K._IZ; a.K.olc();
+  assert.strictEqual(a.oyna(Z.bos + 1500, 3, 1000 / 60, true), false, 'girdisiz izleme durmadi');
+  assert.strictEqual(a.K._iz().acik, false); assert.strictEqual(a.raf.f, null);
+  a.girdi(); assert.strictEqual(a.K._iz().acik, true); assert.ok(a.raf.f);
+  a.oyna(1000, 3, 1000 / 60); a.w.document.hidden = true; a.kare(3, 16.7);
+  assert.strictEqual(a.K._iz().acik, false, 'gizliyken izleme surdu'); assert.strictEqual(a.raf.f, null);
+  // girdi oyun basladi sayilir: Kalite.olc ve girdi ikisi de acar
+  const b = kaliteKur(); b.girdi(); assert.strictEqual(b.K._iz().acik, true);
+});
+
+dene('acilis mikro olcumu: dilim suresi -> seviye, kayda m; m varsa yeniden olcmez; eski kayitta yalniz dusurur; gizlenince bir kez yeniden', () => {
+  const M = kaliteKur().K._MIKRO;
+  const sur = (o, ms) => { o.saat.adim = ms; let n = 0; while (o.zaman.length && n++ < 50) o.zamanlayicilar(); o.saat.adim = 0; };   // mikroDilim saati 2 kez okur: dilim = adim
+  const a = kaliteKur(); sur(a, M.dusuk + 2);
+  assert.strictEqual(a.K.seviye(), 'dusuk'); const ka = JSON.parse(a.depo.ait_kalite); assert.strictEqual(ka.oto, 'dusuk'); assert.ok(ka.m > M.dusuk);
+  const b = kaliteKur({ nav: { hardwareConcurrency: 8 } }); sur(b, M.orta + 0.5); assert.strictEqual(b.K.seviye(), 'orta');
+  const c = kaliteKur({ nav: { hardwareConcurrency: 4 } }); sur(c, M.orta + 0.5); assert.strictEqual(c.K.seviye(), 'orta', 'orta skor + 4 cekirdek dusuk olmamali');
+  const c2 = kaliteKur({ nav: { hardwareConcurrency: 4 } }); sur(c2, M.zayifDusuk + 1); assert.strictEqual(c2.K.seviye(), 'dusuk', 'uc skor + 4 cekirdek');
+  const d = kaliteKur(); sur(d, 0.5); assert.strictEqual(d.K.seviye(), 'yuksek');
+  // eski kayit (m yok): tek seferlik taze karar (eski oto ile birlestirilmez: yanlis kalici dusus duzelir); m varsa olcum yok
+  const e = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"dusuk"}' } }); sur(e, 0.5);
+  assert.strictEqual(e.K.seviye(), 'yuksek', 'eski kayit taze belirlenmedi'); assert.ok(JSON.parse(e.depo.ait_kalite).m > 0);
+  const f = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"yuksek"}' } }); sur(f, M.dusuk + 2);
+  assert.strictEqual(f.K.seviye(), 'dusuk', 'eski kayitta yavas cihaz dusmedi');
+  // erken karar: isinma dilimi esigi net asarsa tek dilimde durur ama en cok "orta" (tek dilim kalici dusuk vermez)
+  const er = kaliteKur(); er.zamanlayicilar(); er.saat.adim = M.isinmaDur + 5; er.zamanlayicilar(); er.saat.adim = 0;
+  assert.strictEqual(er.K.seviye(), 'orta', 'tek dilimle erken karar orta degil'); assert.strictEqual(er.K._iz().mikro, false);
+  assert.ok(JSON.parse(er.depo.ait_kalite).m > M.isinmaDur);
+  // sayilan dilim esigi asarsa bir dilim daha; ikisi de asarsa dusuk (iki dilim), biri asip sonrakiler normalse tam olcum surer
+  const er2 = kaliteKur(); er2.zamanlayicilar(); er2.saat.adim = 1; er2.zamanlayicilar(); er2.saat.adim = M.dur + 5; er2.zamanlayicilar();
+  assert.strictEqual(er2.K._iz().mikro, true, 'tek sayilan dilimde durdu'); er2.zamanlayicilar(); er2.saat.adim = 0;
+  assert.strictEqual(er2.K.seviye(), 'dusuk', 'iki dilim esigi asti ama dusuk degil'); assert.strictEqual(er2.K._iz().mikro, false);
+  const er3 = kaliteKur(); er3.zamanlayicilar(); er3.saat.adim = 1; er3.zamanlayicilar(); er3.saat.adim = M.dur + 5; er3.zamanlayicilar();
+  er3.saat.adim = 1; let n3 = 0; while (er3.zaman.length && n3++ < 20) er3.zamanlayicilar(); er3.saat.adim = 0;
+  assert.strictEqual(er3.K.seviye(), 'yuksek', 'tek asan dilim ortancayi bozdu');
+  // izleme oto yazdiysa (m = 0 isareti) sonraki acilista mikro yukseltmez; eski surum kaydi (m alani yok) ilk geciste taze
+  const iz = kaliteKur(); iz.K.olc(); for (let i = 0; i < 300 && iz.K.seviye() === 'yuksek'; i++) iz.oyna(100, iz.K._IZ.isAgir + 10, 1000 / 30);
+  const kz = JSON.parse(iz.depo.ait_kalite); assert.strictEqual(kz.oto, 'orta'); assert.strictEqual(kz.m, 0, 'izleme yazarken isaret yok');
+  const iz2 = kaliteKur({ depo: { ait_kalite: iz.depo.ait_kalite } }); sur(iz2, 0.5);
+  assert.strictEqual(iz2.K.seviye(), 'orta', 'mikro izlemenin dusurdugu seviyeyi yukseltti'); assert.ok(JSON.parse(iz2.depo.ait_kalite).m > 0);
+  const iz3 = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"orta","m":0}' } }); sur(iz3, M.dusuk + 2);
+  assert.strictEqual(iz3.K.seviye(), 'dusuk', 'isaretli kayitta yavas cihaz dusmedi');
+  const g = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"yuksek","m":0.8}' } }); sur(g, M.dusuk + 2);
+  assert.strictEqual(g.K.seviye(), 'yuksek', 'm varken yeniden olculdu');
+  // sayfa gizliyken dilim: iptal; gorununce bir kez yeniden (ikinci iptalde tekrar yok)
+  const h = kaliteKur(); h.zamanlayicilar(); h.w.document.hidden = true; h.zamanlayicilar();
+  assert.strictEqual(h.K._iz().mikro, false); assert.strictEqual(h.depo.ait_kalite, undefined);
+  h.w.document.hidden = false; h.ates('visibilitychange'); sur(h, M.dusuk + 2); assert.strictEqual(h.K.seviye(), 'dusuk', 'yeniden olcum yok');
+  const p = kaliteKur(); p.zamanlayicilar(); p.w.document.hidden = true; p.zamanlayicilar();
+  p.w.document.hidden = false; p.ates('visibilitychange'); p.zamanlayicilar(); p.w.document.hidden = true; p.zamanlayicilar();
+  p.w.document.hidden = false; p.ates('visibilitychange'); sur(p, M.dusuk + 2);
+  assert.strictEqual(p.depo.ait_kalite, undefined, 'ikinci iptalden sonra yeniden olculdu');
+});
+
+dene('kayit uyumu: eski {v:1, secim, oto} aynen okunur ve yazilir; m / oneri yalniz varsa; bozuk m / oneri yok sayilir', () => {
+  const a = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"orta","oto":"dusuk"}' } });
+  assert.strictEqual(a.K.seviye(), 'orta'); a.K.sec('orta');
+  assert.deepStrictEqual(JSON.parse(a.depo.ait_kalite), { v: 1, secim: 'orta', oto: 'dusuk' });
+  const b = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"orta","m":"x","oneri":"belki"}' } });
+  assert.strictEqual(b.K.seviye(), 'orta'); assert.strictEqual(b.K._iz().m, null);
+  const c = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"yuksek","oto":null,"m":1.5,"oneri":"hayir"}' } });
+  c.K.sec('yuksek'); assert.deepStrictEqual(JSON.parse(c.depo.ait_kalite), { v: 1, secim: 'yuksek', oto: null, m: 1.5, oneri: 'hayir' });
+});
+
+dene('oneri: elle Yuksek + surekli yavaslik -> oyun ekraninda gosterilmez, ana ekranda gosterilir; Hayir kalici (bir daha yok); Evet -> Otomatik bir alt', () => {
+  const yavas = o => { const b = o.saat.t; while (!o.K._iz().oneriBekliyor && !o.K._iz().oneriAcik && o.saat.t - b < 30000) o.oyna(100, o.K._IZ.isEsik + 6, 1000 / 30); };
+  const a = kaliteKur({ dom: true, ekran: 'ates', depo: { ait_kalite: '{"v":1,"secim":"yuksek","oto":null}' } });
+  assert.strictEqual(a.K.olc(), true); yavas(a);
+  assert.strictEqual(a.K.seviye(), 'yuksek', 'elle secim otomatikce degisti');
+  assert.strictEqual(a.K._iz().oneriBekliyor, true); assert.strictEqual(a.dom.kaliteOneri._s.has('gorunur'), false, 'oyun sirasinda gosterildi');
+  assert.strictEqual(a.K._iz().acik, false, 'oneri beklerken izleme surdu');
+  a.ekran.ad = 'home'; a.ates('click'); a.zamanlayicilar();
+  assert.strictEqual(a.dom.kaliteOneri._s.has('gorunur'), true, 'ana ekranda gosterilmedi'); assert.strictEqual(a.dom.kaliteOneri.attr['aria-hidden'], 'false');
+  a.dom.kaliteOneri._click({ target: { closest: () => ({ getAttribute: () => 'hayir' }) } });
+  assert.strictEqual(a.dom.kaliteOneri._s.has('gorunur'), false); assert.strictEqual(a.K.seviye(), 'yuksek');
+  assert.strictEqual(JSON.parse(a.depo.ait_kalite).oneri, 'hayir');
+  assert.strictEqual(a.K.olc(), false, 'Hayir sonrasi izleme / oneri yeniden');
+  const a2 = kaliteKur({ dom: true, depo: { ait_kalite: a.depo.ait_kalite } }); assert.strictEqual(a2.K.olc(), false, 'Hayir kalici degil');
+  // Evet: Otomatik, bir alt seviyeden; izleme otomatik olarak surer
+  const b = kaliteKur({ dom: true, ekran: 'home', depo: { ait_kalite: '{"v":1,"secim":"orta","oto":null}' } });
+  b.K.olc(); yavas(b); assert.strictEqual(b.K._iz().oneriAcik, true, 'ana ekranda hemen gosterilmedi');
+  // acikken: izleme yeniden acilmaz; ekran degisirse / ayarlar acilirsa cevapsiz gizlenir, ana ekranda yeniden gosterilir
+  assert.strictEqual(b.K.olc(), false, 'oneri acikken izleme acildi'); b.girdi(); assert.strictEqual(b.K._iz().acik, false);
+  b.ekran.ad = 'ates'; b.ates('click'); b.zamanlayicilar();
+  assert.strictEqual(b.dom.kaliteOneri._s.has('gorunur'), false, 'ekran degisince gizlenmedi'); assert.strictEqual(b.dom.kaliteOneri.attr['aria-hidden'], 'true');
+  assert.strictEqual(b.K._iz().oneriBekliyor, true); assert.strictEqual(JSON.parse(b.depo.ait_kalite).oneri, undefined, 'cevap yazildi');
+  b.ekran.ad = 'home'; b.ates('popstate'); b.ates('click'); b.zamanlayicilar();
+  assert.strictEqual(b.dom.kaliteOneri._s.has('gorunur'), true, 'ana ekranda yeniden gosterilmedi');
+  // oyun dosyalari ilk kez yuklenip gecis tiklamadan sonra olursa: core.js 'appekran' olayi hemen gizler
+  b.ekran.ad = 'tempo'; b.ates('appekran');
+  assert.strictEqual(b.dom.kaliteOneri._s.has('gorunur'), false, 'appekran ile gizlenmedi');
+  b.ekran.ad = 'home'; b.ates('appekran'); b.zamanlayicilar(); assert.strictEqual(b.dom.kaliteOneri._s.has('gorunur'), true, 'appekran ile ana ekranda gosterilmedi');
+  b.dom.sheet._s.add('show'); b.ates('keydown'); b.zamanlayicilar();
+  assert.strictEqual(b.dom.kaliteOneri._s.has('gorunur'), false, 'ayarlar acilinca gizlenmedi');
+  b.dom.sheet._s.delete('show'); b.ates('click'); b.zamanlayicilar(); assert.strictEqual(b.K._iz().oneriAcik, true);
+  b.K._oneriCevap('evet');
+  assert.strictEqual(b.K.secim(), 'oto'); assert.strictEqual(b.K.seviye(), 'dusuk');
+  assert.deepStrictEqual(JSON.parse(b.depo.ait_kalite), { v: 1, secim: 'oto', oto: 'dusuk', m: 0, oneri: 'evet' });
+  // otomatik secimde oneri cikmaz (sistem kendisi dusurur); en dusukte de cikmaz
+  const c = kaliteKur({ dom: true }); c.K.olc(); for (let i = 0; i < 400 && c.K.seviye() !== 'dusuk'; i++) c.oyna(100, c.K._IZ.isEsik + 6, 1000 / 30);
+  assert.strictEqual(c.K._iz().oneriBekliyor || c.K._iz().oneriAcik, false); assert.strictEqual(c.K.olc(), false);
+  // ayarlar acikken gosterilmez
+  const d = kaliteKur({ dom: true, depo: { ait_kalite: '{"secim":"yuksek"}' } }); d.dom.sheet._s.add('show'); d.K.olc(); yavas(d);
+  assert.strictEqual(d.K._iz().oneriAcik, false); d.dom.sheet._s.delete('show'); d.ates('click'); d.zamanlayicilar(); assert.strictEqual(d.K._iz().oneriAcik, true);
+});
+
+dene('ayarlar: Otomatik secimde etkin seviye gorunur ("şu an: Orta"); elle secim otomatigi gecer; elle -> Otomatik yeniden olcer', () => {
+  const a = kaliteKur({ dom: true, depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"orta","m":2}' } });
+  a.K.sec('oto');
+  assert.strictEqual(a.dom.kaliteSimdi.textContent, 'şu an: Orta'); assert.ok(/^Otomatik \(şu an: Orta\)/.test(a.dom.kaliteNot.textContent), a.dom.kaliteNot.textContent);
+  a.K.sec('yuksek'); assert.strictEqual(a.K.seviye(), 'yuksek'); assert.strictEqual(a.dom.kaliteSimdi.textContent, '');
+  assert.ok(!/Otomatik/.test(a.dom.kaliteNot.textContent));
+  const olay0 = a.olaylar.length; a.zaman.length = 0;
+  a.K.sec('oto');
+  const k = JSON.parse(a.depo.ait_kalite); assert.strictEqual(k.oto, 'yuksek', 'elle -> Otomatik: olcum bitene kadar onceki seviye'); assert.strictEqual(k.m, undefined);
+  assert.strictEqual(a.K._iz().mikro, true, 'yeniden olcum baslamadi'); assert.strictEqual(a.K.seviye(), 'yuksek', 'olcum bitene kadar onceki seviye korunmali');
+  assert.strictEqual(a.olaylar.length, olay0, 'olcum bitmeden kalitedegisti');
+  assert.ok(a.zaman.some(z => z.ms >= 400), 'olcum panel gecisini beklemiyor');
+  a.saat.adim = a.K._MIKRO.orta + 0.3; let n = 0; while (a.zaman.length && n++ < 50) a.zamanlayicilar(); a.saat.adim = 0;
+  assert.strictEqual(a.K.seviye(), 'orta'); assert.strictEqual(a.dom.kaliteSimdi.textContent, 'şu an: Orta');
+  assert.strictEqual(a.olaylar.length, olay0 + 1, 'tek kalitedegisti olmali');
+  // Otomatik zaten seciliyken yeniden Otomatik: olcum / sifirlama yok
+  const b = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"dusuk","m":2}' } }); b.K.sec('oto');
+  assert.strictEqual(b.K.seviye(), 'dusuk'); assert.strictEqual(b.K._iz().mikro, false);
+  // elle -> Otomatik ama mikro calisamiyor (otomasyon): eski anlam, ipucu seviyesi
+  const c = kaliteKur({ nav: { webdriver: true, deviceMemory: 2 }, depo: { ait_kalite: '{"v":1,"secim":"dusuk","oto":null}' } });
+  c.K.sec('oto'); assert.strictEqual(c.K.seviye(), 'orta', 'ipucuna donmedi'); assert.strictEqual(JSON.parse(c.depo.ait_kalite).oto, null);
+  // elle -> Otomatik, mikro: taze karar elle seviyenin ustune cikabilir (kullanicinin kendi istegi)
+  const d = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"dusuk","oto":null,"m":0}' } }); d.K.sec('oto');
+  assert.strictEqual(d.K.seviye(), 'dusuk'); d.saat.adim = 0.5; let m = 0; while (d.zaman.length && m++ < 50) d.zamanlayicilar(); d.saat.adim = 0;
+  assert.strictEqual(d.K.seviye(), 'yuksek', 'elle -> Otomatik taze olculmedi');
+  // seviye degisince izleme penceresi bastan (eski seviyenin ornekleri atilir)
+  const e = kaliteKur({ depo: { ait_kalite: '{"v":1,"secim":"oto","oto":"yuksek","m":2}' } }); e.K.olc(); e.oyna(7000, 3, 1000 / 60);
+  const bas = e.K._iz().izBas; e.K.sec('orta'); assert.ok(e.K._iz().izBas > bas + 6000, 'seviye degisiminde pencere sifirlanmadi');
 });
 
 // ---------------------------------------------------------------

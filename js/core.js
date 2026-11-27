@@ -59,10 +59,12 @@
   // Oyunlar gecikmeli efekti AppEkran.aktif() ile denetler (ekran disindayken efekt baslatmaz; sonuc / odeme ayni).
   function efektDur(){ if(window.Efekt){ try{ window.Efekt.dur(); }catch(e){ console.error(e); } } }
   window.AppEkran = { aktif: function(){ return aktifEkran; } };
+  // Ekran degisti haberi (window 'appekran', detail.ekran): ornegin js/kalite.js acik oneri penceresini gizler.
+  function ekranHaber(){ try{ window.dispatchEvent(new CustomEvent('appekran', { detail: { ekran: aktifEkran } })); }catch(e){ console.error(e); } }
   function slideForward(fromKey, toKey){
     const from = screens[fromKey], to = screens[toKey];
     aktifEkran = toKey;
-    efektDur();
+    efektDur(); ekranHaber();
     to.classList.remove('offstage');
     to.style.transition = 'none'; to.style.transform = 'translateX(100%)'; void to.offsetWidth; to.style.transition = '';
     requestAnimationFrame(() => { from.style.transform = 'translateX(-100%)'; to.style.transform = 'translateX(0)'; });
@@ -71,7 +73,7 @@
   function slideBack(fromKey, toKey){
     const from = screens[fromKey], to = screens[toKey];
     aktifEkran = toKey;
-    efektDur();
+    efektDur(); ekranHaber();
     if(EKRAN_YENILE[toKey]){ try{ EKRAN_YENILE[toKey](); }catch(e){ console.error(e); } }
     to.classList.remove('offstage');
     to.style.transition = 'none'; to.style.transform = 'translateX(-100%)'; void to.offsetWidth; to.style.transition = '';

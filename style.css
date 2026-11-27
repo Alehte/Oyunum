@@ -2332,6 +2332,21 @@
     color:var(--ink-on-navy); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; padding:6px 2px;
     transition:background .15s ease, border-color .15s ease;}
   .kalite-sec button.secili{background:var(--accent); border-color:transparent; color:#04222A;}
+  .kalite-simdi{display:block; font-size:10px; font-weight:500; opacity:.85; margin-top:1px;}
+  .kalite-simdi:empty{display:none;}
+  .kalite-ayrac{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}   /* ekran okuyucu ayraci */
+  /* yavaslik onerisi (js/kalite.js #kaliteOneri): az DOM, yalniz opacity / transform gecisi */
+  /* .ana-toast (bottom:42px, ~40px yukseklik) ile ortusmez */
+  .kalite-oneri{position:absolute; left:50%; bottom:104px; z-index:62; width:min(86%, 330px); box-sizing:border-box;
+    display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px 14px; border-radius:16px; text-align:center;
+    background:rgba(10,18,34,.96); border:1px solid rgba(255,255,255,.14); color:#EAF0FB; font-family:inherit;
+    opacity:0; visibility:hidden; pointer-events:none; transform:translate(-50%, 14px);
+    transition:opacity .2s ease, transform .2s ease, visibility 0s linear .2s;}
+  .kalite-oneri.gorunur{opacity:1; visibility:visible; pointer-events:auto; transform:translate(-50%, 0); transition-delay:0s;}
+  .kalite-oneri p{grid-column:1 / -1; margin:0 0 2px; font-size:13.5px; line-height:1.35;}
+  .kalite-oneri button{min-height:36px; border-radius:11px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.08);
+    color:#EAF0FB; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer;}
+  .kalite-oneri button.evet{background:#6FD3E0; border-color:transparent; color:#04222A;}
 
 /* =======================================================
    KALITE KATMANI (js/kalite.js yazar: html[data-kalite="yuksek|orta|dusuk"]; docs/PERFORMANS.md)
