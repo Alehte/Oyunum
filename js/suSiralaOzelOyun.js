@@ -200,6 +200,7 @@
      ============================================================ */
 
   function haritaCiz() {
+    otoGecisTemizle();
     sikistiGizle();
     var ic = $('ssoHaritaIzgara');
     if (!ic) return;
@@ -320,6 +321,33 @@
     akanSayisi = 0;
     sikistiKapali = false;
     sikistiGizle();
+    otoGecisTemizle();
+  }
+
+  /* Bolum sonu otomatik gecis (reklamsiz): kart BOLUM_GECIS_MS (core.js) gorunur, sonra sonraki bolum ayni
+     ekranda (slideForward yok: geri tusu dogrudan haritaya gider) acilir; son bolumde harita. Beklerken cikilir /
+     bolum degisirse (ssoOturum, ekran) hicbir sey yapilmaz. Sabit yoksa (test) kurulmaz. */
+  var ssoOturum = 0, otoZ = null;
+  function otoGecisTemizle() {
+    ssoOturum++;
+    clearTimeout(otoZ); otoZ = null;
+    var e = $('screen-susirala-ozeloyun'); if (e) e.classList.remove('oto-gecis');
+  }
+  function otoGecisKur(no) {
+    var ms = global.BOLUM_GECIS_MS;
+    if (typeof ms !== 'number') return;
+    var once = ssoOturum;
+    var e = $('screen-susirala-ozeloyun'); if (e) e.classList.add('oto-gecis');
+    clearTimeout(otoZ);
+    otoZ = setTimeout(function () {
+      otoZ = null;
+      if (ssoOturum !== once || !oyun) return;
+      if (global.AppEkran && global.AppEkran.aktif() !== 'ssoOyun') return;
+      var s = $('ssoSonuc'); if (s) s.classList.remove('show');
+      if (no < TOPLAM_OZEL) { bolumBaslat2(no + 1); return; }
+      haritaCiz();
+      if (global.slideBack) global.slideBack('ssoOyun', 'ssoHarita');
+    }, ms);
   }
 
   /* ---------- Sikistin ----------
@@ -1274,9 +1302,8 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
         odulEl.style.display = 'none';
       }
     }
-    var sonrakiBtn = $('ssoSonrakiBtn');
-    if (sonrakiBtn) sonrakiBtn.style.display = no < TOPLAM_OZEL ? 'block' : 'none';
     kutu.classList.add('show');
+    otoGecisKur(no);
     hisVer('siralaBolum');
 
     sonKazanilan = Math.min(TOPLAM_OZEL, no + 1);
@@ -1340,21 +1367,6 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     if (skBastan) skBastan.addEventListener('click', bastanBasla);
     var skKapat = $('ssoSikistiKapat');
     if (skKapat) skKapat.addEventListener('click', function () { sikistiKapali = true; sikistiGizle(); });
-
-    var sonraki = $('ssoSonrakiBtn');
-    if (sonraki) sonraki.addEventListener('click', function () {
-      if (!oyun) return;
-      var no = oyun.bolum.bolumNo + 1;
-      var s = $('ssoSonuc'); if (s) s.classList.remove('show');
-      if (no <= TOPLAM_OZEL) bolumBaslat2(no);
-    });
-
-    var haritaya = $('ssoHaritayaBtn');
-    if (haritaya) haritaya.addEventListener('click', function () {
-      var s = $('ssoSonuc'); if (s) s.classList.remove('show');
-      haritaCiz();
-      if (global.slideBack) global.slideBack('ssoOyun', 'ssoHarita');
-    });
   }
 
   /* ---------- Disa acilan arayuz ---------- */
@@ -1375,6 +1387,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
   if (global.AppReset && global.AppReset.push) {
     global.AppReset.push(function () {
       if (global.AppProgress) { global.AppProgress.ssoAcik = 1; global.AppProgress.ssoYildiz = {}; }
+      otoGecisTemizle();
       sikistiGizle();
       oyun = null;
     });

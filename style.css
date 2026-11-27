@@ -652,6 +652,9 @@
   /* Butun ekranlarin ust bari ayni: baslik ortada, geri tusu solda, jeton sagda */
   .kc-topbar{padding:30px 16px 10px; display:flex; align-items:center; justify-content:center; gap:10px; position:relative; z-index:5;}
   .kc-topbar .back-btn{position:absolute; left:16px; top:30px;}
+  /* Bolum sonu karti acikken (otomatik gecis beklemesi) ust bar kartin ustunde kalir; yalniz geri tusu tiklanir (js: oto-gecis sinifi) */
+  .oto-gecis .kc-topbar{z-index:45; pointer-events:none;}
+  .oto-gecis .kc-topbar .back-btn{pointer-events:auto;}
   .kc-title-center{display:flex; flex-direction:column; align-items:center; gap:1px;}
   .kc-title-center .game-title{font-family:'Fredoka', sans-serif; font-weight:600; font-size:24px; letter-spacing:-.01em; line-height:1.15;
    background:linear-gradient(90deg, #FFE07A 0%, #8FF0B4 55%, #6FE0D2 100%);

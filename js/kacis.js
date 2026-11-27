@@ -436,6 +436,7 @@
     // oturum degistiyse (yeni bolum / Tekrar Dene / Bastan) ya da ekran terk edildiyse
     // odul UYGULANMAZ.
     let kcOturum = 0;                    // her loadLevel'de artar
+    let kcOtoZ = null;                   // bolum sonu otomatik gecis zamanlayicisi
     function kcEkranda(){
       const el = document.getElementById('screen-kacis-level1');
       return !!el && !el.classList.contains('offstage') && (el.style.transform || '').indexOf('100%') < 0;
@@ -724,19 +725,40 @@
       burstConfetti();
       kcHis('kacisBolum');
       if(window.AppFX) window.AppFX.seq([[523.25,.16,.13,0],[659.25,.16,.13,90],[783.99,.16,.13,180],[1046.5,.3,.15,270]], 'triangle');
-      setTimeout(() => {
+      // Bolum sonu: BOLUM_GECIS_MS (core.js) sonra sonraki bolum ayni ekranda kendiliginden acilir
+      // (slideForward yok: geri tusu dogrudan haritaya gider); son bolumde haritaya donulur.
+      // Sabit yoksa (test ortami) otomatik gecis kurulmaz. Beklerken cikilir / bolum degisirse (kcOturum, ekran) hicbir sey olmaz.
+      const gecisMs = window.BOLUM_GECIS_MS;
+      if(typeof gecisMs !== 'number') return;
+      const oturum = kcOturum;
+      const gecerli = () => oturum === kcOturum && kcEkranda() && (!window.AppEkran || window.AppEkran.aktif() === 'kacisLevel1');
+      kcScreenEl().classList.add('oto-gecis');
+      clearTimeout(kcOtoZ);
+      kcOtoZ = setTimeout(() => {
+        kcOtoZ = null;
+        if(!gecerli()) return;
         const devam = () => {
+          if(!gecerli()) return;
+          const sonBolum = bolumNo >= kcLevelCount();
+          if(!sonBolum){
+            kcOverlayEl.classList.remove('show');
+            loadLevel(bolumNo + 1);
+            return;
+          }
           kcOverlayEl.classList.remove('show');
+          kcOtoSinifKaldir();
           kcRenderMap();
           slideBack('kacisLevel1', kcMapKey());
         };
         // tamamlandi ekranindan cikarken gecis reklami (kurallar Reklam icinde);
-        // gosterilmezse hemen, gosterilirse kapaninca haritaya donulur
-        if(window.Reklam && kcEkranda()){
+        // gosterilmezse hemen, gosterilirse kapaninca devam edilir
+        if(window.Reklam){
           window.Reklam.gecisGoster({ oyun: 'kacis', bolum: bolumNo }).then(devam, devam);
         } else devam();
-      }, earned > 0 ? 1400 : 1300);
+      }, gecisMs);
     }
+    function kcScreenEl(){ return document.getElementById('screen-kacis-level1'); }
+    function kcOtoSinifKaldir(){ const e = kcScreenEl(); if(e) e.classList.remove('oto-gecis'); }
     function showFailScreen(){
       kcHideSwipeHint(false);
       const txt = KC_FAIL_TEXTS[Math.floor(Math.random() * KC_FAIL_TEXTS.length)];
@@ -1190,6 +1212,7 @@
         return {...s, cells, dir: deriveDir(cells, s.dir)};
       });
       kcOverlayEl.classList.remove('show');
+      clearTimeout(kcOtoZ); kcOtoZ = null; kcOtoSinifKaldir();
       const kcGoalEl = document.getElementById('kcGoalSub');
       if(kcGoalEl) kcGoalEl.textContent = kcMode === 'ozel' ? 'Tüm Yılanları Çıkar' : 'Yeşil Yılanı Kurtar';
       if(kcLevelTitleEl) kcLevelTitleEl.textContent = (kcMode === 'ozel' ? 'Özel ' : 'Bölüm ') + n;
@@ -1498,6 +1521,7 @@
     if(window.AppReset){
       window.AppReset.push(function(){
         kcMode = 'normal'; kcUnlockedLevel = 1;
+        clearTimeout(kcOtoZ); kcOtoZ = null; kcOtoSinifKaldir();
         kcMapScroll = {normal:null, ozel:null};
         renderModeScreen(); renderLevelNodes(); loadLevel(1);
       });

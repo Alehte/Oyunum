@@ -163,7 +163,7 @@ function ortamKur(secenek) {
     altlar() { return this.children.reduce((a, c) => a.concat([c], c.altlar()), []); }
   }
   ['ssTahta', 'ssJokerBar', 'ssHamle', 'ssHedef', 'ssLevelTitle', 'ssSonuc', 'ssSonucYildiz', 'ssSonucMetin',
-   'ssSonucOdul', 'ssSonrakiBtn', 'ssBastanBtn', 'ssMesaj', 'ssPathInner', 'ssPathWrap', 'ssHaritayaBtn']
+   'ssSonucOdul', 'ssBastanBtn', 'ssMesaj', 'ssPathInner', 'ssPathWrap']
     .forEach(id => { const e = new El('div'); e.id = id; });
   const durumlar = { azalt: !!secenek.azalt, sistemAzalt: !!secenek.sistemAzalt };
   const document = {
@@ -194,6 +194,15 @@ function ortamKur(secenek) {
       adet: () => 9, geriAl: o => ({ ok: o.geriAl() })
     }
   };
+  if (secenek.otoGecis) {   // bolum sonu otomatik gecis: core.js sabiti, sahte ekran / harita gecisleri
+    const ekran = { ad: 'ssOyun' };
+    ctx.BOLUM_GECIS_MS = 1800;
+    ctx.AppEkran = { aktif: () => ekran.ad };
+    ctx.gecisler = [];
+    ctx.slideBack = (a, b) => { ctx.gecisler.push(['geri', a, b]); ekran.ad = b; };
+    ctx.slideForward = (a, b) => { ctx.gecisler.push(['ileri', a, b]); ekran.ad = b; };
+    ctx.ekran = ekran;
+  }
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(oku('suSirala.js'), ctx);
@@ -206,7 +215,7 @@ function ortamKur(secenek) {
   const tahta = kimlikler.ssTahta;
   const ortam = {
     ctx, zaman, sayac, durumlar, tahta, oyun: null,
-    baslat(durum) { ozel = durum || null; ctx.SuSiralaOyun.bolumBaslat(1); },
+    baslat(durum, no) { ozel = durum || null; ctx.SuSiralaOyun.bolumBaslat(no || 1); },
     tup: i => tahta.altlar().find(e => e._cls.includes('ss-tup') && String(e.dataset.i) === String(i)),
     dok(a, b) { ortam.tup(a).tikla(); ortam.tup(b).tikla(); },
     akislar: () => tahta.altlar().filter(e => e._cls.includes('ss-dk-akis')),
@@ -535,5 +544,127 @@ dene('(7) kazandirmayan dokum ortasinda cikis: kayit yok', () => {
   assert.strictEqual(o.ctx.AppProgress.ssYildiz[1], undefined);
   sunumYok(o);
 });
+
+console.log('Bolum sonu otomatik gecis (sahte DOM)');
+// kart acilana kadar 50 ms adimla ilerler; sonra gecis bekleme suresi (1800) kadar olculur
+function kartaKadar(o) { for (let i = 0; i < 200 && !o.sonucAcik(); i++) o.zaman.ilerle(50); assert.ok(o.sonucAcik(), 'kart acildi'); }
+const baslikMetni = o => o.ctx.document.getElementById('ssLevelTitle').textContent;
+dene('(8) kazaninca 1800 ms sonra bolum 2 acilir; kart kapanir; kayit+coin tam bir kez; slideForward yok', () => {
+  const o = ortamKur({ otoGecis: true });
+  o.baslat(KAZAN());
+  o.dok(1, 0);
+  kartaKadar(o);
+  const y = o.oyun.yildiz();
+  o.zaman.ilerle(1700);
+  assert.ok(o.sonucAcik(), 'bekleme bitmeden kart acik');
+  assert.strictEqual(o.oyun.bolum.bolumNo, 1, 'bekleme bitmeden bolum 1');
+  o.zaman.ilerle(150);
+  assert.strictEqual(o.oyun.bolum.bolumNo, 2, 'bolum 2 acildi');
+  assert.strictEqual(baslikMetni(o), 'Bölüm 2');
+  assert.ok(!o.sonucAcik(), 'kart kapandi');
+  tekKayit(o, y);
+  assert.strictEqual(o.ctx.gecisler.filter(g => g[0] === 'ileri').length, 1, 'yalniz ilk giris (bolumBaslat) slideForward cagirdi');
+  o.zaman.ilerle(5000);
+  assert.strictEqual(o.oyun.bolum.bolumNo, 2, 'bir kez gecer');
+  assert.strictEqual(o.sayac.kayit, 1); assert.strictEqual(o.sayac.altin, 1);
+});
+dene('(9) bekleme sirasinda cikis (haritaCiz): bolum acilmaz, kayit bir kez', () => {
+  const o = ortamKur({ otoGecis: true });
+  o.baslat(KAZAN());
+  o.dok(1, 0);
+  kartaKadar(o);
+  const y = o.oyun.yildiz();
+  o.zaman.ilerle(500);
+  o.ctx.SuSiralaOyun.haritaCiz();
+  o.ctx.ekran.ad = 'ssHarita';
+  o.zaman.ilerle(5000);
+  assert.strictEqual(o.oyun.bolum.bolumNo, 1, 'bolum acilmadi');
+  assert.ok(!o.sonucAcik());
+  assert.ok(!o.ctx.gecisler.some(g => g[0] === 'geri'), 'otomatik harita gecisi de yok');
+  tekKayit(o, y);
+});
+dene('(9b) bekleme sirasinda ekran baska yere gecti (AppEkran): bolum acilmaz', () => {
+  const o = ortamKur({ otoGecis: true });
+  o.baslat(KAZAN());
+  o.dok(1, 0);
+  kartaKadar(o);
+  o.ctx.ekran.ad = 'home';
+  o.zaman.ilerle(5000);
+  assert.strictEqual(o.oyun.bolum.bolumNo, 1);
+});
+dene('(10) son bolumde sonraki acilmaz; harita cizilir + slideBack(ssOyun, ssHarita)', () => {
+  const o = ortamKur({ otoGecis: true });
+  const TOP = o.ctx.SuSiralaOyun.TOPLAM_BOLUM;
+  o.baslat(KAZAN(), TOP);
+  assert.strictEqual(o.oyun.bolum.bolumNo, TOP);
+  o.dok(1, 0);
+  kartaKadar(o);
+  o.zaman.ilerle(1700);
+  assert.ok(!o.ctx.gecisler.some(g => g[0] === 'geri'), 'bekleme bitmeden donus yok');
+  o.zaman.ilerle(150);
+  assert.strictEqual(o.oyun.bolum.bolumNo, TOP, 'bolum no degismedi');
+  assert.deepStrictEqual(o.ctx.gecisler.filter(g => g[0] === 'geri'), [['geri', 'ssOyun', 'ssHarita']]);
+  assert.ok(!o.sonucAcik(), 'kart kapandi');
+});
+dene('(11) gecis reklami: sonuc gelmeden bolum acilmaz, gelince acilir', () => {
+  const o = ortamKur({ otoGecis: true });
+  let coz = null, cagri = 0;
+  o.ctx.Reklam = { bolumTamamlandi() {}, gecisGoster() { cagri++; return { then(a) { coz = a; } }; } };
+  o.baslat(KAZAN());
+  o.dok(1, 0);
+  kartaKadar(o);
+  o.zaman.ilerle(1850);
+  assert.strictEqual(cagri, 1, 'gecis reklami bir kez istendi');
+  o.zaman.ilerle(10000);
+  assert.strictEqual(o.oyun.bolum.bolumNo, 1, 'reklam sonucu gelmeden acilmaz');
+  coz();
+  assert.strictEqual(o.oyun.bolum.bolumNo, 2, 'reklam bitince acildi');
+  assert.ok(!o.sonucAcik());
+});
+dene('(12) gecis reklami beklerken cikis: bolum acilmaz', () => {
+  const o = ortamKur({ otoGecis: true });
+  let coz = null;
+  o.ctx.Reklam = { bolumTamamlandi() {}, gecisGoster() { return { then(a) { coz = a; } }; } };
+  o.baslat(KAZAN());
+  o.dok(1, 0);
+  kartaKadar(o);
+  o.zaman.ilerle(1850);
+  assert.ok(coz, 'reklam bekleniyor');
+  o.ctx.SuSiralaOyun.haritaCiz();
+  o.ctx.ekran.ad = 'ssHarita';
+  coz();
+  assert.strictEqual(o.oyun.bolum.bolumNo, 1, 'cikistan sonra acilmaz');
+});
+dene('(13) BOLUM_GECIS_MS tanimsizsa otomatik gecis kurulmaz', () => {
+  const o = ortamKur();
+  o.baslat(KAZAN());
+  o.dok(1, 0);
+  kartaKadar(o);
+  o.zaman.ilerle(10000);
+  assert.strictEqual(o.oyun.bolum.bolumNo, 1);
+  assert.ok(o.sonucAcik());
+});
+
+console.log('Kaynak denetimi (Kacis / Sirala ozel / ortak sabit)');
+{
+  const govde = (src, ad) => { const i = src.indexOf(ad); assert.ok(i >= 0, ad + ' yok'); return src.slice(i, i + 3000); };
+  const kacisSrc = oku('kacis.js'), ozelSrc = oku('suSiralaOzelOyun.js'), coreSrc = oku('core.js');
+  dene('core.js: BOLUM_GECIS_MS tek tanim; oyunlar okur, ikinci 1800 yok', () => {
+    assert.strictEqual((coreSrc.match(/window\.BOLUM_GECIS_MS\s*=\s*1800/g) || []).length, 1);
+    [kacisSrc, ozelSrc, kaynak].forEach(src => { assert.ok(/BOLUM_GECIS_MS/.test(src)); assert.ok(!/\b1800\b/.test(src)); });
+  });
+  dene('Kacis showWinCelebration: BOLUM_GECIS_MS + loadLevel(bolumNo + 1); slideForward yok', () => {
+    const g = govde(kacisSrc, 'const gecisMs = window.BOLUM_GECIS_MS');
+    assert.ok(/loadLevel\(bolumNo \+ 1\)/.test(g));
+    assert.ok(!/slideForward/.test(g));
+    assert.ok(/gecisGoster\(\{ oyun: 'kacis'/.test(g));
+  });
+  dene('Sirala ozel otoGecisKur: BOLUM_GECIS_MS + bolumBaslat2(no + 1); slideForward yok; sonraki / haritaya dugmesi yok', () => {
+    const g = govde(ozelSrc, 'function otoGecisKur');
+    assert.ok(/bolumBaslat2\(no \+ 1\)/.test(g) && !/slideForward/.test(g));
+    assert.ok(!/ssoSonrakiBtn|ssoHaritayaBtn/.test(ozelSrc));
+    assert.ok(!/ssSonrakiBtn|ssHaritayaBtn/.test(kaynak));
+  });
+}
 
 console.log(gecti + ' test gecti' + (process.exitCode ? ', HATA VAR' : ''));

@@ -59,6 +59,9 @@
   // Oyunlar gecikmeli efekti AppEkran.aktif() ile denetler (ekran disindayken efekt baslatmaz; sonuc / odeme ayni).
   function efektDur(){ if(window.Efekt){ try{ window.Efekt.dur(); }catch(e){ console.error(e); } } }
   window.AppEkran = { aktif: function(){ return aktifEkran; } };
+  // Bolum sonu bekleme suresi (ms): kutlama / his / odul gorunsun, sonra sonraki bolum kendiliginden acilir.
+  // Kacis (normal + ozel) ve Sirala Dur (normal + ozel) ayni sabiti okur.
+  window.BOLUM_GECIS_MS = 1800;
   // Ekran degisti haberi (window 'appekran', detail.ekran): ornegin js/kalite.js acik oneri penceresini gizler.
   function ekranHaber(){ try{ window.dispatchEvent(new CustomEvent('appekran', { detail: { ekran: aktifEkran } })); }catch(e){ console.error(e); } }
   function slideForward(fromKey, toKey){

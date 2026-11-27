@@ -98,6 +98,7 @@
   var akanSayisi = 0;        /* devam eden animasyon sayisi */
   var katmanYuksekligi = 30;
   /* Reklam / Sikistin durumu */
+  var otoZ = null;           /* bolum sonu otomatik gecis zamanlayicisi */
   var gorunum = 0;           /* bolum acilinca ve haritaya donunce artar: gec gelen reklam sonucu eski bolume islenmez */
   var jokerBekliyor = false; /* joker satin alma / reklam penceresi acik */
   var gecisBekliyor = false; /* tamamlandi ekranindan cikarken gecis reklami bekleniyor */
@@ -221,6 +222,7 @@
   function haritaCiz() {
     oyundanCikis();   /* oyun ekranindan donuluyorsa yarim dokumleri kapat */
     gorunum++;
+    otoGecisTemizle();
     sikistiGizle();
     var ic = $('ssPathInner');
     if (!ic) return;
@@ -384,6 +386,7 @@
     perdeModu = false;
     doken = {}; dolan = {}; akanSayisi = 0;
     gorunum++; sikistiKapali = false; sikistiGizle();
+    otoGecisTemizle();
 
     var baslik = $('ssLevelTitle');
     if (baslik) baslik.textContent = 'Bölüm ' + bolumNo;
@@ -1011,10 +1014,9 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     } else {
       odulEl.style.display = 'none';
     }
-    var sonrakiBtn = $('ssSonrakiBtn');
-    if (sonrakiBtn) sonrakiBtn.style.display = no < TOPLAM_BOLUM ? 'block' : 'none';
     sikistiGizle();
     kutu.classList.add('show');
+    otoGecisKur(no);
     hisVer('siralaBolum');
     /* Gecis reklami sayaci: tamamlandi ekrani acilirken bir kez (bolumKaydet bu oyun icin tek sefer doner) */
     if (global.Reklam && typeof global.Reklam.bolumTamamlandi === 'function') {
@@ -1062,47 +1064,10 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
       sikistiKapali = false; sikistiGizle();
       tahtaKur(); barYenile();
       var s = $('ssSonuc'); if (s) s.classList.remove('show');
+      otoGecisTemizle();
     }
     var bastan = $('ssBastanBtn');
     if (bastan) bastan.addEventListener('click', bastanBasla);
-
-    /* Tamamlandi ekranindan cikis: once gecis reklami (kurallar Reklam icinde;
-       uygun degilse hemen doner), kapaninca devam. Reklam yoksa eskisi gibi esza.
-       Beklerken bolum/ekran degistiyse (geri tusu) devam edilmez. */
-    function gecisSonra(devam) {
-      if (gecisBekliyor || !oyun) return;
-      var R = global.Reklam;
-      if (!R || typeof R.gecisGoster !== 'function') { devam(); return; }
-      gecisBekliyor = true;
-      var once = gorunum;
-      var bitti = function () {
-        gecisBekliyor = false;
-        if (gorunum === once) devam();
-      };
-      var p;
-      try { p = R.gecisGoster({ oyun: 'ss', bolum: oyun.bolum.bolumNo }); } catch (e) { p = null; }
-      if (p && typeof p.then === 'function') p.then(bitti, bitti); else bitti();
-    }
-
-    var sonraki = $('ssSonrakiBtn');
-    if (sonraki) sonraki.addEventListener('click', function () {
-      if (!oyun) return;
-      gecisSonra(function () {
-        var no = oyun.bolum.bolumNo + 1;
-        var s = $('ssSonuc'); if (s) s.classList.remove('show');
-        if (no <= TOPLAM_BOLUM) bolumBaslat2(no);
-      });
-    });
-
-    var haritaya = $('ssHaritayaBtn');
-    if (haritaya) haritaya.addEventListener('click', function () {
-      gecisSonra(function () {
-        ogreticiGizle();
-        var s = $('ssSonuc'); if (s) s.classList.remove('show');
-        haritaCiz();
-        if (global.slideBack) global.slideBack('ssOyun', 'ssHarita');
-      });
-    });
 
     /* Sikistin bilgisi: secenekler mevcut joker / bastan akisina gider */
     var skGeri = $('ssSikistiGeri');
@@ -1121,10 +1086,60 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     oyun = global.SuSirala.OyunOlustur(bolumNo);
     secili = -1; perdeModu = false; doken = {}; dolan = {}; akanSayisi = 0;
     gorunum++; sikistiKapali = false; sikistiGizle();
+    otoGecisTemizle();
     var baslik = $('ssLevelTitle');
     if (baslik) baslik.textContent = 'Bölüm ' + bolumNo;
     tahtaKur();
     barYenile();
+  }
+
+  /* Tamamlandi ekranindan cikis: once gecis reklami (kurallar Reklam icinde;
+     uygun degilse hemen doner), kapaninca devam. Reklam yoksa eskisi gibi esza.
+     Beklerken bolum/ekran degistiyse (geri tusu) devam edilmez. */
+  function gecisSonra(devam) {
+    if (gecisBekliyor || !oyun) return;
+    var R = global.Reklam;
+    if (!R || typeof R.gecisGoster !== 'function') { devam(); return; }
+    gecisBekliyor = true;
+    var once = gorunum;
+    var bitti = function () {
+      gecisBekliyor = false;
+      if (gorunum === once) devam();
+    };
+    var p;
+    try { p = R.gecisGoster({ oyun: 'ss', bolum: oyun.bolum.bolumNo }); } catch (e) { p = null; }
+    if (p && typeof p.then === 'function') p.then(bitti, bitti); else bitti();
+  }
+
+  /* Bolum sonu otomatik gecis: kart BOLUM_GECIS_MS (core.js) gorunur, sonra (gecis reklami varsa o da bitince)
+     sonraki bolum ayni ekranda (slideForward yok: geri tusu dogrudan haritaya gider) acilir; son bolumde harita.
+     Beklerken cikilir / bolum degisirse (gorunum, ekran) hicbir sey yapilmaz. Sabit yoksa (test) kurulmaz. */
+  function otoGecisTemizle() {
+    clearTimeout(otoZ); otoZ = null;
+    var e = $('screen-susirala-oyun'); if (e) e.classList.remove('oto-gecis');
+    var s = $('ssSonuc'); if (s) s.classList.remove('show');
+  }
+  function otoGecisKur(no) {
+    var ms = global.BOLUM_GECIS_MS;
+    if (typeof ms !== 'number') return;
+    var once = gorunum;
+    var gecerli = function () {
+      return gorunum === once && !!oyun && (!global.AppEkran || global.AppEkran.aktif() === 'ssOyun');
+    };
+    var e = $('screen-susirala-oyun'); if (e) e.classList.add('oto-gecis');
+    clearTimeout(otoZ);
+    otoZ = setTimeout(function () {
+      otoZ = null;
+      if (!gecerli()) return;
+      gecisSonra(function () {
+        if (!gecerli()) return;
+        if (no < TOPLAM_BOLUM) { bolumBaslat2(no + 1); return; }
+        ogreticiGizle();
+        otoGecisTemizle();
+        haritaCiz();
+        if (global.slideBack) global.slideBack('ssOyun', 'ssHarita');
+      });
+    }, ms);
   }
 
   /* ---------- Disa acilan arayuz ---------- */
@@ -1150,6 +1165,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
       if (global.AppProgress) { global.AppProgress.ssAcik = 1; global.AppProgress.ssYildiz = {}; global.AppProgress.ssJoker = null; }
       dokumIptal();   /* gec dokum geri cagrilari bos oyuna dokunmasin */
       gorunum++;      /* gec gelen reklam sonucu bos oyuna islenmesin */
+      otoGecisTemizle();
       sikistiGizle();
       oyun = null;
     });
