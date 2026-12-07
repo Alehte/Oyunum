@@ -68,7 +68,11 @@ window.Reklam = (function () {
   // Sahte mod YALNIZCA yerel adreste: file://, localhost, 127.0.0.1, [::1] ve ozel ag
   // IP'leri (10.x, 192.168.x, 172.16-31.x; telefondan yerel agla test icin). Yayindaki
   // adreste ?reklamTest sorgusu etkisizdir (bedava odul alinmasin).
+  // Capacitor yerel uygulamasi (yerelMi) sayfayi https://localhost kokeninden sunar: orada
+  // yerel adres SAYILMAZ, sahte mod kapali kalir (gercek kullanicida test kancasi acilmasin).
+  // Bu ilk satir kopyalarda da var: kalite.js, fpsGosterge.js, hedef2048.js, atesBocegiOyun.js, core.js (?gelistirme).
   function yerelAdres() {
+    if (yerelMi()) return false;
     var l = window.location || {};
     if (l.protocol === 'file:') return true;
     var h = String(l.hostname || '').toLowerCase();

@@ -324,9 +324,14 @@
   // Kapatmak:                            adrese ?gelistirme=0 ekle
   // YALNIZCA yerelde calisir (localhost / 127.0.0.1 / file://). Yayindaki
   // adreste bayrak ve eski kayitli deger yok sayilir.
+  // Capacitor yerel uygulamasi (https://localhost kokeni) yerel sayilmaz: js/reklam.js yerelMi
+  // kurali (reklam.js yerelAdres ilk satiri ile ayni; kayitli deger orada da yok sayilir).
   (function(){
-    const yerel = location.protocol === 'file:' ||
-                  /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    let uygulama = false;
+    try { uygulama = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()); }
+    catch (e) { /* denetlenemedi: reklam.js yerelMi gibi yerel uygulama sayilmaz */ }
+    const yerel = !uygulama && (location.protocol === 'file:' ||
+                  /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname));
     if(!yerel){ window.AppGelistirme = false; return; }
     const m = /[?&]gelistirme=([01])\b/.exec(location.search);
     if(m){ if(m[1] === '1') Store.set('ait_gelistirme', true); else Store.del('ait_gelistirme'); }

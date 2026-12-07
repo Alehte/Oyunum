@@ -641,7 +641,13 @@
 <script>
 // Servis calisani: cevrimdisi calisma + onbellek (ayrintilar sw.js'in basinda).
 // Yollar goreli; site bir alt yolda yayinlansa da calisir.
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+// Capacitor yerel uygulamasinda (js/reklam.js yerelMi kurali) kayit YOK: dosyalar zaten uygulama paketinde,
+// onbellek ve surum gecisi gereksiz. Yeni uygulama kokeninde onceden kurulmus calisan da olmaz; head'deki
+// yukleme bekcisi denetleyici yoksa zaten cikar, bu yuzden orada ek denetim gerekmez.
+if (!(function () {
+      try { return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()); }
+      catch (e) { return false; /* denetlenemedi: tarayici sayilir */ }
+    })() && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', function () {
     var denetleyiciVardi = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(function (kayit) {

@@ -10,7 +10,10 @@
   'use strict';
 
   // js/reklam.js yerelAdres ile ayni kural (kopya; reklam.js bunu disari acmiyor, hedef2048.js de ayni kopyayi tasir)
+  // Capacitor yerel uygulamasi (https://localhost kokeni) yerel adres sayilmaz: ilk satir js/reklam.js yerelMi kurali.
   function yerelAdres() {
+    try { if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return false; }
+    catch (e) { /* denetlenemedi: reklam.js yerelMi gibi yerel uygulama sayilmaz */ }
     var l = window.location || {};
     if (l.protocol === 'file:') return true;
     var h = String(l.hostname || '').toLowerCase();

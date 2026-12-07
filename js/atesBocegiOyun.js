@@ -1876,8 +1876,11 @@
   //   ?enYuksekBolge=N   (1..5) 'ait_suzul_bolge' kaydina en yuksek bolgeyi yazar (kalici; son secilen N'yi asamaz)
   //   bolgeGit(N)        konsoldan: acik kosu birakilir (Yeniden Basla gibi, odeme yok), Bolge N basindan yeni kosu hemen baslar
   //                      (kilit sayilmaz, son secilen ve en yuksek bolge degismez; sonraki bolgeye gecis normal sayilir)
+  // Capacitor yerel uygulamasi (https://localhost kokeni) yerel adres sayilmaz: ilk satir js/reklam.js yerelMi kurali.
   // ---------------------------------------------------------------
   function yerelAdres() {
+    try { if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return false; }
+    catch (e) { /* denetlenemedi: reklam.js yerelMi gibi yerel uygulama sayilmaz */ }
     var l = window.location || {};
     if (l.protocol === 'file:') return true;
     var h = String(l.hostname || '').toLowerCase();

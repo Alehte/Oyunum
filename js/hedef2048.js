@@ -944,7 +944,11 @@
     };
     // TEST KANCASI (tools/h2048AcmaTest.js): yapay karo koymak icin. Oyun akisi kullanmaz.
     // Test kancasi yalniz yerel adreste (telefondan yerel ag testi icin ozel IP'ler dahil); yayinda yok.
+    // js/reklam.js yerelAdres ile ayni kural (kopya): Capacitor yerel uygulamasi (https://localhost kokeni)
+    // yerel adres sayilmaz, ilk satir js/reklam.js yerelMi kurali.
     function yerelAdres(){
+      try{ if(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return false; }
+      catch(e){ /* denetlenemedi: reklam.js yerelMi gibi yerel uygulama sayilmaz */ }
       var l = window.location || {};
       if(l.protocol === 'file:') return true;
       var h = String(l.hostname || '').toLowerCase();
