@@ -5,8 +5,9 @@
 //   sahte : adreste ?reklamTest=1 (hazir) ya da ?reklamTest=2 (hazir degil) VE
 //           ReklamAyar.REKLAM_TEST acik VE yerel adres (bkz. yerelAdres). Yalnizca
 //           gelistirme: tam ekran "Reklam (test)".
-//   yerel : Capacitor yerel uygulamasi (Capacitor.isNativePlatform()). AdMob eklentisi
-//           ASAMA 2'de baglanacak; o zamana kadar hicbir birim hazir degil.
+//   yerel : Capacitor yerel uygulamasi (Capacitor.isNativePlatform()). Gercek AdMob
+//           (@capacitor-community/admob 9.x). Ayrintilar asagida "YEREL SAGLAYICI".
+//           Eklenti bulunamazsa hicbir birim hazir degil (dugmeler pasif), hicbir sey patlamaz.
 //   yok   : normal tarayici / PWA. destekleniyor() false -> butun reklam dugmeleri gizli.
 //
 // KURALLAR
@@ -145,18 +146,389 @@ window.Reklam = (function () {
     gecis: function () { return sahteKatman(false); }
   };
 
-  // ASAMA 2 BAGLANTI NOKTASI (tek yer): @capacitor-community/admob burada baglanacak.
-  //   hazirMi : eklentide o birim icin yuklu reklam var mi (prepareRewardVideoAd /
-  //             prepareInterstitial sonucunu tutan bayrak)
-  //   odullu  : showRewardVideoAd; 'Rewarded' olayi geldiyse true, kapatildi/yuklenemedi false.
-  //             Gosterimden sonra ayni birim icin yeni reklam on yuklenmeli.
-  //   gecis   : showInterstitial; gosterildiyse true.
-  // Eklenti henuz yok: hicbir birim hazir degil, hicbir sey patlamaz.
+  // ---------------------------------------------------------------
+  // YEREL SAGLAYICI: @capacitor-community/admob 9.x (Android, Capacitor yerel uygulamasi)
+  //
+  // Eklentiye erisim: paketleyici yok, import yok. window.Capacitor.Plugins.AdMob (Android
+  // koprusunun kurdugu nesne) ya da window.Capacitor.registerPlugin('AdMob'); ikisi de
+  // try/catch icinde. Bulunamazsa hicbir birim hazir degil, hicbir sey patlamaz.
+  // DIKKAT: eklenti vekil (Proxy) olabilir; Promise.resolve'a / then donusune VERILMEZ
+  // (vekilin 'then' ozelligi yerel cagri sanilir).
+  //
+  // BASLATMA (sayfa acilisinda bir kez, arka planda; oyun beklemez):
+  //   requestConsentInfo (UMP) -> status 'REQUIRED' ve form varsa showConsentForm ->
+  //   canRequestAds true ise initialize (yas/hedefleme: ReklamAyar.baslatmaAyari) ->
+  //   odullu ve gecis reklamlarini on yukle. canRequestAds false: reklam yuklenmez
+  //   (dugmeler 'pasif', oyun calisir).
+  //   Kisisellestirilmemis reklam: rizayi reddeden kullanicida bunu SDK kendisi, UMP'nin
+  //   yazdigi TCF dizesine bakarak uygular. Bu yuzden istekte npa bayragi YOK (eklemek
+  //   rizayi veren kullaniciyi da kisisellestirilmemise dusururdu).
+  //   requestConsentInfo / initialize hata verir ya da zaman asimina ugrarsa (cevrimdisi vb.)
+  //   bu oturumda reklam yuklenmez; 'online' olayinda ve belge yeniden gorunur oldugunda en
+  //   cok ADMOB.yenidenBaslatma kez yeniden denenir. Riza formu kullanici etkilesimidir:
+  //   ona zaman asimi YOK (form hic donmezse oyun zaten beklemedigi icin sorun yok).
+  //
+  // YUVALAR: odullu icin TEK, gecis icin TEK yuva (bos | yukleniyor | hazir | gosteriliyor).
+  //   BILINEN SINIR: uc odullu birim tek yuvayi paylasir. hazirMi('ikinci_sans') yuva baska
+  //   bir odullu birimin kimligiyle yuklense de true der; gercek modda (REKLAM_TEST false)
+  //   gosterim AdMob'da yanlis birime yazilabilir (gelir dogru hesaba, rapor yanlis birime).
+  //   Test modunda uc birim zaten ayni test kimligini kullanir.
+  //   Yukleme hatasi: geri cekilmeli yeniden deneme (30 sn, 60 sn, 120 sn, ... en cok 5 dk);
+  //   bekleme surerken hazirMi yoklamasi (pencerenin saniyelik dugmeYaz'i) yeni yukleme
+  //   baslatmaz. Yukleme surerken de ikinci yukleme baslamaz.
+  //
+  // GOSTERIM (odullu ve gecis ayni yapi):
+  //   show* cagrilir. Showed olayi ADMOB.acilmaMs icinde gelmezse -> false (acilamayan
+  //   reklam, akis takilmaz). Showed geldiyse reklam ACILMIS sayilir, zaman asimiyla
+  //   KESILMEZ; sonuc Dismissed olayinda verilir:
+  //     odullu: odul = Rewarded olayi ya da showRewardVideoAd promise'inin resolve'u geldi mi
+  //             (Android'de promise odul kazanildigi AN resolve olur, reklam hala ekrandadir;
+  //             odulsuz kapatilinca REWARDED_AD_CANCELLED ile reject olur, Dismissed ayrica gelir).
+  //     gecis : true (showInterstitial promise'i show() cagrilinca hemen resolve olur, sonuc degil).
+  //   FailedToShow ya da Showed'dan ONCE gelen reject -> false.
+  //   Emniyet agi (Dismissed hic gelmezse): uygulama arka plana gidip (visibilitychange
+  //   'hidden' / window blur) yeniden on plana dondukten (visible / focus) ADMOB.onPlanMs sonra
+  //   o ana kadarki odul durumuyla sonuclanir; ayrica Showed'dan ADMOB.ustSinirMs sonra.
+  //   Once arka plan sarti: reklam ekrandayken gelen anlamsiz bir 'focus' sonucu erken
+  //   kesmesin. Showed zaman asimi dolarken belge gizliyse (reklam ekranda olabilir) sonuc
+  //   ertelenir; on plana donuste ADMOB.onPlanMs icinde Showed yine yoksa false.
+  //   Sonuc bir kez verilir, gec gelen olaylar yok sayilir. Bitince yuva bosalir,
+  //   ADMOB.yenidenYukleMs sonra yeniden on yuklenir.
+  // ---------------------------------------------------------------
+  var ADMOB = {
+    cagriMs: 30000,                 // requestConsentInfo / initialize / prepare* zaman asimi
+    acilmaMs: 10000,                // show* -> Showed olayi icin en uzun bekleme
+    onPlanMs: 5000,                 // emniyet agi: on plana donduktan sonra bekleme
+    ustSinirMs: 5 * 60 * 1000,      // Showed'dan sonra en uzun bekleme
+    yenidenYukleMs: 2000,           // gosterim bitince yeni on yukleme gecikmesi
+    geriCekilMs: 30000,             // yukleme hatasi: 30 sn, 60 sn, 120 sn ...
+    geriCekilEnCokMs: 5 * 60 * 1000,//   ... en cok 5 dk
+    bayatMs: 50 * 60 * 1000,        // yuklu reklam SDK'da 1 saatte eskir; 50 dk'dan eskisi atilip yeniden yuklenir
+    yenidenBaslatma: 3              // riza/baslatma hatasinda en cok bu kadar yeniden deneme
+  };
+
+  // Eklenti olay adlari ve yontemleri (node_modules/@capacitor-community/admob dist/esm
+  // *-plugin-events.enum.d.ts ve android RewardedAdShowCallback.java ile dogrulandi).
+  var ADMOB_TUR = {
+    odullu: {
+      hazirla: 'prepareRewardVideoAd', goster: 'showRewardVideoAd',
+      acildi: 'onRewardedVideoAdShowed', acilamadi: 'onRewardedVideoAdFailedToShow',
+      kapandi: 'onRewardedVideoAdDismissed', odul: 'onRewardedVideoAdReward'
+    },
+    gecis: {
+      hazirla: 'prepareInterstitial', goster: 'showInterstitial',
+      acildi: 'interstitialAdShowed', acilamadi: 'interstitialAdFailedToShow',
+      kapandi: 'interstitialAdDismissed', odul: ''
+    }
+  };
+
+  var eklenti = null;
+  // durum: 'yok' (eklenti yok / baslamadi) | 'calisiyor' | 'tamam' (reklam istenebilir) |
+  //        'izinYok' (canRequestAds false) | 'hata' (riza/baslatma basarisiz)
+  var hazirlik = { durum: 'yok', baslatildi: false, yenidenDeneme: 0, gizlilik: false, gizlilikAcik: false };
+
+  function yuvaYap(tur) {
+    return { tur: tur, t: ADMOB_TUR[tur], durum: 'bos', id: null, yuklenen: '', zaman: 0,
+      hata: 0, geriCekilme: null, nesil: 0, aktif: null };
+  }
+  var yuvalar = { odullu: yuvaYap('odullu'), gecis: yuvaYap('gecis') };
+
+  function eklentiBul() {
+    var C = null;
+    try { C = window.Capacitor || null; } catch (e) { return null; }
+    if (!C) return null;
+    try {
+      var p = C.Plugins && C.Plugins.AdMob;
+      if (p && typeof p.requestConsentInfo === 'function') return p;
+    } catch (e) { /* sonraki yol */ }
+    try {
+      if (typeof C.registerPlugin === 'function') {
+        var r = C.registerPlugin('AdMob');
+        if (r) return r;
+      }
+    } catch (e) { /* eklenti yok */ }
+    return null;
+  }
+
+  // Eklenti yontemi; her zaman Promise (yontem yoksa / istisna atarsa reject).
+  function cagir(ad, arg) {
+    try {
+      var f = eklenti ? eklenti[ad] : null;
+      if (typeof f !== 'function') return Promise.reject(new Error('AdMob.' + ad + ' yok'));
+      return Promise.resolve(f.call(eklenti, arg === undefined ? {} : arg));
+    } catch (e) { return Promise.reject(e); }
+  }
+
+  // Kullanici beklemeyen adimlara zaman asimi.
+  function sureli(p, ms) {
+    return new Promise(function (ok, hata) {
+      var z = setTimeout(function () { hata(new Error('zaman asimi')); }, ms);
+      p.then(function (v) { clearTimeout(z); ok(v); }, function (e) { clearTimeout(z); hata(e); });
+    });
+  }
+
+  function gizliMi() {
+    try {
+      return typeof document !== 'undefined' && !!document &&
+        (document.visibilityState === 'hidden' || document.hidden === true);
+    } catch (e) { return false; }
+  }
+
+  // ---- riza + baslatma ----
+  function rizaBilgisi(b) {
+    if (b && typeof b.privacyOptionsRequirementStatus === 'string') {
+      hazirlik.gizlilik = b.privacyOptionsRequirementStatus === 'REQUIRED';
+      gizlilikSatiriYaz();
+    }
+  }
+
+  function rizaVeBaslat() {
+    if (!eklenti || hazirlik.durum === 'calisiyor' || hazirlik.durum === 'tamam') return;
+    hazirlik.durum = 'calisiyor';
+    sureli(cagir('requestConsentInfo', AYAR.rizaAyari()), ADMOB.cagriMs)
+      .then(function (bilgi) {
+        rizaBilgisi(bilgi);
+        if (bilgi && bilgi.status === 'REQUIRED' && bilgi.isConsentFormAvailable === true) {
+          // kullanici etkilesimi: zaman asimi yok
+          return cagir('showConsentForm').then(function (b) { rizaBilgisi(b); return b; });
+        }
+        return bilgi;
+      })
+      .then(izinliyseBaslat)
+      .then(null, function () { hazirlik.durum = 'hata'; });
+  }
+
+  // bilgi: riza bilgisi. canRequestAds true ise (gerekirse) initialize + on yukleme.
+  function izinliyseBaslat(bilgi) {
+    if (!bilgi || bilgi.canRequestAds !== true) { izinYok(); return Promise.resolve(); }
+    if (hazirlik.baslatildi) { hazirlik.durum = 'tamam'; onYukle(); return Promise.resolve(); }
+    return sureli(cagir('initialize', AYAR.baslatmaAyari()), ADMOB.cagriMs).then(function () {
+      hazirlik.baslatildi = true;
+      hazirlik.durum = 'tamam';
+      onYukle();
+    });
+  }
+
+  // Reklam istenemez: yuklu / yuklenen reklamlar birakilir (gosterilmekte olana dokunulmaz).
+  function izinYok() {
+    hazirlik.durum = 'izinYok';
+    ['odullu', 'gecis'].forEach(function (tur) {
+      var y = yuvalar[tur];
+      clearTimeout(y.geriCekilme); y.geriCekilme = null;
+      if (y.durum !== 'gosteriliyor') { y.durum = 'bos'; y.nesil++; }
+    });
+  }
+
+  function yenidenDene() {
+    if (hazirlik.durum !== 'hata' || hazirlik.yenidenDeneme >= ADMOB.yenidenBaslatma) return;
+    hazirlik.yenidenDeneme++;
+    rizaVeBaslat();
+  }
+
+  // ---- yukleme ----
+  function ilkOdulluId() {
+    var b = AYAR.BIRIMLER || [];
+    for (var i = 0; i < b.length; i++) {
+      if (AYAR.tur(b[i]) === 'odullu' && AYAR.birimId(b[i])) return AYAR.birimId(b[i]);
+    }
+    return null;
+  }
+
+  function onYukle() {
+    yukle(yuvalar.odullu, yuvalar.odullu.id || ilkOdulluId());
+    yukle(yuvalar.gecis, AYAR.birimId('gecis'));
+  }
+
+  // Yuva bos, geri cekilme beklemesi yok ve reklam istenebiliyorsa yukler; aksi halde hicbir sey yapmaz.
+  function yukle(y, id) {
+    if (hazirlik.durum !== 'tamam' || !id || y.durum !== 'bos' || y.geriCekilme) return;
+    var nesil = ++y.nesil;
+    y.durum = 'yukleniyor';
+    y.id = id;
+    sureli(cagir(y.t.hazirla, AYAR.yuklemeAyari(id)), ADMOB.cagriMs).then(function (bilgi) {
+      if (nesil !== y.nesil || y.durum !== 'yukleniyor') return;
+      y.durum = 'hazir';
+      y.hata = 0;
+      y.zaman = Date.now();
+      y.yuklenen = (bilgi && typeof bilgi.adUnitId === 'string') ? bilgi.adUnitId : '';
+    }, function () {
+      if (nesil !== y.nesil || y.durum !== 'yukleniyor') return;
+      y.durum = 'bos';
+      y.hata++;
+      var ms = Math.min(ADMOB.geriCekilMs * Math.pow(2, y.hata - 1), ADMOB.geriCekilEnCokMs);
+      y.geriCekilme = setTimeout(function () { y.geriCekilme = null; yukle(y, y.id); }, ms);
+    });
+  }
+
+  function yerelHazirMi(id, birim) {
+    var y = yuvalar[AYAR.tur(birim)];
+    if (!y || hazirlik.durum !== 'tamam') return false;
+    if (y.durum === 'hazir' && Date.now() - y.zaman > ADMOB.bayatMs) { y.durum = 'bos'; y.nesil++; }
+    if (y.durum === 'hazir') return true;
+    yukle(y, id);
+    return false;
+  }
+
+  // ---- gosterim ----
+  function yerelGoster(y) {
+    return new Promise(function (bitir) {
+      if (hazirlik.durum !== 'tamam' || y.durum !== 'hazir') { bitir(false); return; }
+      var odullu = y.tur === 'odullu';
+      var o = { acildi: false, odul: false, bitti: false, gitti: false, ertelendi: false, zA: null, zU: null, zN: null };
+      y.durum = 'gosteriliyor';
+      y.aktif = o;
+
+      function sonuc() { return odullu ? o.odul : true; }
+      function son(deger) {
+        if (o.bitti) return;
+        o.bitti = true;
+        clearTimeout(o.zA); clearTimeout(o.zU); clearTimeout(o.zN);
+        if (y.aktif === o) y.aktif = null;
+        y.durum = 'bos';
+        y.nesil++;
+        // kisa gecikme; bu surede hazirMi yoklamasi da yukleme baslatmaz
+        clearTimeout(y.geriCekilme);
+        y.geriCekilme = setTimeout(function () { y.geriCekilme = null; yukle(y, y.id); }, ADMOB.yenidenYukleMs);
+        bitir(deger === true);
+      }
+      function acildi() {
+        if (o.acildi || o.bitti) return;
+        o.acildi = true;
+        clearTimeout(o.zA);
+        o.zU = setTimeout(function () { son(sonuc()); }, ADMOB.ustSinirMs);
+      }
+
+      o.olay = function (ad) {
+        if (o.bitti) return;
+        if (ad === 'acildi') acildi();
+        else if (ad === 'odul') o.odul = true;
+        else if (ad === 'kapandi') son(o.acildi ? sonuc() : (odullu && o.odul));
+        else if (ad === 'acilamadi') son(odullu && o.odul);
+      };
+      o.arkaPlan = function () {
+        if (o.bitti) return;
+        o.gitti = true;
+        clearTimeout(o.zN); o.zN = null;
+      };
+      o.onPlan = function () {
+        if (o.bitti || o.zN || !o.gitti || (!o.acildi && !o.ertelendi)) return;
+        o.zN = setTimeout(function () {
+          o.zN = null;
+          if (gizliMi()) return;
+          son(o.acildi ? sonuc() : false);
+        }, ADMOB.onPlanMs);
+      };
+
+      o.zA = setTimeout(function () {
+        if (o.acildi || o.bitti) return;
+        if (gizliMi()) { o.ertelendi = true; o.gitti = true; return; }   // reklam ekranda olabilir
+        son(false);
+      }, ADMOB.acilmaMs);
+
+      cagir(y.t.goster, y.yuklenen ? { adId: y.yuklenen } : {}).then(function () {
+        if (o.bitti) return;
+        if (odullu) { o.odul = true; acildi(); }   // odul kazanildi (reklam hala ekranda)
+      }, function () {
+        if (o.bitti) return;
+        if (!o.acildi) son(false);                  // Showed'dan once red: acilamadi
+        // Showed'dan sonra red (REWARDED_AD_CANCELLED): sonuc Dismissed'da
+      });
+    });
+  }
+
+  // ---- olaylar ----
+  function olaylariDinle() {
+    ['odullu', 'gecis'].forEach(function (tur) {
+      var y = yuvalar[tur], t = y.t;
+      [['acildi', t.acildi], ['acilamadi', t.acilamadi], ['kapandi', t.kapandi], ['odul', t.odul]].forEach(function (c) {
+        if (!c[1]) return;
+        try {
+          var r = eklenti.addListener(c[1], function () {
+            try { if (y.aktif) y.aktif.olay(c[0]); } catch (e) { /* yok say */ }
+          });
+          if (r && typeof r.then === 'function') r.then(null, function () {});
+        } catch (e) { /* dinlenemedi: Showed gelmez, gosterim zaman asimiyla false */ }
+      });
+    });
+  }
+
+  function sayfaOlaylari() {
+    function aktifler(fn) {
+      ['odullu', 'gecis'].forEach(function (t) { var a = yuvalar[t].aktif; if (a) fn(a); });
+    }
+    function arka() { aktifler(function (a) { a.arkaPlan(); }); }
+    function on() { aktifler(function (a) { a.onPlan(); }); }
+    try {
+      if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', function () {
+          if (gizliMi()) arka();
+          else { on(); yenidenDene(); }
+        });
+      }
+    } catch (e) { /* yok */ }
+    try {
+      if (typeof window.addEventListener === 'function') {
+        window.addEventListener('blur', arka);
+        window.addEventListener('focus', on);
+        window.addEventListener('online', yenidenDene);
+      }
+    } catch (e) { /* yok */ }
+  }
+
+  // ---- gizlilik secenekleri (UMP privacyOptionsRequirementStatus 'REQUIRED', AB) ----
+  // Ayarlar > Hakkinda'daki #reklamGizlilikSatir yalniz bu durumda gorunur.
+  function gizlilikSecenekleriGerekli() { return !!(eklenti && saglayici === YEREL && hazirlik.gizlilik); }
+
+  // Promise<boolean>: form acildiysa true. Formdan sonra riza bilgisi yeniden okunur
+  // (canRequestAds degisebilir: reklam yuklemesi durur ya da baslar).
+  function gizlilikSecenekleriAc() {
+    if (!gizlilikSecenekleriGerekli() || hazirlik.gizlilikAcik) return Promise.resolve(false);
+    hazirlik.gizlilikAcik = true;
+    return cagir('showPrivacyOptionsForm').then(function () { return true; }, function () { return false; })
+      .then(function (acildi) {
+        return sureli(cagir('requestConsentInfo', AYAR.rizaAyari()), ADMOB.cagriMs).then(function (b) {
+          rizaBilgisi(b);
+          if (!b || b.canRequestAds !== true) { izinYok(); return; }
+          if (hazirlik.durum === 'tamam' || hazirlik.durum === 'calisiyor') return;
+          hazirlik.durum = 'calisiyor';
+          return izinliyseBaslat(b).then(null, function () { hazirlik.durum = 'hata'; });
+        }).then(function () { return acildi; }, function () { return acildi; });
+      })
+      .then(function (acildi) { hazirlik.gizlilikAcik = false; return acildi; });
+  }
+
+  function belgeOgesi(id) {
+    try {
+      return (typeof document !== 'undefined' && document && typeof document.getElementById === 'function')
+        ? document.getElementById(id) : null;
+    } catch (e) { return null; }
+  }
+  function gizlilikSatiriYaz() {
+    var s = belgeOgesi('reklamGizlilikSatir');
+    if (s) s.hidden = !gizlilikSecenekleriGerekli();
+  }
+  function gizlilikSatiriKur() {
+    var d = belgeOgesi('reklamGizlilikBtn');
+    try { if (d && typeof d.addEventListener === 'function') d.addEventListener('click', function () { gizlilikSecenekleriAc(); }); }
+    catch (e) { /* yok */ }
+  }
+
+  function admobKur() {
+    if (typeof AYAR.baslatmaAyari !== 'function' || typeof AYAR.rizaAyari !== 'function' ||
+        typeof AYAR.yuklemeAyari !== 'function') return;
+    eklenti = eklentiBul();
+    if (!eklenti) return;
+    olaylariDinle();
+    sayfaOlaylari();
+    gizlilikSatiriKur();
+    rizaVeBaslat();
+  }
+
   var YEREL = {
     ad: 'yerel',
-    hazirMi: function () { return false; },
-    odullu: function () { return Promise.resolve(false); },
-    gecis: function () { return Promise.resolve(false); }
+    hazirMi: function (id, birim) { return yerelHazirMi(id, birim); },
+    odullu: function () { return yerelGoster(yuvalar.odullu); },
+    gecis: function () { return yerelGoster(yuvalar.gecis); }
   };
 
   var YOK = {
@@ -167,6 +539,7 @@ window.Reklam = (function () {
   };
 
   var saglayici = sahteMod() ? SAHTE : (yerelMi() ? YEREL : YOK);
+  if (saglayici === YEREL) admobKur();   // riza + baslatma arka planda; oyun beklemez
 
   // ---------------------------------------------------------------
   // TEMEL API
@@ -401,6 +774,8 @@ window.Reklam = (function () {
     pencereKapat: pencereKapat,
     geriTusu: geriTusu,
     noAdsMi: noAdsMi,
+    gizlilikSecenekleriGerekli: gizlilikSecenekleriGerekli,
+    gizlilikSecenekleriAc: gizlilikSecenekleriAc,
     HAZIR_DEGIL: HAZIR_DEGIL,
     KAMERA_SVG: KAMERA_SVG,
     // saf kural + test kancalari (oyunlar kullanmaz)
@@ -408,6 +783,11 @@ window.Reklam = (function () {
     KURAL: KURAL,
     _durum: function () { return { sonGecis: durum.sonGecis, sonOdullu: durum.sonOdullu, sayac: durum.sayac }; },
     _saglayici: function () { return saglayici.ad; },
+    _admob: function () {
+      return { ADMOB: ADMOB, eklenti: !!eklenti, durum: hazirlik.durum, yenidenDeneme: hazirlik.yenidenDeneme,
+        gizlilik: hazirlik.gizlilik, odullu: yuvalar.odullu.durum, gecis: yuvalar.gecis.durum,
+        odulluId: yuvalar.odullu.id, gecisId: yuvalar.gecis.id };
+    },
     _saglayiciAyarla: function (s) { saglayici = s; }
   };
 })();
