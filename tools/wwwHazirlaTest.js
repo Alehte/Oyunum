@@ -6,6 +6,7 @@
 //   - admob.xml: reklamAyar.js'deki REKLAM_TEST degerine gore kimlik; REKLAM_TEST=false kaynagi diske yazilmadan (vm'ye
 //     degistirilmis metin verilerek) gercek kimligi uretir, cikti gecici dosyaya yazilir
 //   - AndroidManifest.xml meta-data / AD_ID / INTERNET; build.gradle surum; SDK seviyeleri; simge / acilis kaynaklari
+//   - MainActivity.java geri tusu isleyicisi (metin denetimi; Java derlenmez)
 //   - capacitor.config.json; .gitignore hassas dosyalari dislar
 // Kalici degisiklik birakmaz: admob.xml test sonunda ayni icerikte kalir (denetlenir); www/ zaten uretilen ve git'te yok.
 'use strict';
@@ -177,6 +178,23 @@ dene('simge ve acilis: mipmap ikonlari dogru boyutta, uyarlanabilir simge inset 
   assert.ok(stil.indexOf('@drawable/splash') < 0 && stil.indexOf('@drawable/acilis_arkaplan') >= 0, 'acilis temasi');
   assert.ok(/<color name="acilis_arkaplan">#0B1220<\/color>/.test(oku(RES + '/values/acilis.xml')));
   assert.ok(/<meta name="theme-color" content="#0B1220">/.test(oku('index.html')), 'index.html theme-color degismis');
+});
+
+dene('MainActivity.java: geri tusu WebView gecmisine bagli (canGoBack -> goBack, yoksa varsayilan cikis); yalniz metin denetimi, derleme YOK', () => {
+  const m = oku('android/app/src/main/java/com/alehte/allintogether/MainActivity.java');
+  ['android.os.Bundle', 'android.webkit.WebView', 'androidx.activity.OnBackPressedCallback', 'com.getcapacitor.BridgeActivity']
+    .forEach(i => assert.ok(new RegExp('^import ' + i.replace(/\./g, '\\.') + ';\\s*$', 'm').test(m), 'import ' + i + ' yok'));
+  assert.ok(/class MainActivity extends BridgeActivity\b/.test(m), 'MainActivity BridgeActivity\'den turemiyor');
+  const govde = (/void onCreate\(Bundle savedInstanceState\)\s*\{([\s\S]*)\n\s*\}\s*\n\}\s*$/.exec(m) || [])[1] || '';
+  assert.ok(govde.indexOf('super.onCreate(savedInstanceState);') >= 0, 'onCreate super cagrisi yok');
+  assert.ok(/getOnBackPressedDispatcher\(\)\.addCallback\(this,\s*new OnBackPressedCallback\(true\)/.test(govde), 'onCreate icinde geri tusu isleyicisi yok');
+  assert.ok(govde.indexOf('super.onCreate') < govde.indexOf('addCallback'), 'isleyici super.onCreate oncesinde');
+  assert.ok(/public void handleOnBackPressed\(\)/.test(govde), 'handleOnBackPressed yok');
+  assert.ok(/getBridge\(\)\s*!=\s*null\s*\?\s*getBridge\(\)\.getWebView\(\)\s*:\s*null/.test(govde), 'kopru / WebView null denetimi yok');
+  assert.ok(/webView\s*!=\s*null\s*&&\s*webView\.canGoBack\(\)/.test(govde), 'canGoBack denetimi yok');
+  assert.ok(/webView\.goBack\(\);/.test(govde), 'goBack yok');
+  // gecmis yoksa: isleyici gecici kapatilir, varsayilan (cikis) calisir, sonra yeniden acilir
+  assert.ok(/setEnabled\(false\);\s*getOnBackPressedDispatcher\(\)\.onBackPressed\(\);\s*setEnabled\(true\);/.test(govde), 'varsayilan geri davranisina dusus yok');
 });
 
 dene('capacitor.config.json: appId / appName / webDir; server (androidScheme / hostname) YOK', () => {

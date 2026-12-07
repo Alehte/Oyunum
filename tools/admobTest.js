@@ -101,7 +101,7 @@ function belgeYap() {
   return d;
 }
 
-// o: { eklenti, capacitor (ozel), release, yerel (varsayilan true), search, konum }
+// o: { eklenti, capacitor (ozel), release, yerel (varsayilan true), search, konum, navigator }
 function kur(o) {
   o = o || {};
   const saat = saatKur();
@@ -116,6 +116,7 @@ function kur(o) {
   win.document = doc;
   const ctx = { window: win, document: doc, console, Date: saat.Date, setTimeout: saat.setTimeout, clearTimeout: saat.clearTimeout,
     setInterval: () => 0, clearInterval() {}, Promise };
+  if (o.navigator) { ctx.navigator = o.navigator; win.navigator = o.navigator; }   // { onLine } (yoksa tanimsiz)
   vm.createContext(ctx);
   let ayar = oku('reklamAyar.js');
   if (o.release) {
@@ -206,12 +207,57 @@ dene('requestConsentInfo hata: initialize yok, birimler hazir degil, istisna yok
   assert.strictEqual(k.ek.say('requestConsentInfo'), 2);
 });
 
-dene('yeniden deneme sinirli: online + gorunur olunca en cok 3 kez', async () => {
+// Haklar (3) bittikten sonra 'online' olayi oturumda yalniz BIR ek deneme verir: toplam 3 + 1.
+dene('yeniden deneme sinirli: online + gorunur olunca en cok 3 kez, haklar bitince online ile yalniz 1 ek', async () => {
   const k = kur({ ekAyar: { davranis: { requestConsentInfo: () => Promise.reject(new Error('cevrimdisi')) } } });
   await bekle(k);
-  for (let i = 0; i < 4; i++) { k.win.yay('online'); await bekle(k); k.doc.gizle(); k.doc.goster(); await bekle(k); }
+  for (let i = 0; i < 2; i++) { k.doc.gizle(); k.doc.goster(); await bekle(k); }
+  k.doc.gizle(); k.doc.goster(); await bekle(k);              // 3. hak
   assert.strictEqual(k.ek.say('requestConsentInfo'), 1 + 3);
-  assert.strictEqual(k.R._admob().yenidenDeneme, 3);
+  k.doc.gizle(); k.doc.goster(); await bekle(k);              // haklar bitti: gorunur ek vermez
+  assert.strictEqual(k.ek.say('requestConsentInfo'), 1 + 3);
+  for (let i = 0; i < 4; i++) { k.win.yay('online'); await bekle(k); k.doc.gizle(); k.doc.goster(); await bekle(k); }
+  assert.strictEqual(k.ek.say('requestConsentInfo'), 1 + 3 + 1);
+  assert.strictEqual(k.R._admob().yenidenDeneme, 4);
+});
+
+dene('cevrimdisi (navigator.onLine false): gorunur olaylari deneme yapmaz, hak harcamaz; online olunca dener ve baslar', async () => {
+  const nav = { onLine: false };
+  let basarisiz = true;
+  const k = kur({ navigator: nav, ekAyar: { davranis: { requestConsentInfo: () => basarisiz ? Promise.reject(new Error('cevrimdisi')) :
+    Promise.resolve({ status: 'NOT_REQUIRED', canRequestAds: true, privacyOptionsRequirementStatus: 'NOT_REQUIRED' }) } } });
+  await bekle(k);
+  assert.strictEqual(k.R._admob().durum, 'hata');
+  for (let i = 0; i < 6; i++) { k.doc.gizle(); k.doc.goster(); await bekle(k); }
+  k.win.yay('online'); await bekle(k);                          // olay geldi ama onLine hala false
+  assert.strictEqual(k.ek.say('requestConsentInfo'), 1, 'cevrimdisiyken denendi');
+  assert.strictEqual(k.R._admob().yenidenDeneme, 0, 'cevrimdisiyken hak harcandi');
+  nav.onLine = true; basarisiz = false;
+  k.win.yay('online'); await bekle(k);
+  assert.strictEqual(k.ek.say('requestConsentInfo'), 2);
+  assert.strictEqual(k.R._admob().yenidenDeneme, 1);
+  assert.strictEqual(k.R._admob().durum, 'tamam');
+  assert.strictEqual(k.R.hazirMi('ikinci_sans'), true);
+});
+
+dene('haklar bitti (cevrimici hatalar), sonra cevrimdisi -> online: online ek deneme yapar ve baslar; sonrasi yeniden deneme yok', async () => {
+  const nav = { onLine: true };
+  let basarisiz = true;
+  const k = kur({ navigator: nav, ekAyar: { davranis: { requestConsentInfo: () => basarisiz ? Promise.reject(new Error('sunucu')) :
+    Promise.resolve({ status: 'NOT_REQUIRED', canRequestAds: true, privacyOptionsRequirementStatus: 'NOT_REQUIRED' }) } } });
+  await bekle(k);
+  for (let i = 0; i < 5; i++) { k.doc.gizle(); k.doc.goster(); await bekle(k); }
+  assert.strictEqual(k.ek.say('requestConsentInfo'), 1 + 3);
+  nav.onLine = false;
+  k.doc.gizle(); k.doc.goster(); await bekle(k);
+  assert.strictEqual(k.ek.say('requestConsentInfo'), 1 + 3);
+  nav.onLine = true; basarisiz = false;
+  k.win.yay('online'); await bekle(k);
+  assert.strictEqual(k.ek.say('requestConsentInfo'), 1 + 3 + 1, 'online haklar bitse de bir kez denemeli');
+  assert.strictEqual(k.R._admob().durum, 'tamam');
+  assert.strictEqual(k.R.hazirMi('ikinci_sans'), true);
+  k.win.yay('online'); k.doc.gizle(); k.doc.goster(); await bekle(k);
+  assert.strictEqual(k.ek.say('requestConsentInfo'), 1 + 3 + 1, 'basarili: yeniden deneme yok');
 });
 
 dene('requestConsentInfo / initialize hic donmez: 30 sn zaman asimi -> hata, gorunur olunca yeniden', async () => {
@@ -414,6 +460,63 @@ dene('Showed sonrasi Dismissed hic gelmez: 5 dk ust sinir o ana kadarki odul dur
   await k.saat.ilerle(1);
   assert.deepStrictEqual(kopya(sonuc), { odul: true });
   assert.strictEqual(k.R.acikMi(), false);
+});
+
+// Kullanici reklamin ortasinda Home'a basip 5 dk'dan uzun disarida kaldi: ust sinir belge gizliyken sonuc
+// VERMEZ (reklam etkinligi hala ustte olabilir). Donuste gelen Reward + Dismissed gecerli.
+dene('Showed + gizli + 6 dk + gorunur + Reward + Dismissed -> {odul:true}; ust sinir gizliyken kesmez', async () => {
+  const k = await hazirKur();
+  let sonuc = 'bekliyor';
+  k.R.odulluGoster('ikinci_sans').then(r => { sonuc = r; });
+  await bekle(k);
+  k.ek.yay('onRewardedVideoAdShowed');
+  await k.saat.ilerle(30 * SN);
+  k.doc.gizle();                       // Home: uygulama (ve reklam) arka planda
+  await k.saat.ilerle(6 * DK);
+  assert.strictEqual(sonuc, 'bekliyor', 'ust sinir gizliyken sonuc verdi');
+  assert.strictEqual(k.R.acikMi(), true, 'mesgul erken temizlendi');
+  k.doc.goster();                      // geri dondu, reklam kaldigi yerden
+  await k.saat.ilerle(2 * SN);
+  assert.strictEqual(sonuc, 'bekliyor');
+  k.ek.yay('onRewardedVideoAdReward');
+  k.ek.yay('onRewardedVideoAdDismissed');
+  await bekle(k);
+  assert.deepStrictEqual(kopya(sonuc), { odul: true });
+  assert.strictEqual(k.R.acikMi(), false);
+});
+
+dene('Showed + gizli + 6 dk + gorunur, Dismissed hic gelmez -> emniyet agi 5 sn sonra o ana kadarki odul durumuyla', async () => {
+  const k = await hazirKur();
+  let sonuc = 'bekliyor';
+  k.R.odulluGoster('ikinci_sans').then(r => { sonuc = r; });
+  await bekle(k);
+  k.ek.yay('onRewardedVideoAdShowed');
+  k.doc.gizle();
+  await k.saat.ilerle(6 * DK);
+  assert.strictEqual(sonuc, 'bekliyor');
+  k.doc.goster();
+  await k.saat.ilerle(4.9 * SN);
+  assert.strictEqual(sonuc, 'bekliyor');
+  await k.saat.ilerle(0.1 * SN);
+  assert.deepStrictEqual(kopya(sonuc), { odul: false }, 'odul gelmedi');
+  assert.strictEqual(k.R.acikMi(), false);
+});
+
+dene('Showed + gorunur kalir + 5 dk -> ust sinir sonuclar (mevcut davranis; odul gelmediyse false)', async () => {
+  const k = await hazirKur();
+  let sonuc = 'bekliyor';
+  k.R.odulluGoster('ikinci_sans').then(r => { sonuc = r; });
+  await bekle(k);
+  k.ek.yay('onRewardedVideoAdShowed');
+  await k.saat.ilerle(5 * DK - 1);
+  assert.strictEqual(sonuc, 'bekliyor');
+  assert.strictEqual(k.R.acikMi(), true);
+  await k.saat.ilerle(1);
+  assert.deepStrictEqual(kopya(sonuc), { odul: false });
+  assert.strictEqual(k.R.acikMi(), false);
+  k.ek.yay('onRewardedVideoAdReward'); k.ek.yay('onRewardedVideoAdDismissed');   // gec olaylar yok sayilir
+  await bekle(k);
+  assert.deepStrictEqual(kopya(sonuc), { odul: false });
 });
 
 dene('emniyet agi: arka plan -> on plan (visibilitychange) + 5 sn -> odul durumuyla sonuc', async () => {

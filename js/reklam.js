@@ -165,7 +165,9 @@ window.Reklam = (function () {
   //   rizayi veren kullaniciyi da kisisellestirilmemise dusururdu).
   //   requestConsentInfo / initialize hata verir ya da zaman asimina ugrarsa (cevrimdisi vb.)
   //   bu oturumda reklam yuklenmez; 'online' olayinda ve belge yeniden gorunur oldugunda en
-  //   cok ADMOB.yenidenBaslatma kez yeniden denenir. Riza formu kullanici etkilesimidir:
+  //   cok ADMOB.yenidenBaslatma kez yeniden denenir. navigator.onLine false iken denenmez
+  //   (hak da harcanmaz). Haklar bittiyse 'online' olayi oturumda BIR kez daha deneme
+  //   hakki verir (sonra yine durur). Riza formu kullanici etkilesimidir:
   //   ona zaman asimi YOK (form hic donmezse oyun zaten beklemedigi icin sorun yok).
   //
   // YUVALAR: odullu icin TEK, gecis icin TEK yuva (bos | yukleniyor | hazir | gosteriliyor).
@@ -188,7 +190,8 @@ window.Reklam = (function () {
   //   FailedToShow ya da Showed'dan ONCE gelen reject -> false.
   //   Emniyet agi (Dismissed hic gelmezse): uygulama arka plana gidip (visibilitychange
   //   'hidden' / window blur) yeniden on plana dondukten (visible / focus) ADMOB.onPlanMs sonra
-  //   o ana kadarki odul durumuyla sonuclanir; ayrica Showed'dan ADMOB.ustSinirMs sonra.
+  //   o ana kadarki odul durumuyla sonuclanir; ayrica Showed'dan ADMOB.ustSinirMs sonra
+  //   (o an belge gizliyse ust sinir sonuc vermez: on plana donuste emniyet agi sonuclar).
   //   Once arka plan sarti: reklam ekrandayken gelen anlamsiz bir 'focus' sonucu erken
   //   kesmesin. Showed zaman asimi dolarken belge gizliyse (reklam ekranda olabilir) sonuc
   //   ertelenir; on plana donuste ADMOB.onPlanMs icinde Showed yine yoksa false.
@@ -225,7 +228,7 @@ window.Reklam = (function () {
   var eklenti = null;
   // durum: 'yok' (eklenti yok / baslamadi) | 'calisiyor' | 'tamam' (reklam istenebilir) |
   //        'izinYok' (canRequestAds false) | 'hata' (riza/baslatma basarisiz)
-  var hazirlik = { durum: 'yok', baslatildi: false, yenidenDeneme: 0, gizlilik: false, gizlilikAcik: false };
+  var hazirlik = { durum: 'yok', baslatildi: false, yenidenDeneme: 0, cevrimiciEk: false, gizlilik: false, gizlilikAcik: false };
 
   function yuvaYap(tur) {
     return { tur: tur, t: ADMOB_TUR[tur], durum: 'bos', id: null, yuklenen: '', zaman: 0,
@@ -319,8 +322,18 @@ window.Reklam = (function () {
     });
   }
 
-  function yenidenDene() {
-    if (hazirlik.durum !== 'hata' || hazirlik.yenidenDeneme >= ADMOB.yenidenBaslatma) return;
+  function cevrimdisiMi() {
+    try { return typeof navigator !== 'undefined' && !!navigator && navigator.onLine === false; }
+    catch (e) { return false; }
+  }
+
+  // cevrimici: 'online' olayindan cagrildi. Haklar bittiyse oturumda bir kez ek deneme.
+  function yenidenDene(cevrimici) {
+    if (hazirlik.durum !== 'hata' || cevrimdisiMi()) return;   // cevrimdisi: denenmez, hak harcanmaz
+    if (hazirlik.yenidenDeneme >= ADMOB.yenidenBaslatma) {
+      if (cevrimici !== true || hazirlik.cevrimiciEk) return;
+      hazirlik.cevrimiciEk = true;
+    }
     hazirlik.yenidenDeneme++;
     rizaVeBaslat();
   }
@@ -395,7 +408,14 @@ window.Reklam = (function () {
         if (o.acildi || o.bitti) return;
         o.acildi = true;
         clearTimeout(o.zA);
-        o.zU = setTimeout(function () { son(sonuc()); }, ADMOB.ustSinirMs);
+        o.zU = setTimeout(function () {
+          o.zU = null;
+          // belge gizli: reklam etkinligi hala ustte olabilir (kullanici reklamin ortasinda
+          // Home'a basip uzun sure disarida kaldi). Sonuc ertelenir; on plana donuste
+          // emniyet agi (ADMOB.onPlanMs) sonuclar, arada gelen Reward / Dismissed gecerli.
+          if (gizliMi()) { o.gitti = true; return; }
+          son(sonuc());
+        }, ADMOB.ustSinirMs);
       }
 
       o.olay = function (ad) {
@@ -470,7 +490,7 @@ window.Reklam = (function () {
       if (typeof window.addEventListener === 'function') {
         window.addEventListener('blur', arka);
         window.addEventListener('focus', on);
-        window.addEventListener('online', yenidenDene);
+        window.addEventListener('online', function () { yenidenDene(true); });
       }
     } catch (e) { /* yok */ }
   }

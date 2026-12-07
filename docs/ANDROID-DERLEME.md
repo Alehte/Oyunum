@@ -93,8 +93,10 @@ Denetim listesi:
 - [ ] Telefonun geri tuşu: açık pencereyi kapatıyor, ana ekranda uygulamadan çıkıyor.
 - [ ] Ayarlar > Hakkında: Türkiye'de "Reklam gizlilik seçenekleri" satırı görünmez. Bu satır yalnız AB gibi
       rızanın zorunlu olduğu bölgelerde görünür ve rıza formunu yeniden açar.
-- [ ] Reklam yüklenemezse (uçak modu, ilk açılışta yavaş ağ) düğmeler "Reklam hazır değil" olarak kalır.
-      Ağ gelince yükleme kendiliğinden yeniden denenir (30 sn'den 5 dk'ya kadar aralıklarla).
+- [ ] Reklam yüklenemezse düğmeler "Reklam hazır değil" olarak kalır. İki durum var:
+      - Uygulama uçak modunda açıldıysa rıza/başlatma adımı başarısız olur. Ağ geri gelince ya da uygulama
+        ön plana dönünce bu adım yeniden denenir (oturumda en çok 3 kez).
+      - Başlatma tamam ama reklam yüklenemediyse yükleme 30 sn'den 5 dk'ya kadar artan aralıklarla yeniden denenir.
 
 Not: Rıza (UMP) formu Türkiye'den açılmaz, çünkü form yalnız AB/EEA ve benzeri bölgelerde gösterilir.
 AB'de test için AdMob konsolunda **Privacy & messaging** altında GDPR mesajı yayınlanmış olmalı. Ayrıca bir
@@ -119,8 +121,10 @@ Anahtarı kaybedersen Play Console'dan yükleme anahtarı sıfırlama istemen ge
 PowerShell'de, Android Studio'nun gömülü JDK'sındaki `keytool` ile:
 
 ```powershell
-& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore C:\Anahtarlar\signing.keystore -alias my-key-alias
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore C:\Anahtarlar\signing.keystore -alias <signing-key-info.txt-teki-alias>
 ```
+
+`<signing-key-info.txt-teki-alias>` yerine dosyadaki Key alias değerini yaz (örnek: `my-key-alias`).
 
 Çıkan **SHA-1** ya da **SHA-256** parmak izini Play Console > uygulama > **Test edin ve yayınlayın > Uygulama bütünlüğü >
 Uygulama imzalama** sayfasındaki **Yükleme anahtarı sertifikası** ile karşılaştır. Aynı olmalı.
@@ -141,6 +145,8 @@ Uygulama imzalama** sayfasındaki **Yükleme anahtarı sertifikası** ile karş�
 
 ## 6. Play Console'a yükle
 
+0. Yüklemeden önce Play Console > **App bundle gezgini** sayfasında şimdiye kadar yüklenmiş en yüksek
+   versionCode'a bak. 1 değilse `android/app/build.gradle` içindeki `versionCode`'u ondan büyük yap.
 1. Play Console > uygulama > **Test edin ve yayınlayın > Kapalı test** > ilgili kanal > **Yeni sürüm oluştur**.
 2. `app-release.aab` dosyasını yükle. versionCode 2 olduğu için önceki (1) sürümün üstüne kabul edilir.
 3. Sürüm notunu yaz, incelemeye gönder.
