@@ -1,0 +1,22 @@
+# Bagimliliklar ve uretilen web paketi (npm install / npm run hazirla yeniden kurar)
+node_modules/
+www/
+
+# Imza anahtarlari ve gizli bilgiler: ASLA commit'lenmez
+*.jks
+*.keystore
+*.p12
+*.pem
+key.properties
+keystore.properties
+signing-key-info.txt
+
+# Derleme ciktilari
+*.aab
+*.apk
+*.idsig
+android/local.properties
+android/**/build/
+android/.gradle/
+android/app/release/
+.idea/

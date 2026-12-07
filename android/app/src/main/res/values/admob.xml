@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools/wwwHazirla.js uretir (npm run hazirla / npm run sync); ELLE DUZENLEME.
+     Kaynak: js/reklamAyar.js ReklamAyar.uygulamaId(). Test / gercek gecisi yalniz REKLAM_TEST bayragiyla.
+     Su anki deger: TEST (Google test uygulama kimligi) -->
+<resources>
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

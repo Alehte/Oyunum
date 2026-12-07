@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <!-- Customize your theme here. -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+    </style>
+
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <!-- Sablonun Capacitor splash.png'leri kaldirildi: duz #0B1220 (values/acilis.xml) -->
+        <item name="android:background">@drawable/acilis_arkaplan</item>
+        <!-- Android 12+ sistem acilis ekrani arka plani (simge: uygulama simgesi) -->
+        <item name="windowSplashScreenBackground">@color/acilis_arkaplan</item>
+    </style>
+</resources>

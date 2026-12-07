@@ -73,7 +73,12 @@ async function deneA(ad, fn) {
 // Diskte olup onbellege girmeyecek dosyalar (gerekceli). Burada olmayan her varlik listede olmak zorunda.
 const HARIC = {
   'sw.js': 'servis calisaninin kendisi; tarayici her guncelleme denetiminde agdan ister, onbellege konmaz',
-  'fonts/LICENSE-Fredoka.txt': 'yazi tipi lisans metni; calisma zamaninda istenmez (style.css yorumunda anilir)'
+  'fonts/LICENSE-Fredoka.txt': 'yazi tipi lisans metni; calisma zamaninda istenmez (style.css yorumunda anilir)',
+  // Capacitor / npm proje dosyalari: Android paketleme icin (tools/wwwHazirla.js), web uygulamasi istemez, yayina girmez.
+  // android/, www/, node_modules/ VARLIK_DIZIN'de olmadigi icin zaten taranmaz.
+  'package.json': 'npm proje tanimi (Capacitor bagimliliklari, npm run hazirla / sync); calisma zamaninda istenmez',
+  'package-lock.json': 'npm kilit dosyasi; calisma zamaninda istenmez',
+  'capacitor.config.json': 'Capacitor yapilandirmasi (appId, webDir); cap sync android/ icine kopyalar, sayfa istemez'
 };
 // Kokte varlik sayilan uzantilar (alt dizinlerde her dosya varlik sayilir)
 const KOK_UZANTI = /\.(html?|css|m?js|json|webmanifest|png|webp|jpe?g|gif|svg|ico|avif|woff2?|ttf|otf|mp3|ogg|wav|m4a)$/i;

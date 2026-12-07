@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Acilis (splash) arka plani: duz renk, index.html theme-color / manifest background_color ile ayni -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/acilis_arkaplan"/>
+</shape>

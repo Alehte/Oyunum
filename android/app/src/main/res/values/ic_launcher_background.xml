@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- launchericon-maskable-512x512.png kenar rengi (uyarlanabilir simge arka plani) -->
+    <color name="ic_launcher_background">#122142</color>
+</resources>

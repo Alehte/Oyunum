@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On plan: launchericon-maskable-512x512.png'den uretilen mipmap-*/ic_launcher_foreground.png (108dp).
+     %16.7 ic bosluk: maskable gorselin tamami 72dp gorunur alana oturur (maske kenarlari kirpmaz).
+     Arka plan: maskable gorselin kenar rengi (values/ic_launcher_background.xml). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground>
+        <inset
+            android:drawable="@mipmap/ic_launcher_foreground"
+            android:inset="16.7%"/>
+    </foreground>
+</adaptive-icon>
