@@ -9,7 +9,7 @@ Geliştirici: lehtestudios (Talha Eralp)
 
 ## Kısaca
 
-Oyun kişisel veri **toplamaz**, **saklamaz** ve **kimseyle paylaşmaz**. Hesap açmanız gerekmez. Oyunda analiz (analytics) aracı, takip aracı veya uygulama içi satın alma bulunmaz; oyundaki altın yalnızca oyun içi paradır. Android uygulamasında Google AdMob ile reklam gösterilir; bunun için Google'ın işlediği veriler aşağıdaki **Reklamlar** bölümünde açıklanır. Tarayıcıdaki sürümde reklam yoktur.
+Oyunun kendisi hesap, ad, e-posta gibi kişisel bilgi toplamaz ve sizi tanımaz. Android'deki reklamlar için Google AdMob, **Reklamlar** bölümünde anlatılan verileri işleyebilir. Hesap açmanız gerekmez. Oyunda analiz (analytics) aracı, takip aracı veya uygulama içi satın alma bulunmaz; oyundaki altın yalnızca oyun içi paradır. Android uygulamasında Google AdMob ile reklam gösterilir; tarayıcıdaki sürümde reklam yoktur.
 
 ## Cihazınızda tutulan bilgiler
 
@@ -49,10 +49,10 @@ Avrupa Birliği, Birleşik Krallık ve benzeri bölgelerde oyun ilk açıldığ�
 
 ## İnternet bağlantısı
 
-Oyun, dosyalarını ilk açılışta ve güncellemelerde GitHub Pages üzerinden indirir. Bu sırada, her web sitesinde olduğu gibi, barındırma hizmeti sağlayıcısı (GitHub) güvenlik amacıyla IP adresi gibi teknik bağlantı bilgilerini kaydedebilir. Bu kayıtlar geliştiriciyle paylaşılmaz ve GitHub'ın kendi gizlilik bildirimine tabidir:
+Tarayıcıdaki sürüm, dosyalarını ilk açılışta ve güncellemelerde GitHub Pages üzerinden indirir. Bu sırada, her web sitesinde olduğu gibi, barındırma hizmeti sağlayıcısı (GitHub) güvenlik amacıyla IP adresi gibi teknik bağlantı bilgilerini kaydedebilir. Bu kayıtlar geliştiriciyle paylaşılmaz ve GitHub'ın kendi gizlilik bildirimine tabidir:
 https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
 
-Android uygulaması ayrıca reklamların yüklenmesi için internet bağlantısı kullanır ve Google AdMob sunucularına bağlanır (bkz. **Reklamlar**). Oyun bunun dışında hiçbir sunucuya bağlanmaz.
+Android uygulamasında oyun dosyaları uygulamanın içinde durur. Uygulama internet bağlantısını yalnızca reklamların yüklenmesi için kullanır ve bunun için Google AdMob sunucularına bağlanır (bkz. **Reklamlar**). Oyun bunun dışında hiçbir sunucuya bağlanmaz.
 
 ## İzinler
 
@@ -62,9 +62,9 @@ Android uygulaması internet erişimi (`INTERNET`) ve reklam kimliği (`AD_ID`) 
 
 ## Çocuklar
 
-Oyun, çocuklar da dahil olmak üzere hiçbir kullanıcıdan kişisel veri toplamaz.
+Oyun 13 yaşın altındaki çocuklara yönelik değildir ve reklam isteklerinde çocuklara yönelik işaretleme (child-directed treatment) kullanılmaz. Oyunun kendisi ad, e-posta gibi kişisel bilgi toplamaz; reklam verilerini ise Google işler (bkz. [Reklamlar](#reklamlar)).
 
-Android uygulamasında gösterilen reklamların içeriği, genel kitleye uygun (PG) seviyeyle sınırlıdır.
+Android uygulamasında reklam içeriği, genel kitle ve ebeveyn rehberliği düzeyindeki (G ve PG) reklamlarla sınırlıdır.
 
 ## Değişiklikler
 
