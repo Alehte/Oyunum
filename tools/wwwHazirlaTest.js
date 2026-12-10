@@ -140,11 +140,11 @@ dene('AndroidManifest.xml: AdMob meta-data @string/admob_app_id, AD_ID ve INTERN
   assert.ok(m.indexOf('ca-app-pub-') < 0, 'manifest icinde ham AdMob kimligi');
 });
 
-dene('build.gradle: applicationId, versionCode 2, versionName "1.0.1"; SDK: minSdk >= 26, targetSdk >= 35 (acikca bagli), compileSdk >= targetSdk', () => {
+dene('build.gradle: applicationId, versionCode 3, versionName "1.0.2"; SDK: minSdk >= 26, targetSdk >= 35 (acikca bagli), compileSdk >= targetSdk', () => {
   const b = oku('android/app/build.gradle');
   assert.ok(/applicationId "com\.alehte\.allintogether"/.test(b), 'applicationId');
-  assert.ok(/^\s*versionCode 2\s*$/m.test(b), 'versionCode 2 degil');
-  assert.ok(/^\s*versionName "1\.0\.1"\s*$/m.test(b), 'versionName 1.0.1 degil');
+  assert.ok(/^\s*versionCode 3\s*$/m.test(b), 'versionCode 3 degil');
+  assert.ok(/^\s*versionName "1\.0\.2"\s*$/m.test(b), 'versionName 1.0.2 degil');
   assert.ok(/^\s*targetSdkVersion rootProject\.ext\.targetSdkVersion\s*$/m.test(b), 'targetSdkVersion build.gradle defaultConfig icinde yok');
   const v = oku('android/variables.gradle');
   const sayi = ad => Number((new RegExp(ad + '\\s*=\\s*(\\d+)').exec(v) || [])[1]);

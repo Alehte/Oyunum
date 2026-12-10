@@ -10,6 +10,9 @@ www/
 key.properties
 keystore.properties
 signing-key-info.txt
+.env
+*.env
+.env.*
 
 # Derleme ciktilari
 *.aab
