@@ -412,11 +412,13 @@
   // --- ses ---
   const sfxSlider = document.getElementById('sfxSlider'), sfxVal = document.getElementById('sfxVal');
   const musicSlider = document.getElementById('musicSlider'), musicVal = document.getElementById('musicVal');
-  sfxSlider.value = settings.sfx; sfxVal.textContent = settings.sfx + '%';
-  musicSlider.value = settings.music; musicVal.textContent = settings.music + '%';
-  sfxSlider.addEventListener('input', () => { settings.sfx = Number(sfxSlider.value); sfxVal.textContent = settings.sfx + '%'; });
+  // --dolu: neon izin dolu kismi (style.css); yalniz kaydiricinin kendisine yazilir
+  const doluYaz = (el, v) => el.style.setProperty('--dolu', v);
+  sfxSlider.value = settings.sfx; sfxVal.textContent = settings.sfx + '%'; doluYaz(sfxSlider, settings.sfx);
+  musicSlider.value = settings.music; musicVal.textContent = settings.music + '%'; doluYaz(musicSlider, settings.music);
+  sfxSlider.addEventListener('input', () => { settings.sfx = Number(sfxSlider.value); sfxVal.textContent = settings.sfx + '%'; doluYaz(sfxSlider, settings.sfx); });
   sfxSlider.addEventListener('change', () => { saveSettings(); playPreviewTone(settings.sfx); });
-  musicSlider.addEventListener('input', () => { settings.music = Number(musicSlider.value); musicVal.textContent = settings.music + '%'; });
+  musicSlider.addEventListener('input', () => { settings.music = Number(musicSlider.value); musicVal.textContent = settings.music + '%'; doluYaz(musicSlider, settings.music); });
   musicSlider.addEventListener('change', saveSettings);
 
   // --- anahtarlar ---

@@ -48,9 +48,9 @@ dene('@keyframes icinde yerlesim ozelligi canlandirilmiyor (yalniz transform/opa
   assert.deepStrictEqual(ihlal, [], 'yerlesim ozelligi canlanan keyframes: ' + ihlal.join(', '));
 });
 
-// Bilinen istisnalar (yeni kod EKLEMEZ): ayarlar paneli bottom ile kayar (nadiren, tek oge); Sirala Dur dokum seridi
+// Bilinen istisnalar (yeni kod EKLEMEZ): Sirala Dur dokum seridi
 // yuksekligi (tasarim geregi kisa, tek oge). Listeyi buyutmek yerine transform kullan.
-const GECIS_ISTISNA = ['.sheet', '.ss-akis'];
+const GECIS_ISTISNA = ['.ss-akis'];
 dene('yerlesim ozelligi gecisi (transition) yalniz bilinen istisnalarda: ' + GECIS_ISTISNA.join(', '), () => {
   const css = yorumsuz(CSS), re = /([^{}]+)\{([^{}]*)\}/g, ihlal = []; let m;
   while ((m = re.exec(css))) {

@@ -140,6 +140,14 @@ dene('AndroidManifest.xml: AdMob meta-data @string/admob_app_id, AD_ID ve INTERN
   assert.ok(m.indexOf('ca-app-pub-') < 0, 'manifest icinde ham AdMob kimligi');
 });
 
+dene('Ayarlar alt bilgisindeki surum build.gradle versionName ile ayni; gizlilik baglantisi yayindaki sayfa', () => {
+  const v = (/^\s*versionName "([^"]+)"\s*$/m.exec(oku('android/app/build.gradle')) || [])[1];
+  const h = oku('index.html');
+  const g = (/id="surumYazi">([^<]+)</.exec(h) || [])[1];
+  assert.ok(v && g === v, 'ayarlar surumu ' + g + ', versionName ' + v);
+  assert.ok(h.indexOf('id="privacyBtn" href="https://alehte.github.io/Oyunum/gizlilik.html"') >= 0, 'gizlilik baglantisi');
+});
+
 dene('build.gradle: applicationId, versionCode 3, versionName "1.0.2"; SDK: minSdk >= 26, targetSdk >= 35 (acikca bagli), compileSdk >= targetSdk', () => {
   const b = oku('android/app/build.gradle');
   assert.ok(/applicationId "com\.alehte\.allintogether"/.test(b), 'applicationId');

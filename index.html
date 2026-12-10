@@ -61,7 +61,7 @@
           <h1 class="app-title">
             <span class="word word-all">All</span>
             <span class="word word-in">in</span>
-            <span class="word word-together">Together</span><span class="word word-punct">!¡</span>
+            <span class="word word-together">Together</span><span class="word word-punct">!</span>
           </h1>
         </div>
 
@@ -143,12 +143,12 @@
             <div class="sheet-note">Diğer diller sonraki sürümde eklenecek.</div>
           </div>
 
-          <div class="set-block" style="margin-bottom:4px;">
-            <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5"/><path d="M12 8h.01"/></svg>Hakkında</div>
-            <div class="about-row"><span>Sürüm</span><b>1.2.0</b></div>
-            <div class="about-row"><span>Gizlilik Politikası</span><a class="about-link" id="privacyBtn" href="gizlilik.html">Görüntüle</a></div>
+          <!-- alt bilgi: surum (android/app/build.gradle versionName ile ayni; tools/wwwHazirlaTest.js denetler) + gizlilik -->
+          <div class="sheet-alt">
             <!-- yalniz yerel uygulamada ve reklam rizasi (UMP) gizlilik secenegi isterse gorunur: js/reklam.js gizlilikSatiriYaz -->
-            <div class="about-row" id="reklamGizlilikSatir" hidden><span>Reklam gizlilik seçenekleri</span><button type="button" class="about-link" id="reklamGizlilikBtn">Değiştir</button></div>
+            <div id="reklamGizlilikSatir" hidden><button type="button" class="reklam-gizlilik-btn" id="reklamGizlilikBtn">Reklam gizlilik ayarları</button></div>
+            <a id="privacyBtn" href="https://alehte.github.io/Oyunum/gizlilik.html" target="_blank" rel="noopener">Gizlilik Politikası</a>
+            <span class="sheet-surum">Sürüm <b id="surumYazi">1.0.2</b></span>
           </div>
         </div>
       </div>

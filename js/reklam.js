@@ -496,7 +496,7 @@ window.Reklam = (function () {
   }
 
   // ---- gizlilik secenekleri (UMP privacyOptionsRequirementStatus 'REQUIRED', AB) ----
-  // Ayarlar > Hakkinda'daki #reklamGizlilikSatir yalniz bu durumda gorunur.
+  // Ayarlar alt bilgisindeki #reklamGizlilikSatir yalniz bu durumda gorunur.
   function gizlilikSecenekleriGerekli() { return !!(eklenti && saglayici === YEREL && hazirlik.gizlilik); }
 
   // Promise<boolean>: form acildiysa true. Formdan sonra riza bilgisi yeniden okunur
