@@ -151,11 +151,11 @@ dene('Ayarlar alt bilgisindeki surum build.gradle versionName ile ayni; gizlilik
   assert.ok(!(cfg.server && (cfg.server.allowNavigation || cfg.server.url)), 'capacitor.config server.allowNavigation / url: gizlilik sayfasi WebView icinde acilir');
 });
 
-dene('build.gradle: applicationId, versionCode 3, versionName "1.0.2"; SDK: minSdk >= 26, targetSdk >= 35 (acikca bagli), compileSdk >= targetSdk', () => {
+dene('build.gradle: applicationId, versionCode 4, versionName "1.0.3"; SDK: minSdk >= 26, targetSdk >= 35 (acikca bagli), compileSdk >= targetSdk', () => {
   const b = oku('android/app/build.gradle');
   assert.ok(/applicationId "com\.alehte\.allintogether"/.test(b), 'applicationId');
-  assert.ok(/^\s*versionCode 3\s*$/m.test(b), 'versionCode 3 degil');
-  assert.ok(/^\s*versionName "1\.0\.2"\s*$/m.test(b), 'versionName 1.0.2 degil');
+  assert.ok(/^\s*versionCode 4\s*$/m.test(b), 'versionCode 4 degil');
+  assert.ok(/^\s*versionName "1\.0\.3"\s*$/m.test(b), 'versionName 1.0.3 degil');
   assert.ok(/^\s*targetSdkVersion rootProject\.ext\.targetSdkVersion\s*$/m.test(b), 'targetSdkVersion build.gradle defaultConfig icinde yok');
   const v = oku('android/variables.gradle');
   const sayi = ad => Number((new RegExp(ad + '\\s*=\\s*(\\d+)').exec(v) || [])[1]);

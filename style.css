@@ -2465,7 +2465,7 @@
   html[data-hafif="1"] .board.temali .tile::after,
   html[data-hafif="1"] .temali[data-tema-anim] .tp-cell.filled:not(.tp-patlar)::after{animation:none !important; opacity:0;}
   html[data-hafif="1"] [data-sise-tema] .ss-kapak::after{animation:none !important; opacity:.4;}
-  /* agir gecisler kisalir */
+  /* ekran gecisi tamamen kapanir, alt panel gecisi kisalir */
   html[data-hafif="1"] .app-screen{transition:none !important;}   /* ekran aninda degisir (core.js settle 20 ms) */
   html[data-hafif="1"] .sheet{transition-duration:.2s;}
 
