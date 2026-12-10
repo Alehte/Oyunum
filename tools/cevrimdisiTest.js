@@ -196,6 +196,7 @@ function manifestReferans(metin, kaynak, ekle) {
 // girdi: { dosyalar: { goreliYol: metin } (html / css / manifest / js), disk: [goreli yol...], liste: [...], varMi(yol) }
 // Donen rapor: eksik (referansli ama listede yok), fazla (listede ama referanssiz), diskteYok (listede / referansli ama
 // diskte tam adla yok), kayitsiz (diskte ama listede de HARIC'te de yok), harici (dis kaynak), dinamik, baglanti (bilgi)
+const GIRIS = ['gizlilik.html'];
 function denetle(girdi) {
   const rapor = { referans: new Map(), eksik: [], fazla: [], diskteYok: [], kayitsiz: [], harici: [], dinamik: [], baglanti: [], tekrar: [] };
   const ekle = (adres, kaynak, taban, tur) => {
@@ -212,6 +213,9 @@ function denetle(girdi) {
     else if (/manifest\.json$|\.webmanifest$/.test(ad)) manifestReferans(metin, ad, ekle);
     else if (/\.js$/.test(ad)) jsReferans(metin, ad, ekle, rapor);
   });
+  // giris sayfalari: baska bir dosyadan baglanti almasa da listede durur. gizlilik.html'e ayarlardaki ve Play
+  // kaydindaki tam adres (https://alehte.github.io/Oyunum/gizlilik.html) gider; ayni kokende cevrimdisi da acilmali.
+  GIRIS.forEach(y => { if (girdi.varMi(y) && !rapor.referans.has(y)) rapor.referans.set(y, new Set(['giris sayfasi'])); });
   const liste = new Set(girdi.liste);
   if (liste.size !== girdi.liste.length) rapor.tekrar = girdi.liste.filter((y, i) => girdi.liste.indexOf(y) !== i);
   rapor.referans.forEach((kaynaklar, yol) => {

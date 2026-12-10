@@ -299,7 +299,9 @@ window.MarketEkran = (function () {
     el.govde.addEventListener('click', tikla);
     el.sonuc.addEventListener('click', function (e) {
       if (e.target.closest('[data-eylem]')) { tikla(e); return; }
-      if (e.target === el.sonuc) sonucKapat();
+      if (e.target !== el.sonuc) return;
+      if (acilisSonuc) { acilisBitir(); return; }   // acilis animasyonu: dokununca odul hemen gorunur
+      sonucKapat();
     });
 
     var geri = q('marketBackBtn');
@@ -418,7 +420,7 @@ window.MarketEkran = (function () {
       if (sonuc.tur === 'kapali') { mesaj(sonuc.durum === 'bos' ? 'Bu kutudan çıkacak tema kalmadı' : 'Koleksiyon tamam'); return; }
       if (window.AppFX) window.AppFX.seq([[520, .12, .16, 0], [720, .12, .16, 110], [980, .22, .18, 220]], 'triangle');
       titre([14, 40, 14, 40, 26]);
-      sonucGoster(sonuc);
+      acilisGoster(s, sonuc);      // odul zaten kaydedildi; animasyon yalniz gorunum
       ciz();
       return;
     }
@@ -481,7 +483,27 @@ window.MarketEkran = (function () {
     if (sonuc.tur === 'tema') konfeti(sonuc.tema.nadirlik);
   }
 
+  // KUTU ACILIS ANIMASYONU (~0,8 sn): kutu sallanir, isik patlar, odul karti belirir. Yalniz transform/opacity
+  // (style.css .mk-acilis). Hafif modda (Efektleri azalt) atlanir. Odul M.sandikAc ile ONCEDEN kaydedilir:
+  // ekrandan cikilir ya da kapatilirsa hicbir sey kaybolmaz.
+  var ACILIS_MS = 820, acilisId = null, acilisSonuc = null;
+  function acilisGoster(s, sonuc) {
+    if (document.documentElement.getAttribute('data-hafif') === '1') { sonucGoster(sonuc); return; }
+    clearTimeout(acilisId);
+    acilisSonuc = sonuc;
+    el.sonuc.innerHTML = '<div class="mk-acilis" style="--sandik-renk:' + s.renk + ';"><i class="mk-acilis-isik"></i>' +
+      sandikSVG(s.renk, koyulastir(s.renk)) + '</div>';
+    el.sonuc.classList.add('gorunur');
+    acilisId = setTimeout(acilisBitir, ACILIS_MS);
+  }
+  function acilisBitir() {
+    var s = acilisSonuc;
+    clearTimeout(acilisId); acilisId = null; acilisSonuc = null;
+    if (s) sonucGoster(s);
+  }
+
   function sonucKapat() {
+    clearTimeout(acilisId); acilisId = null; acilisSonuc = null;
     el.sonuc.classList.remove('gorunur');
     el.sonuc.innerHTML = '';
   }
@@ -599,7 +621,7 @@ window.MarketEkran = (function () {
 
   function hediyeCiz() {
     if (M.hediyeHazirMi()) {
-      el.hediye.className = 'mk-hediye';
+      el.hediye.className = 'mk-hediye hazir';
       el.hediye.innerHTML =
         '<span class="mk-hediye-yazi">GÜNLÜK ÜCRETSİZ HEDİYE</span>' +
         '<button class="mk-hediye-btn" data-eylem="hediye">AÇ</button>';   // hediye her zaman reklamsiz
@@ -644,14 +666,20 @@ window.MarketEkran = (function () {
   }
 
   function sandiklarCiz() {
-    var liste = M.sandiklar(), i, s = '', k, yeter, durum, f;
+    var liste = M.sandiklar(), i, s = '', k, yeter, durum, f, altin, kilit;
     for (i = 0; i < liste.length; i++) {
       k = liste[i];
       durum = M.sandikDurum(k.id);
       f = M.sandikFiyat(k.id);
-      yeter = durum === 'aktif' && window.AppGold.get() >= f;
-      s += '<div class="mk-sandik" style="--sandik-renk:' + k.renk + ';">' +
-           sandikSVG(k.renk, koyulastir(k.renk)) +
+      altin = window.AppGold.get();
+      yeter = durum === 'aktif' && altin >= f;
+      kilit = durum === 'aktif' && !yeter;
+      s += '<div class="mk-sandik' + (kilit ? ' kilitli' : '') + '" data-sandik="' + k.id + '" style="--sandik-renk:' + k.renk + ';">' +
+           '<div class="mk-sandik-gorsel">' + sandikSVG(k.renk, koyulastir(k.renk)) +
+           (kilit ? '<span class="mk-sandik-kilit">' + KILIT_SVG + '</span>' : '') + '</div>' +
+           (kilit ? '<div class="mk-sandik-eksik"><div class="mk-sandik-cubuk"><i style="transform:scaleX(' +
+               Math.max(0, Math.min(1, altin / f)).toFixed(3) + ');"></i></div>' +
+               '<span>' + (f - altin) + ' altın eksik</span></div>' : '') +
            '<button class="mk-sandik-btn' + (yeter ? '' : ' pasif') + '"' +
            (yeter ? ' data-eylem="sandik" data-id="' + k.id + '"' : ' disabled') + '>' +
            '<b>' + k.ad.toLocaleUpperCase('tr-TR') + '</b>' +

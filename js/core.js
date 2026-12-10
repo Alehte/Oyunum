@@ -35,6 +35,7 @@
       from.removeEventListener('transitionend', done);
       clearTimeout(settleTimer);
       from.classList.add('offstage');
+      from.style.opacity = '';
       from.style.willChange = ''; to.style.willChange = '';
       navBusy = false;
       if(pendingPop){ const p = pendingPop; pendingPop = null; p(); }
@@ -69,8 +70,9 @@
     aktifEkran = toKey;
     efektDur(); ekranHaber();
     to.classList.remove('offstage');
-    to.style.transition = 'none'; to.style.transform = 'translateX(100%)'; void to.offsetWidth; to.style.transition = '';
-    requestAnimationFrame(() => { from.style.transform = 'translateX(-100%)'; to.style.transform = 'translateX(0)'; });
+    // kayma + solma (yalniz transform / opacity; hafif modda gecis yok, style.css)
+    to.style.transition = 'none'; to.style.transform = 'translateX(100%)'; to.style.opacity = '.35'; void to.offsetWidth; to.style.transition = '';
+    requestAnimationFrame(() => { from.style.transform = 'translateX(-100%)'; from.style.opacity = '.35'; to.style.transform = 'translateX(0)'; to.style.opacity = ''; });
     armScreenSettle(from, to);
   }
   function slideBack(fromKey, toKey){
@@ -79,8 +81,8 @@
     efektDur(); ekranHaber();
     if(EKRAN_YENILE[toKey]){ try{ EKRAN_YENILE[toKey](); }catch(e){ console.error(e); } }
     to.classList.remove('offstage');
-    to.style.transition = 'none'; to.style.transform = 'translateX(-100%)'; void to.offsetWidth; to.style.transition = '';
-    requestAnimationFrame(() => { from.style.transform = 'translateX(100%)'; to.style.transform = 'translateX(0)'; });
+    to.style.transition = 'none'; to.style.transform = 'translateX(-100%)'; to.style.opacity = '.35'; void to.offsetWidth; to.style.transition = '';
+    requestAnimationFrame(() => { from.style.transform = 'translateX(100%)'; from.style.opacity = '.35'; to.style.transform = 'translateX(0)'; to.style.opacity = ''; });
     armScreenSettle(from, to);
   }
   // ============ OYUN DOSYALARINI TEMBEL YUKLEME ============
