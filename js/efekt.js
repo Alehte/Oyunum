@@ -11,9 +11,9 @@
 // rAF yalniz efekt varken doner; son parcacik bitince durur ve tuval gizlenir; sayfa gizlenince her sey hemen biter.
 //
 // Kalite (js/kalite.js; yoksa yuksek varsayilir):
-//   ayni anda en cok parcacik: yuksek 120, orta 60, dusuk 20 (istenen adet once Kalite.parcacikSayisi(taban) ile kisilir).
-//   dusuk ve azaltilmis hareket (.phone.reduced-motion / prefers-reduced-motion): titreme yerine tek parlama; konfeti kisa.
-//   azaltilmis harekette ayrica konfeti az, sayac aninda, baslik / nabiz canlanmaz.
+//   "Efektleri azalt" (hafif bayragi; Kalite.seviye() 'dusuk', .phone.reduced-motion ayni bayraktan turer): ayni anda en cok
+//   parcacik 20 (normal 120; istenen adet once Kalite.parcacikSayisi(taban) ile kisilir), titreme / ekran sallama yerine tek
+//   parlama, konfeti kisa ve az, sayac aninda, baslik / nabiz canlanmaz.
 // Ekran degisince (js/core.js slideForward / slideBack) Efekt.dur() cagrilir: efekt yeni ekranda surmez.
 //
 // API: Efekt.konfeti(o), Efekt.patlama(x, y, o), Efekt.titre(el, sure, siddet), Efekt.parla(el), Efekt.nabiz(el, olcek, sure),
@@ -24,7 +24,7 @@
 (function () {
   'use strict';
 
-  var TAVAN = { yuksek: 120, orta: 60, dusuk: 20 };   // ayni anda canli parcacik ust siniri
+  var TAVAN = { yuksek: 120, dusuk: 20 };            // ayni anda canli parcacik ust siniri (normal / hafif)
   var HAVUZ = 120;                                    // en buyuk tavan: havuz bir kez bu boyda ayrilir
   var ALAN = 12;                                      // parcacik basina alan sayisi (asagidaki P_* sirasi)
   var P_X = 0, P_Y = 1, P_VX = 2, P_VY = 3, P_YAS = 4, P_OMUR = 5, P_W = 6, P_H = 7, P_ACI = 8, P_DON = 9, P_FAZ = 10, P_SURT = 11;
@@ -50,7 +50,7 @@
     { genlik: 12,  sure: 480, parlama: 0.22, kayma: 0,   olcek: 0,     bekleme: 0,   konfeti: 50 },
     { genlik: 18,  sure: 650, parlama: 0.35, kayma: 0.9, olcek: 0.015, bekleme: 600, konfeti: 90 }
   ];
-  var HIS_GENISLIK = 390, HIS_ORTA = 0.6, HIS_AZ_PARLAMA = 0.4;   // orta kalitede sallama %60; azaltilmis harekette parlama %40
+  var HIS_GENISLIK = 390, HIS_AZ_PARLAMA = 0.4;     // azaltilmis harekette parlama %40
   // Olay -> seviye: TUM oyunlarin his kademeleri bu tek tabloda (oyunlar buradan okur; sallanan oge oyunda, yorumda yazili).
   // Sik olaylar (Suzul isik / kivilcim toplama, Tempo tek parca yerlestirme, 2048 < 128 birlesme) bilerek tabloda yok: sallama yok.
   var HIS_OLAY = {
@@ -94,9 +94,6 @@
     if (p) return p.classList.contains('reduced-motion');      // core.js sistem tercihini de icerir
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
-  // Ayarlar > "Ekran sallama" (js/core.js AppFX.sallama; kayit 'ait_sallama'). Kayit yoksa varsayilan: azaltilmis harekette
-  // kapali, degilse acik; kayit varsa (oyuncunun acik secimi) kayit gecerli, azaltmayi ezer. core.js yoksa varsayilan.
-  function sallamaAyar() { var F = window.AppFX; return F && typeof F.sallama === 'function' ? !!F.sallama() : !azHareket(); }
   function zaman() { var p = window.performance; return p && p.now ? p.now() : Date.now(); }
 
   // ---- durum (hepsi bir kez ayrilir) ----
@@ -384,12 +381,12 @@
     baslat();
     return true;
   }
-  // Kisa sarsinti (yalniz transform). Dusuk kalitede / "Ekran sallama" kapaliyken (azaltilmis harekette varsayilan) titreme yerine tek parlama.
+  // Kisa sarsinti (yalniz transform). "Efektleri azalt" acikken titreme yerine tek parlama.
   // His sistemiyle ayni tek sallama yuvasini kullanir (cift sallama yok): siddet esdeger his seviyesine cevrilir (titreSeviye);
   // suren his / titreme esit ya da daha yuksekse yok sayilir (donus null), daha dusukse kesilir. Donus: 'titre' | 'parla' | null
   function titre(el, sure, siddet) {
     if (!el) return null;
-    if (!efektAcik('titreme') || !sallamaAyar() || !el.animate) return parla(el) ? 'parla' : null;
+    if (!efektAcik('titreme') || azHareket() || !el.animate) return parla(el) ? 'parla' : null;
     var s = siddet > 0 ? siddet : 5, d = sure > 0 ? sure : 340, es = titreSeviye(s), simdi = zaman();
     if (hisAktif > 0 && simdi < hisBitis && es <= hisAktif) { hisSay.yoksayilan++; return null; }
     sallamaKes();
@@ -418,23 +415,20 @@
   var hisBek = 0, hisBekEl = null, hisBekO = null, hisPlan = false;                  // ayni gorevde biriken en yuksek istek
   var hisKatman = null, hisParlama = null, hisGen = 0;
   var hisSay = { istek: 0, birlesen: 0, uygulanan: 0, yoksayilan: 0, sallama: 0, parlama: 0 };
-  var HO = { kalite: 'yuksek', titreme: true, az: false, ayar: true, genislik: HIS_GENISLIK };
+  var HO = { kalite: 'yuksek', titreme: true, az: false, genislik: HIS_GENISLIK };
 
   // saf: seviye + ortam -> parametreler. o: { kalite, titreme (Kalite.efektAcikMi('titreme'); verilmezse kalite !== 'dusuk'),
-  // az (azaltilmis hareket), ayar ("Ekran sallama" etkin degeri; verilmezse varsayilan !az), genislik (px) }.
-  // dusuk kalite / ayar kapali: sallama yok, yalniz parlama. Azaltilmis hareket: varsayilan ayar kapali (oyuncu elle actiysa sallar),
-  // parlama her durumda %40. orta: genlik %60.
+  // az (azaltilmis hareket), genislik (px) }. Hafif (dusuk) ya da azaltilmis hareket: sallama yok, yalniz parlama;
+  // azaltilmis harekette parlama %40.
   function hisParam(s, o) {
     s = Math.max(0, Math.min(6, s | 0));
     o = o || HO;
     var t = HIS[s], titreme = o.titreme !== undefined ? !!o.titreme : o.kalite !== 'dusuk';
-    var ayar = o.ayar !== undefined ? !!o.ayar : !o.az;
-    var sallama = s > 0 && titreme && ayar;
-    var kat = o.kalite === 'orta' ? HIS_ORTA : 1;
+    var sallama = s > 0 && titreme && !o.az;
     var gk = Math.min(1.6, Math.max(0.8, (o.genislik > 0 ? o.genislik : HIS_GENISLIK) / HIS_GENISLIK));
-    return { seviye: s, sallama: sallama, genlik: sallama ? t.genlik * gk * kat : 0, sure: t.sure,
+    return { seviye: s, sallama: sallama, genlik: sallama ? t.genlik * gk : 0, sure: t.sure,
              parlama: s > 0 ? (o.az ? t.parlama * HIS_AZ_PARLAMA : t.parlama) : 0,
-             kayma: sallama ? t.kayma : 0, olcek: sallama ? t.olcek * kat : 0, bekleme: t.bekleme };
+             kayma: sallama ? t.kayma : 0, olcek: sallama ? t.olcek : 0, bekleme: t.bekleme };
   }
   // saf: yeni seviye uygulanir mi? aktif / aktifBitis: suren his (bitis ms), son: seviye basina son bitis (bekleme), simdi: ms.
   function hisKarar(yeni, aktif, aktifBitis, son, simdi) {
@@ -464,7 +458,7 @@
     return hisGen;
   }
   function hisOrtam() {
-    HO.kalite = seviye(); HO.titreme = efektAcik('titreme'); HO.az = azHareket(); HO.ayar = sallamaAyar(); HO.genislik = hisGenislik();
+    HO.kalite = seviye(); HO.titreme = efektAcik('titreme'); HO.az = azHareket(); HO.genislik = hisGenislik();
     return HO;
   }
   // Sonumlu salinim kareleri (his cagrisi basina bir kez; kare dongusu yok). Yon her adimda kabaca tersine doner (kendi ureteci),

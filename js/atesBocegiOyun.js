@@ -628,7 +628,7 @@
   function boyutla() {
     var r = alan.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return false;
-    var yeniDpr = Math.min(window.devicePixelRatio || 1, window.Kalite ? window.Kalite.dprTavan() : 2);   // yuksek 2 (eskisi gibi), orta 1,5, dusuk 1
+    var yeniDpr = Math.min(window.devicePixelRatio || 1, window.Kalite ? window.Kalite.dprTavan() : 2);   // normal 2, "Efektleri azalt" (hafif) 1
     kaliteBekliyor = false;                                       // olculen boyut guncel kaliteyle kurulur (ya da zaten kurulu)
     if (cssW && r.width === cssW && r.height === cssH && yeniDpr === dpr && dusukKalite() === kurSade) { sade = kurSade; return true; }   // boyut degismedi: yeniden kurma
     dpr = yeniDpr;
@@ -1629,7 +1629,7 @@
     if (bolgeKalan > 0) { bolgeKalan -= dt; if (bolgeKalan <= 1e-9) bolgeGizle(); }
     if (!bekle && !duraklatildi && !durum.bitti && geriSayim > 0) geriSayimIlerlet(dt);   // ikinci sans: dunya donuk
     else if (!bekle && !duraklatildi && !durum.bitti) {
-      if (window.Kalite && window.Kalite.nabiz) window.Kalite.nabiz();   // kosu suruyor: kalite izlemesi girdi duraklamasinda da canli (js/kalite.js)
+      if (window.Kalite && window.Kalite.nabiz) window.Kalite.nabiz();   // kosu suruyor: otomatik koruma olcumu girdi duraklamasinda da canli (js/kalite.js)
       birikim += dt;
       while (birikim >= DT && !durum.bitti) {
         zincirOnce = durum.zincirSure > DT ? durum.zincir : 0;   // bu adimda suresi dolmayacak zincir
@@ -1797,7 +1797,7 @@
     if (!bekle) return;
     bekle = false; ipucuEl.classList.remove('show'); sonZaman = 0;
     secimOdak(false);                           // gorunmez katmandaki dugmeler Tab ile odak almaz
-    if (window.Kalite) window.Kalite.olc();     // otomatik kalitede oyun ici izlemeyi ac (is suresi; yalniz dusurur; js/kalite.js)
+    if (window.Kalite) window.Kalite.olc();     // sessiz otomatik koruma: kare suresi olcumu (yalniz acar; js/kalite.js)
     if (!rafId && calisiyor && !duraklatildi) rafId = requestAnimationFrame(dongu);
   }
   function aktifMi() { return calisiyor && !duraklatildi && durum && !durum.bitti && !ekran.classList.contains('offstage'); }
@@ -1854,7 +1854,7 @@
   }
   if (window.ResizeObserver) new ResizeObserver(olcuDegisti).observe(alan);
   else window.addEventListener('resize', olcuDegisti);
-  // Grafik kalitesi degisince (DPR tavani, sade yol) tuval yeniden boyutlanir; kosu ve oyun durumu aynen surer. Dongu calisirken
+  // "Efektleri azalt" degisince (DPR tavani, sade yol) tuval yeniden boyutlanir; kosu ve oyun durumu aynen surer. Dongu calisirken
   // (kosu ya da sonme; bekleme ekrani haric) senkron yeniden kurulum (boyutla + gorselKur, 100-300 ms) donma yapar: ertelenir,
   // duraklama / kosu sonu / yeni kosuda uygulanir. Yalniz ucuz sade bayragi hemen izler (tam yolun kc / ac'si kuruluyken).
   function kaliteDegisti() {

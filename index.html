@@ -41,7 +41,7 @@
 })();
 </script>
 <link rel="stylesheet" href="style.css">
-<!-- grafik kalitesi (yuksek/orta/dusuk): html[data-kalite] ilk boyamadan once yazilsin diye head icinde; js/kalite.js -->
+<!-- "Efektleri azalt" bayragi: html[data-hafif] ilk boyamadan once yazilsin diye head icinde; js/kalite.js -->
 <script src="js/kalite.js"></script>
 </head>
 <body>
@@ -121,26 +121,13 @@
           </div>
 
           <div class="set-block">
-            <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z"/></svg>Animasyonlar</div>
+            <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Görüntü</div>
             <div class="set-item">
-              <div class="txt"><div class="t">Animasyonları azalt</div><div class="d">Yağmur, süzülme ve geçiş efektlerini kapatır</div></div>
-              <button class="switch" id="motionSwitch" role="switch" aria-checked="false" aria-label="Animasyonları azalt"></button>
+              <div class="txt"><div class="t">Efektleri azalt</div></div>
+              <button type="button" class="bilgi-btn" aria-expanded="false" aria-controls="efektBilgi" aria-label="Efektleri azalt hakkında">i</button>
+              <button class="switch" id="efektSwitch" role="switch" aria-checked="false" aria-label="Efektleri azalt"></button>
             </div>
-            <div class="set-item">
-              <div class="txt"><div class="t">Ekran sallama</div><div class="d">Büyük anlarda ekran kısa sarsılır; kapalıyken yalnız ışık parlar</div></div>
-              <button class="switch" id="sallamaSwitch" role="switch" aria-checked="true" aria-label="Ekran sallama"></button>
-            </div>
-          </div>
-
-          <div class="set-block">
-            <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Grafik kalitesi</div>
-            <div class="kalite-sec" id="kaliteSec" role="radiogroup" aria-label="Grafik kalitesi">
-              <button type="button" role="radio" aria-checked="true" data-kalite-sec="oto">Otomatik<span class="kalite-ayrac">, </span><span class="kalite-simdi" id="kaliteSimdi"></span></button>
-              <button type="button" role="radio" aria-checked="false" data-kalite-sec="yuksek">Yüksek</button>
-              <button type="button" role="radio" aria-checked="false" data-kalite-sec="orta">Orta</button>
-              <button type="button" role="radio" aria-checked="false" data-kalite-sec="dusuk">Düşük</button>
-            </div>
-            <div class="sheet-note" id="kaliteNot">Düşük kalite efektleri ve arka plan animasyonlarını sadeleştirir; oyun aynı kalır.</div>
+            <div class="bilgi-metin" id="efektBilgi" hidden>Bulanıklık, parlama, yağmur ve süzülme efektlerini ve ekran sallamayı kapatır; oyun aynı kalır. Cihaz zorlanırsa kendiliğinden açılabilir.</div>
           </div>
 
           <div class="set-block">
@@ -622,11 +609,6 @@
     <!-- oyun dosyalari inerken / inemezse -->
     <div class="yukle-ortu" id="yukleOrtu" aria-live="polite"><i></i><span>Yükleniyor…</span></div>
     <div class="ana-toast" id="anaToast" role="status"></div>
-    <!-- js/kalite.js: surekli yavaslikta tek seferlik oneri (elle Yuksek / Orta secilmisken; ana ekranda gosterilir) -->
-    <div class="kalite-oneri" id="kaliteOneri" role="status" aria-live="polite" aria-hidden="true" aria-labelledby="kaliteOneriMetin">
-      <p id="kaliteOneriMetin">Oyun akıcı değil mi? Grafik kalitesini düşür</p>
-      <button type="button" data-kalite-oneri="hayir">Hayır</button><button type="button" class="evet" data-kalite-oneri="evet">Evet</button>
-    </div>
   </div>
 </div>
 <!-- Acilista yalnizca ortak altyapi (core) ve market yuklenir. Oyunlarin kendi

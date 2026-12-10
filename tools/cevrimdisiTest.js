@@ -547,7 +547,7 @@ const TESHIS = `(function(){ var p = document.elementFromPoint(innerWidth / 2, i
   var ad = function(e){ return e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(' ').join('.') : '') : null; };
   return { aktif: window.AppEkran ? AppEkran.aktif() : null, orta: ad(p), ortaEkran: p && p.closest ? ad(p.closest('.app-screen')) : null,
     sahnede: [].slice.call(document.querySelectorAll('.app-screen:not(.offstage)')).map(function(e){ return e.id + ' ' + Math.round(e.getBoundingClientRect().left); }),
-    ortu: [].slice.call(document.querySelectorAll('.yukle-ortu.show, .rk-ortu, .kalite-oneri[aria-hidden=false], .ana-toast.gorunur')).map(ad),
+    ortu: [].slice.call(document.querySelectorAll('.yukle-ortu.show, .rk-ortu, .ana-toast.gorunur')).map(ad),
     durum: document.readyState, betik: [].slice.call(document.scripts).filter(function(s){ return s.src; }).length,
     kaynak: performance.getEntriesByType('resource').filter(function(e){ return /\\/js\\/(core|kalite)\\.js/.test(e.name); })
       .map(function(e){ return e.name.split('/').pop() + ' ' + e.responseStatus + ' ' + Math.round(e.duration) + 'ms ' + e.deliveryType; }) }; })()`;

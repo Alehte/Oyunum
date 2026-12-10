@@ -314,7 +314,7 @@
   // Sarsma: ortak his sistemi (js/efekt.js Efekt.his; tek sallama yuvasi, ayni hamledeki rekor ani titremesiyle birlikte en yuksegi
   // kazanir, cift sallama yok). Eski CSS sarsmasi (.tp-sars) kaldirildi. Seviye: Efekt.HIS_OLAY tempoHat / tempoCarpan / tempoTam.
   // Yalniz tahta sarmali (#tpBoardWrap) sallanir, parca yerlesince (yerlestir) tetiklenir; surukleme hayaleti body'de ve surukleme
-  // olcusu (olcu) sallanmayan konuma cevrilir: parca / parmak koordinati kaymaz. Dusuk kalite / "Ekran sallama" kapali: yalniz parlama.
+  // olcusu (olcu) sallanmayan konuma cevrilir: parca / parmak koordinati kaymaz. "Efektleri azalt" acik: yalniz parlama.
   function sars(e) {
     var E = window.Efekt;
     if (!E || !E.his || !E.hisSeviyeTempo || !efektEkranda()) return;
@@ -869,7 +869,7 @@
   window.TempoKup = {
     // Ekrana her girişte çağrılır: yarım oyun varsa kaldığı yerden sürer.
     start: function () {
-      if (window.Kalite) window.Kalite.olc();   // otomatik kalitede oyun ici izlemeyi ac (is suresi; yalniz dusurur; js/kalite.js)
+      if (window.Kalite) window.Kalite.olc();   // sessiz otomatik koruma: kare suresi olcumu (js/kalite.js)
       if (!oyun) {
         tahtaKur();
         rekor = rekorOku(); rekorBasta = rekor;

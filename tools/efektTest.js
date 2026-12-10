@@ -2,12 +2,12 @@
 // Calistirma:  node tools/efektTest.js                 (birim denemeleri + headless Chrome entegrasyonu; Chrome yoksa ATLANDI)
 //              node tools/efektTest.js --ekran DIZIN   (ek: uc kalite seviyesinde ekran goruntuleri DIZIN'e)
 //              node tools/efektTest.js --birim         (yalniz birim denemeleri; Chrome gerekmez)
-// Birim (sahte pencere + gercek js/kalite.js): havuz ust siniri seviye basina (yuksek 120, orta 60, dusuk 20; Kalite.parcacikSayisi),
+// Birim (sahte pencere + gercek js/kalite.js): havuz ust siniri normal 120, "Efektleri azalt" (dusuk) 20 (Kalite.parcacikSayisi),
 //   bitince rAF durur ve tuval gizlenir, dusuk kalitede ve azaltilmis harekette titreme yerine parlama, konfeti kisa/az, sayfa
 //   gizlenince her sey biter, DPR tavani, Kalite yoksa varsayilan, efekt Math.random cagirmaz, kare dongusunde bellek ayirma yok,
 //   rekorIzci (kosu basina 1, eski rekor 0 ise yok, ikinci sans sonrasi tekrar yok, kaldigi yerden devam), sonuc konfetisi oncelikli
 //   (dusukte havuz doluyken > 0), renk tablosu tasinca canli parcacik rengi ayni, tuval olcusu efekt basinda / boyut degisince.
-// Entegrasyon (gercek index.html, ?kalite=yuksek|orta|dusuk): 2048 hedef karo kutlamasi (pencere zamani ayni), 2048 rekor ani (bir kez),
+// Entegrasyon (gercek index.html, ?kalite=yuksek|dusuk): 2048 hedef karo kutlamasi (pencere zamani ayni), 2048 rekor ani (bir kez),
 //   2048 kayip ekrani + ikinci sans teklifi (teklif acikken sonuc efekti yok; ayni oturumda devam: kosu basi rekor bellekte,
 //   diskten devam / eski rekor 0: "Yeni Rekor!" yok), rekor ani + ayni hamlede kayip (sonuc konfetisi > 0), ekrandan cikinca efekt
 //   biter, gecikmeli kutlama / teklif sonucu ekran disinda efekt baslatmaz (2048, Tempo, Suzul), Tempo rekor ani (titreme suruklemeyi kaydirmaz, bir kez),
@@ -15,7 +15,7 @@
 //   efekt sirasinda Math.random cagrilmaz, tuval dokunmayi yutmaz.
 // His (gorev-guncelleme-3 IS 5): birimde tablo (seviye -> parametre), kalite / azaltilmis hareket / ayar, cakisma ve ayni gorevde
 //   birlesme, seviye 6 beklemesi, sallama / parlama kareleri, 2048 deger -> seviye; headless'ta 2048 128 / 1024 / 2048 kademeleri,
-//   coklu birlesmede tek sallama, sallarken kaydirma (karo olcusu bozulmaz), hedef kutlamasi tek sallama (5x5, 6x6), "Ekran sallama" anahtari.
+//   coklu birlesmede tek sallama, sallarken kaydirma (karo olcusu bozulmaz), hedef kutlamasi tek sallama (5x5, 6x6), "Efektleri azalt" anahtari.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert'), cp = require('child_process'), os = require('os'), http = require('http');
 const KOK = path.join(__dirname, '..');
@@ -76,7 +76,7 @@ const EFEKT = oku('js/efekt.js'), KALITE = oku('js/kalite.js'), CSS = oku('style
 
 // ---------------------------------------------------------------
 // SAHTE PENCERE (efekt.js + istege bagli gercek kalite.js)
-// o: { kalite: 'yuksek'|'orta'|'dusuk'|null (null: Kalite yuklenmez), azalt: .phone.reduced-motion, telefonYok, mm: matchMedia sonucu }
+// o: { kalite: 'yuksek'|'dusuk'|null (null: Kalite yuklenmez), azalt: .phone.reduced-motion, telefonYok, mm: matchMedia sonucu }
 // ---------------------------------------------------------------
 function ortam(o) {
   o = o || {};
@@ -107,7 +107,7 @@ function ortam(o) {
   const body = El('body');
   const document = {
     hidden: false, readyState: 'complete', body,
-    documentElement: { setAttribute() {} },
+    documentElement: { setAttribute() {}, removeAttribute() {} },
     querySelector: s => (s === '.phone' && !o.telefonYok ? phone : null),
     getElementById: () => null,
     createElement: t => { const e = El(t); if (t === 'canvas') { e.width = 300; e.height = 150; e.getContext = () => ctx; tuval = e; } return e; },
@@ -157,8 +157,8 @@ function govde(metin, ad) {
 
 console.log('efekt modulu (js/efekt.js, birim)');
 
-dene('havuz ust siniri seviye basina: yuksek 120, orta 60, dusuk 20 (istenen adet Kalite.parcacikSayisi ile kisilir)', () => {
-  const T = { yuksek: 120, orta: 60, dusuk: 20 };
+dene('havuz ust siniri: normal 120, "Efektleri azalt" 20 (istenen adet Kalite.parcacikSayisi ile kisilir)', () => {
+  const T = { yuksek: 120, dusuk: 20 };
   Object.keys(T).forEach(s => {
     const o = ortam({ kalite: s });
     assert.strictEqual(o.w.Kalite.seviye(), s);
@@ -197,8 +197,8 @@ dene('bitince rAF durur, tuval gizlenir ve temizlenir; sure 1.2-2 sn arasi (vars
   assert.ok(/\.efekt-tuval\.acik\{display:block;\}/.test(CSS));
 });
 
-dene('dusuk kalitede titreme yerine tek parlama; yuksek / orta titreme yalniz transform (translate)', () => {
-  ['yuksek', 'orta', 'dusuk'].forEach(s => {
+dene('"Efektleri azalt" acikken titreme yerine tek parlama; normalde titreme yalniz transform (translate)', () => {
+  ['yuksek', 'dusuk'].forEach(s => {
     const o = ortam({ kalite: s }), el = o.El('div');
     const sonuc = o.E.titre(el, 340, 5);
     if (s === 'dusuk') {
@@ -269,8 +269,8 @@ dene('sayfa gizlenince her sey hemen biter: parcacik 0, rAF yok, tuval gizli, sa
   assert.strictEqual(o.tuval().classList.contains('acik'), false);
 });
 
-dene('DPR Kalite.dprTavan ile sinirli (yuksek 2, orta 1,5, dusuk 1); Kalite yoksa yuksek varsayilir (tavan 120, DPR 2)', () => {
-  [['yuksek', 780], ['orta', 585], ['dusuk', 390]].forEach(([s, g]) => {
+dene('DPR Kalite.dprTavan ile sinirli (normal 2, hafif 1); Kalite yoksa normal varsayilir (tavan 120, DPR 2)', () => {
+  [['yuksek', 780], ['dusuk', 390]].forEach(([s, g]) => {
     const o = ortam({ kalite: s }); o.E.konfeti();
     assert.strictEqual(o.tuval().width, g, s); assert.strictEqual(o.tuval().height, Math.round(844 * g / 390), s);
   });
@@ -282,7 +282,7 @@ dene('DPR Kalite.dprTavan ile sinirli (yuksek 2, orta 1,5, dusuk 1); Kalite yoks
 });
 
 dene('efekt oyun rastgeleligini tuketmez: hicbir API ve kare Math.random cagirmaz (kaynakta da yok)', () => {
-  ['yuksek', 'orta', 'dusuk', null].forEach(s => {
+  ['yuksek', 'dusuk', null].forEach(s => {
     const o = ortam({ kalite: s }), el = o.El('div');
     o.E.konfeti(); o.E.konfeti({ adet: 300, renkler: ['#fff'] }); o.E.patlama(1, 2, { adet: 40, halka: true }); o.E.titre(el); o.E.parla(el);
     o.E.nabiz(el); o.E.baslik(el); o.E.say(el, 100); o.E.vurgu(el, o.El('div'), 'Rekor!', 1000);
@@ -438,23 +438,15 @@ dene('his tablosu tek yerde (Efekt.HIS, 0-6; seviye 5 dahil): seviye -> genlik /
   assert.strictEqual(E._hisParam(-2, { kalite: 'yuksek', genislik: 390 }).parlama, 0);
 });
 
-dene('his kalite / erisilebilirlik (saf): dusuk yalniz parlama, orta genlik %60, yuksek tam; azaltilmis hareket varsayilan sallama yok (elle acik secim sallar) + parlama dusuk; ayar kapali yalniz parlama', () => {
+dene('his "Efektleri azalt" / erisilebilirlik (saf): hafif (dusuk) ve azaltilmis hareket yalniz parlama, normal tam; azaltilmis harekette parlama dusuk', () => {
   const E = ortam({ kalite: 'yuksek' }).E;
   for (let s = 1; s <= 6; s++) {
-    const y = E._hisParam(s, { kalite: 'yuksek', genislik: 390 }), o = E._hisParam(s, { kalite: 'orta', genislik: 390 }),
-      d = E._hisParam(s, { kalite: 'dusuk', genislik: 390 }), az = E._hisParam(s, { kalite: 'yuksek', az: true, genislik: 390 }),
-      kp = E._hisParam(s, { kalite: 'yuksek', ayar: false, genislik: 390 });
-    assert.ok(y.sallama && Math.abs(o.genlik - y.genlik * 0.6) < 1e-9 && o.sallama, 'orta %60: ' + s);
-    assert.strictEqual(o.olcek, y.olcek * 0.6);
-    assert.strictEqual(o.parlama, y.parlama, 'orta parlama ayni');
-    [d, az, kp].forEach((p, i) => { assert.strictEqual(p.sallama, false, ['dusuk', 'az', 'ayar'][i] + ' ' + s); assert.strictEqual(p.genlik, 0); assert.strictEqual(p.olcek, 0); assert.strictEqual(p.kayma, 0); });
+    const y = E._hisParam(s, { kalite: 'yuksek', genislik: 390 }),
+      d = E._hisParam(s, { kalite: 'dusuk', genislik: 390 }), az = E._hisParam(s, { kalite: 'yuksek', az: true, genislik: 390 });
+    assert.ok(y.sallama && y.genlik === TABLO.genlik[s], 'normal tam: ' + s);
+    [d, az].forEach((p, i) => { assert.strictEqual(p.sallama, false, ['dusuk', 'az'][i] + ' ' + s); assert.strictEqual(p.genlik, 0); assert.strictEqual(p.olcek, 0); assert.strictEqual(p.kayma, 0); });
     assert.strictEqual(d.parlama, y.parlama, 'dusukte parlama tam');
-    assert.strictEqual(kp.parlama, y.parlama, 'ayar kapali: parlama tam');
     assert.ok(az.parlama > 0 && az.parlama <= y.parlama * 0.5, 'azaltilmis hareket parlama dusuk: ' + az.parlama);
-    // azaltilmis hareket + elle acik secim: sallar (tam genlik), parlama yine dusuk; azaltilmis + elle kapali: sallamaz
-    const azAcik = E._hisParam(s, { kalite: 'yuksek', az: true, ayar: true, genislik: 390 });
-    assert.ok(azAcik.sallama && azAcik.genlik === y.genlik && azAcik.parlama === az.parlama, 'az + elle acik ' + s + ': ' + JSON.stringify(azAcik));
-    assert.strictEqual(E._hisParam(s, { kalite: 'yuksek', az: true, ayar: false }).sallama, false);
   }
   // Kalite.efektAcikMi('titreme') false ise (dusuk) sallama yok
   assert.strictEqual(E._hisParam(4, { kalite: 'yuksek', titreme: false }).sallama, false);
@@ -549,38 +541,19 @@ dene('his sallama kareleri: yalniz transform (translate, seviye 6 + scale), sonu
   assert.ok(!/\.efekt-his[^{]*\{[^}]*filter/.test(CSS), '.efekt-his filter kullaniyor');
 });
 
-dene('his sahte pencerede kalite / ayar: dusukte ve "Ekran sallama" kapaliyken yalniz parlama (titre de parla), ortada genlik %60, azaltilmis harekette parlama dusuk', () => {
-  [['dusuk', {}], ['yuksek', { azalt: true }], ['yuksek', { ayar: false }], ['orta', {}]].forEach(([s, ek]) => {
+dene('his sahte pencerede "Efektleri azalt": hafif (dusuk) ve azaltilmis harekette yalniz parlama (titre de parla), azaltilmis harekette parlama dusuk; normalde sallar', () => {
+  [['dusuk', {}], ['yuksek', { azalt: true }], ['yuksek', { telefonYok: true, mm: true }]].forEach(([s, ek]) => {
     const x = hisOrtam(Object.assign({ kalite: s }, ek)), E = x.E, el = x.El('div');
-    if (ek.ayar === false) x.w.AppFX = { sallama: () => false };
     E.his(4, el); E._hisBosalt();
     const d = E.hisDurum(), ad = s + ' ' + JSON.stringify(ek);
     assert.strictEqual(x.parlamalar().length, 1, ad + ' parlama');
-    if (s === 'orta') {
-      assert.strictEqual(x.sallamalar(el).length, 1, ad); assert.ok(Math.abs(d.son.genlik - 8 * 0.6) < 1e-9, ad + ' genlik ' + d.son.genlik);
-    } else {
-      assert.strictEqual(x.sallamalar(el).length, 0, ad + ' salladi'); assert.strictEqual(d.son.sallama, false);
-      assert.strictEqual(d.son.parlama, ek.azalt ? 0.15 * 0.4 : 0.15, ad + ' parlama ' + d.son.parlama);
-      assert.strictEqual(E.titre(x.El('div'), 320, 4), 'parla', ad + ' titre');
-    }
+    assert.strictEqual(x.sallamalar(el).length, 0, ad + ' salladi'); assert.strictEqual(d.son.sallama, false);
+    assert.strictEqual(d.son.parlama, (ek.azalt || ek.mm) ? 0.15 * 0.4 : 0.15, ad + ' parlama ' + d.son.parlama);
+    assert.strictEqual(E.titre(x.El('div'), 320, 4), 'parla', ad + ' titre');
   });
-  // AppFX.sallama acik: yuksekte sallar
-  const x = hisOrtam({ kalite: 'yuksek' }); x.w.AppFX = { sallama: () => true };
+  // normal: sallar; ayri "Ekran sallama" ayari yok (AppFX.sallama okunmaz)
+  const x = hisOrtam({ kalite: 'yuksek' }); x.w.AppFX = { sallama: () => false };
   const el = x.El('div'); x.E.his(1, el); x.E._hisBosalt(); assert.strictEqual(x.sallamalar(el).length, 1);
-  // azaltilmis hareket (.phone.reduced-motion ya da prefers-reduced-motion) + elle acik secim (AppFX.sallama true): his ve titre sallar,
-  // his parlamasi dusuk; secim yoksa (core.js varsayilani azaltmada false) sallamaz
-  [{ azalt: true }, { telefonYok: true, mm: true }].forEach(sec => {
-    const z = hisOrtam(Object.assign({ kalite: 'yuksek' }, sec)), e2 = z.El('div'), ad = JSON.stringify(sec);
-    z.w.AppFX = { sallama: () => true };
-    z.E.his(4, e2); z.E._hisBosalt();
-    assert.strictEqual(z.sallamalar(e2).length, 1, ad + ' elle acik: sallamadi');
-    assert.strictEqual(z.E.hisDurum().son.parlama, 0.15 * 0.4, ad);
-    z.ilerle(400); assert.strictEqual(z.E.titre(z.El('div'), 320, 4), 'titre', ad + ' titre');
-    const v = hisOrtam(Object.assign({ kalite: 'yuksek' }, sec)), e3 = v.El('div');
-    v.w.AppFX = { sallama: () => false };
-    v.E.his(4, e3); v.E._hisBosalt();
-    assert.strictEqual(v.sallamalar(e3).length, 0, ad + ' varsayilan kapali: salladi');
-  });
 });
 
 dene('2048 deger -> seviye tablosu (Efekt.HIS_OLAY.h2048): < 128 yok, 128 1, 256 2, 512 3, 1024 4, >= 2048 6; hamle basina en buyuk karoyla TEK cagri', () => {
@@ -858,8 +831,8 @@ async function entegrasyon() {
       await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
     };
 
-    for (const seviye of ['yuksek', 'orta', 'dusuk']) {
-      const tavan = { yuksek: 120, orta: 60, dusuk: 20 }[seviye], titreBek = seviye === 'dusuk' ? 'parla' : 'titre';
+    for (const seviye of ['yuksek', 'dusuk']) {
+      const tavan = { yuksek: 120, dusuk: 20 }[seviye], titreBek = seviye === 'dusuk' ? 'parla' : 'titre';
       console.log('headless: ' + seviye);
 
       await deneA(seviye + ': 2048 hedef karo kutlamasi: parlama + konfeti + ' + titreBek + ' + patlama, pencere 1500 ms sonra; sonra rAF durur', async () => {
@@ -883,9 +856,11 @@ async function entegrasyon() {
         // kutlama gorulen AYNI yoklamada canli durum / parlama / DOM konfetisi
         await canliBekle('__goz.anlik', '{ d: Efekt.durum(), parla: !!document.querySelector(".tile.hedef-parla"), dom: document.querySelectorAll(".tile-parca.konfeti").length, pencere: document.getElementById("resumeAsk").classList.contains("show") }', 'kutlama efekti basladi (ilk konfeti cagrisi)');
         const canli = await deger('__canli');
-        assert.ok(canli.parla && canli.dom > 0 && !canli.pencere && canli.d.raf && canli.d.gorunur && canli.d.parcacik > 0 && canli.d.parcacik <= tavan, 'canli: ' + JSON.stringify(canli));
+        // hafif modda (.phone.reduced-motion ayni bayraktan) karo parlamasi / DOM konfetisi yok, pencere hemen acilir
+        const hf = seviye === 'dusuk';
+        assert.ok((hf ? !canli.parla && canli.dom === 0 : canli.parla && canli.dom > 0 && !canli.pencere) && canli.d.raf && canli.d.gorunur && canli.d.parcacik > 0 && canli.d.parcacik <= tavan, 'canli: ' + JSON.stringify(canli));
         const d = await deger('__goz'), dm = await deger('({ kutlama: Game2048._test.durum().kutlamaAcik, parla: __goz.anlik.parla, dom: __goz.anlik.dom, pencere: __goz.anlik.pencere })');   // parla / dom / pencere: efektin basladigi AN (sonradan okumak yuk altinda gec kalir: 1,9 sn sonra parlama biter, 1,5 sn sonra pencere acilir)
-        assert.ok(dm.kutlama && dm.parla && dm.dom > 0 && !dm.pencere, JSON.stringify(dm));
+        assert.ok(dm.kutlama && (hf ? !dm.parla && dm.dom === 0 : dm.parla && dm.dom > 0 && !dm.pencere), JSON.stringify(dm));
         assert.ok(d.parcacik > 0 && d.parcacik <= tavan && d.gorunur && d.raf, JSON.stringify(d));
         // 2048 sallamasi his sistemiyle (titre yok): birlesme his(6) + kutlama his(6) ayni gorevde -> TEK uygulama (dusukte yalniz parlama)
         assert.deepStrictEqual(await deger('__titre'), [], '2048 titre cagirdi');
@@ -900,7 +875,7 @@ async function entegrasyon() {
         await bekle('document.getElementById("resumeAsk").classList.contains("show") && document.getElementById("resumeAsk").classList.contains("kutlama")', { ad: 'kutlama penceresi acildi' });
         // sure sayfa ici saatle (hamle ani -> 'show' sinifi ani; yoklama / CDP gecikmesi dahil degil)
         const gecen = await deger('__sT.pencere - __hamleT'), kutlamaT = await deger('__goz.anlik.t - __hamleT');
-        assert.ok(gecen >= 1640 && gecen < 2400, 'pencere ' + Math.round(gecen) + ' ms sonra acildi (kutlama cagrisi hamleden ' + Math.round(kutlamaT) + ' ms sonra)');
+        assert.ok(hf ? gecen < 1200 : gecen >= 1640 && gecen < 2400, 'pencere ' + Math.round(gecen) + ' ms sonra acildi (kutlama cagrisi hamleden ' + Math.round(kutlamaT) + ' ms sonra)');
         await efektBitti(2500, 'efekt bitti (rAF durdu)');
         const s = await D();
         assert.ok(!s.gorunur && s.parcacik === 0, JSON.stringify(s));
@@ -962,6 +937,12 @@ async function entegrasyon() {
         // sayac asamali: MutationObserver'in gordugu degerlerde 48'den farkli ara deger var (gec okunan metin yuk altinda zaten 48 olabilir)
         const gorulen = await deger('__subDegerler');
         const ara = gorulen.filter(x => /^Skorun: \d+$/.test(x[0]) && x[0] !== 'Skorun: 48');
+        if (seviye === 'dusuk') {                                   // hafif mod: sayac aninda son degere
+          assert.strictEqual(ara.length, 0, 'hafifte sayac anlik olmali: ' + JSON.stringify(gorulen));
+          assert.strictEqual(await deger('document.getElementById("overlaySub").textContent'), 'Skorun: 48');
+          hataYok();
+          return;
+        }
         assert.ok(ara.length > 0, 'sayac: ' + JSON.stringify(gorulen));
         // sayac suresi (sayfa ici saat): ilk ara deger ile son deger (48) arasi > 250 ms (eski: 250 ms sonra hala ara deger)
         const sonDeger = gorulen.filter(x => x[0] === 'Skorun: 48').pop();
@@ -1314,51 +1295,42 @@ async function entegrasyon() {
       hataYok();
     });
 
-    await deneA('his: "Ekran sallama" anahtari: varsayilan acik; kapatinca kalici (ait_sallama, ilerleme kaydina girmez), kapaliyken yalniz parlama; bozuk kayit yok sayilir; animasyonlari azalt aciksa varsayilan kapali', async () => {
+    await deneA('"Efektleri azalt" anahtari: varsayilan kapali; acinca html[data-hafif] + .phone.reduced-motion, his yalniz parlama; kalici (ait_efekt, ilerleme kaydina girmez); eski "Animasyonlari azalt" kaydi tasinir', async () => {
+      // ?kalite= zorlamasi yok: anahtarin kendi kaydi denenir
       const yukle = async () => {
         await deger('window.__eskiSayfa = 1');
-        await gonder('Page.navigate', { url: koken + '/index.html?kalite=yuksek' });
-        await bekle('!window.__eskiSayfa && document.readyState === "complete" && !!window.AppFX && !!document.getElementById("sallamaSwitch")', { zaman: 60000, ad: 'sayfa yeniden yuklendi' });
+        await gonder('Page.navigate', { url: koken + '/index.html' });
+        await bekle('!window.__eskiSayfa && document.readyState === "complete" && !!window.AppFX && !!document.getElementById("efektSwitch")', { zaman: 60000, ad: 'sayfa yeniden yuklendi' });
       };
-      const anahtar = () => deger('[document.getElementById("sallamaSwitch").getAttribute("aria-checked"), AppFX.sallama(), localStorage.getItem("ait_sallama")]');
-      await ac('yuksek', 'cardHedef2048', 'window.Game2048', null);
-      assert.deepStrictEqual(await anahtar(), ['true', true, null], 'varsayilan');
-      await deger('document.getElementById("sallamaSwitch").click(), 1');
-      assert.deepStrictEqual(await anahtar(), ['false', false, '0'], 'kapatildi');
-      assert.strictEqual(await deger('/sallama/.test(String(localStorage.getItem("ait_settings")) + String(localStorage.getItem("ait_progress")))'), false, 'ayar ilerleme / ayarlar kaydina girdi');
+      const durum = () => deger('[document.getElementById("efektSwitch").getAttribute("aria-checked"), document.documentElement.getAttribute("data-hafif"), document.querySelector(".phone").classList.contains("reduced-motion"), JSON.parse(localStorage.getItem("ait_efekt")).elle]');
+      cdp.hatalar.length = 0;
+      await gonder('Storage.clearDataForOrigin', { origin: koken, storageTypes: 'all' });
       await yukle();
-      assert.deepStrictEqual(await anahtar(), ['false', false, '0'], 'yeniden acilista kalici degil');
-      // kapaliyken 2048'de his(4): sallama yok, parlama var
+      assert.deepStrictEqual(await durum(), ['false', null, false, null], 'varsayilan');
+      await deger('document.getElementById("efektSwitch").click(), 1');
+      assert.deepStrictEqual(await durum(), ['true', '1', true, true], 'acildi');
+      assert.strictEqual(await deger('/efekt|hafif/.test(String(localStorage.getItem("ait_settings")) + String(localStorage.getItem("ait_progress")))'), false, 'ayar ilerleme / ayarlar kaydina girdi');
+      await yukle();
+      assert.deepStrictEqual(await durum(), ['true', '1', true, true], 'yeniden acilista kalici degil');
+      // aciksa 2048'de his(4): sallama yok, parlama var
       await deger('document.getElementById("cardHedef2048").click(), 1');
       await bekle('window.Game2048 && window.Efekt', { zaman: 60000, ad: 'oyun yuklendi' }); await gecis('home', 'boards2048');
       await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
       await deger(SALLAMA_IZ);
       await deger('Efekt.his(4, ' + WRAP + '), 1');
       await bekle('Efekt.hisDurum().sayac.uygulanan === 1', { ad: 'his uygulandi' });
-      assert.deepStrictEqual(await deger('[__sall.length, Efekt.hisDurum().sayac.sallama, Efekt.hisDurum().sayac.parlama, Efekt.hisDurum().son.sallama, Efekt.titre(' + WRAP + ', 320, 4)]'), [0, 0, 1, false, 'parla'], 'kapaliyken salladi');
-      // geri ac: kalici
-      await deger('document.getElementById("sallamaSwitch").click(), 1');
-      assert.deepStrictEqual(await anahtar(), ['true', true, '1']);
+      assert.deepStrictEqual(await deger('[__sall.length, Efekt.hisDurum().sayac.sallama, Efekt.hisDurum().sayac.parlama, Efekt.hisDurum().son.sallama, Efekt.titre(' + WRAP + ', 320, 4)]'), [0, 0, 1, false, 'parla'], 'aciksa salladi');
+      // kapat: kalici, sallama geri gelir
       await yukle();
-      assert.deepStrictEqual(await anahtar(), ['true', true, '1'], 'acik kalici degil');
-      // bozuk kayit: yok sayilir (varsayilan acik)
-      for (const bozuk of ['abc', '"evet"', '2', '{}']) {
-        await deger('localStorage.setItem("ait_sallama", ' + JSON.stringify(bozuk) + '), 1');
-        await yukle();
-        assert.deepStrictEqual((await anahtar()).slice(0, 2), ['true', true], 'bozuk kayit ' + bozuk);
-      }
-      // "Animasyonlari azalt" acik ve secim yok: varsayilan kapali; elle Acik secilirse kayit gecerli (sallar)
-      await deger('localStorage.removeItem("ait_sallama"); localStorage.setItem("ait_settings", JSON.stringify({ reducedMotion: true, rmElle: true })), 1');
+      await deger('document.getElementById("efektSwitch").click(), 1');
+      assert.deepStrictEqual(await durum(), ['false', null, false, false]);
       await yukle();
-      assert.deepStrictEqual(await anahtar(), ['false', false, null], 'azaltilmis harekette varsayilan');
-      await deger('document.getElementById("sallamaSwitch").click(), 1');  // azaltma acikken elle Acik: kayit gecerli (azaltmayi ezer)
-      assert.deepStrictEqual(await anahtar(), ['true', true, '1'], 'azaltmada elle acik');
+      assert.deepStrictEqual(await durum(), ['false', null, false, false], 'kapali kalici degil');
+      // eski surum kaydi: "Animasyonlari azalt" elle acik, yeni anahtar yok -> acik baslar, eski anahtar silinmez
+      await deger('localStorage.removeItem("ait_efekt"); localStorage.setItem("ait_settings", JSON.stringify({ sfx: 70, reducedMotion: true, rmElle: true })), 1');
       await yukle();
-      assert.deepStrictEqual(await anahtar(), ['true', true, '1'], 'azaltmada elle acik kalici degil');
-      await deger('localStorage.removeItem("ait_sallama"), 1'); await yukle();
-      assert.deepStrictEqual(await anahtar(), ['false', false, null], 'kayit silinince azaltma varsayilani');
-      await deger('document.getElementById("motionSwitch").click(), 1');   // azaltmayi kapat: secim yoksa anahtar acik gorunur
-      assert.deepStrictEqual(await anahtar(), ['true', true, null], 'azaltma kapaninca varsayilan');
+      assert.deepStrictEqual(await durum(), ['true', '1', true, true], 'eski kayit tasinmadi');
+      assert.strictEqual(JSON.parse(await deger('localStorage.getItem("ait_settings")')).reducedMotion, true, 'eski kayit silindi');
       hataYok();
     });
     // ---- HIS (gorev-guncelleme-3 IS 6): Tempo, Suzul, Kacis, Sirala. Yalniz yuksek kalite; sabit bekleme yok (kosul / kare / atomik). ----

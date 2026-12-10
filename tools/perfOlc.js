@@ -10,8 +10,8 @@
 //   node tools/perfOlc.js --liste                          (sahne adlarini yaz, cik)
 //   Diger: --tohum 12345 (Math.random ve Suzul tohumu), --dpr 3 (deviceScaleFactor), --port 9481 (CDP), --gorunur (headless degil),
 //          --gpu (--disable-gpu verilmez; Chrome'un kendi GPU/SwiftShader yolu),
-//          --kalite yuksek|orta|dusuk (adrese ?kalite=... eklenir: js/kalite.js seviyesi zorlanir, yalniz yerel adreste gecerli;
-//          verilmezse otomatik/varsayilan seviye),
+//          --kalite yuksek|dusuk (adrese ?kalite=... eklenir: js/kalite.js "Efektleri azalt" bayragi zorlanir: dusuk acik, yuksek kapali;
+//          yalniz yerel adreste gecerli; verilmezse kayitli / varsayilan deger),
 //          --tekrar 3 (her sahne N kez; tabloda her sayinin ORTANCASI. Sure olculeri kosudan kosuya %30-45 oynar:
 //          once/sonra karsilastirmasi icin >= 3 onerilir; adimlar ve sayimlar (hamle, hat, DOM) tohumla birebir aynidir)
 //
@@ -47,7 +47,7 @@ function argOku() {
     else if (k === '--gorunur') o.gorunur = true;
     else if (k === '--gpu') o.gpu = true;
     else if (k === '--tekrar') { o.tekrar = Math.max(1, Number(v) | 0); i++; }
-    else if (k === '--kalite') { if (!/^(yuksek|orta|dusuk)$/.test(v || '')) throw new Error('--kalite yuksek|orta|dusuk'); o.kalite = v; i++; }
+    else if (k === '--kalite') { if (!/^(yuksek|dusuk)$/.test(v || '')) throw new Error('--kalite yuksek|dusuk'); o.kalite = v; i++; }
     else throw new Error('bilinmeyen parametre: ' + k);
   }
   return o;

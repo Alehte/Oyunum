@@ -2,7 +2,7 @@
 // ayni adres tarayicida (Capacitor yok) eskisi gibi acar. DOM'suz (vm), Chrome gerekmez. Calistirma:  node tools/yerelUygulamaTest.js
 // Denenen kopyalar (hepsi gercek dosya yuklenerek):
 //   js/reklam.js        ?reklamTest sahte modu (saglayici 'yerel' / 'sahte')
-//   js/kalite.js        ?kalite zorlamasi, ?kaliteOlc (otomasyon altinda acilis olcumu)
+//   js/kalite.js        ?kalite zorlamasi (hafif bayragi), ?kaliteOlc (otomasyon altinda otomatik koruma olcumu)
 //   js/hedef2048.js     Game2048._test
 //   js/atesBocegiOyun.js ?enYuksekBolge kaydi, window.bolgeGit (atesBocegi.js de gercek; DOM her ozelligi kabul eden vekil nesne)
 //   js/fpsGosterge.js   ?fps=1 (gosterge dugumu / rAF)
@@ -85,28 +85,26 @@ DURUMLAR.forEach(([ad, yerel]) => dene('reklam ' + ad + ': ?reklamTest=1 -> ' + 
 
 // ---- kalite.js ----
 function kaliteKur(o) {
-  const zaman = [], attr = {};
+  const attr = {};
   const { w } = pencere({
     search: o.search, yerel: o.yerel,
-    navigator: { hardwareConcurrency: 8, deviceMemory: 8, userAgent: o.ua || 'Mozilla/5.0 Chrome/1' },
-    document: { readyState: 'complete', hidden: false, documentElement: { setAttribute: (k, v) => { attr[k] = v; } }, getElementById: () => null,
+    navigator: { userAgent: o.ua || 'Mozilla/5.0 Chrome/1' },
+    document: { readyState: 'complete', hidden: false,
+                documentElement: { setAttribute: (k, v) => { attr[k] = v; }, removeAttribute: k => { delete attr[k]; } },
                 addEventListener() {}, removeEventListener() {} }
   });
-  w.setTimeout = (f, ms) => { zaman.push({ f, ms }); return zaman.length; };
-  w.devicePixelRatio = 3; w.Float32Array = Float32Array; w.Float64Array = Float64Array;
-  w.MessageChannel = function () { this.port1 = { postMessage() {} }; this.port2 = { onmessage: null }; };
-  w.PerformanceObserver = function () { this.observe = () => {}; };
-  w.AppEkran = { aktif: () => 'home' };
+  w.devicePixelRatio = 3;
+  w.requestAnimationFrame = () => 1; w.cancelAnimationFrame = () => {};
   calistir(w, ['js/kalite.js']);
-  return { K: w.Kalite, attr, zaman };
+  return { K: w.Kalite, attr };
 }
 DURUMLAR.forEach(([ad, yerel]) => dene('kalite ' + ad + ': ?kalite=dusuk ' + (yerel ? 'etkisiz' : 'zorlar') + ', ?kaliteOlc=1 ' + (yerel ? 'etkisiz' : 'acar'), () => {
   const a = kaliteKur({ search: '?kalite=dusuk', yerel });
-  assert.strictEqual(a.K.seviye(), yerel ? 'yuksek' : 'dusuk');
-  assert.strictEqual(a.attr['data-kalite'], yerel ? 'yuksek' : 'dusuk');
-  // otomasyon altinda acilis olcumu yalniz ?kaliteOlc=1 ile (yerel adreste) kurulur
+  assert.strictEqual(a.K.hafif(), !yerel);
+  assert.strictEqual(a.attr['data-hafif'], yerel ? undefined : '1');
+  // otomasyon altinda otomatik koruma olcumu yalniz ?kaliteOlc=1 ile (yerel adreste) kurulur
   const b = kaliteKur({ search: '?kaliteOlc=1', yerel, ua: 'Mozilla/5.0 HeadlessChrome/1' });
-  assert.strictEqual(b.zaman.length, yerel ? 0 : 1, 'acilis olcumu zamanlayicisi');
+  assert.strictEqual(b.K._durum().dinliyor, !yerel, 'otomatik koruma dinleyicisi');
 }));
 
 // ---- hedef2048.js ----

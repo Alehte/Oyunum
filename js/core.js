@@ -41,7 +41,7 @@
     };
     settleDone = done;
     from.addEventListener('transitionend', done, { once:true });
-    settleTimer = setTimeout(done, settings.reducedMotion ? 20 : 380);
+    settleTimer = setTimeout(done, hafifMi() ? 20 : 380);
   }
   // Bir ekrana GERI donulurken o ekranin icerigi tazelenir (acilan bolum,
   // sayaclar, kilitler). Ekrandaki geri dugmesi de telefonun geri tusu da
@@ -293,8 +293,10 @@
   }));
   gamesScroll.addEventListener('scroll', () => window.requestAnimationFrame(updateActiveCard), {passive:true});
   updateActiveCard();
-  function openSheet(){ sheet.classList.add('show'); sheetBackdrop.classList.add('show'); }
-  function closeSheet(){ sheet.classList.remove('show'); sheetBackdrop.classList.remove('show'); }
+  // panel acilip kapanirken kare olcumu (js/kalite.js otomatik koruma) bekler
+  function panelGecisi(){ if(window.Kalite && window.Kalite.bekle) window.Kalite.bekle(); }
+  function openSheet(){ panelGecisi(); sheet.classList.add('show'); sheetBackdrop.classList.add('show'); }
+  function closeSheet(){ panelGecisi(); sheet.classList.remove('show'); sheetBackdrop.classList.remove('show'); }
   settingsRow.addEventListener('click', openSheet);
   settingsRow.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' ') openSheet(); });
   sheetClose.addEventListener('click', closeSheet);
@@ -348,16 +350,16 @@
     }
   } catch(e){}
 
-  const DEFAULTS = { sfx:70, music:45, haptics:true, reducedMotion:false, lang:'tr' };
+  // ait_settings: ses / muzik / titresim / dil. Eski surumun reducedMotion / rmElle alanlari kayitta kalir (yazilip korunur)
+  // ama okunmaz: "Efektleri azalt" js/kalite.js'te ('ait_efekt'; eski deger oraya bir kez tasinir).
+  const DEFAULTS = { sfx:70, music:45, haptics:true, lang:'tr' };
   let settings = Object.assign({}, DEFAULTS, Store.get('ait_settings', {}));
   function saveSettings(){ Store.set('ait_settings', settings); }
-  // "Animasyonlari azalt" anahtarina HIC dokunulmadiysa telefonun kendi
-  // "hareketi azalt" tercihi gecerlidir; oyuncu anahtari bir kez cevirince
-  // (rmElle) artik onun secimi kalici olur. Eski kayitta acik birakilmissa
-  // o da oyuncunun secimi sayilir.
-  const sistemHareket = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  if(settings.reducedMotion === true && settings.rmElle === undefined) settings.rmElle = true;
-  if(!settings.rmElle) settings.reducedMotion = !!(sistemHareket && sistemHareket.matches);
+  // "Efektleri azalt" (hafif mod) TEK kaynak: js/kalite.js (html[data-hafif]). Kalite yoksa (eski sayfa) sistem tercihi.
+  function hafifMi(){
+    if(window.Kalite && window.Kalite.hafif) return !!window.Kalite.hafif();
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
 
   // Oyun scriptlerinin kullandigi ortak yardimcilar
   window.AppFX = {
@@ -389,8 +391,9 @@
   // Ates Bocegi: acik kosuyu atar, HUD'u sifirlar (modul yuklenmediyse bir sey yapmaz)
   window.AppReset.push(function(){ if(window.AtesBocegiOyun && window.AtesBocegiOyun.sifirla) window.AtesBocegiOyun.sifirla(); });
 
+  // .phone.reduced-motion: oyun kodlarinin ve CSS'in okudugu eski sinif, artik hafif bayragindan turer (ayri ayar yok)
   const phoneEl = document.querySelector('.phone');
-  function applyMotion(){ phoneEl.classList.toggle('reduced-motion', !!settings.reducedMotion); }
+  function applyMotion(){ phoneEl.classList.toggle('reduced-motion', hafifMi()); }
 
   let uiAudioCtx = null;
   function ensureUiAudio(){ if(!uiAudioCtx){ uiAudioCtx = new (window.AudioContext||window.webkitAudioContext)(); } if(uiAudioCtx.state === 'suspended'){ uiAudioCtx.resume(); } return uiAudioCtx; }
@@ -427,29 +430,28 @@
     });
   }
   bindSwitch(document.getElementById('hapticsSwitch'), 'haptics', () => window.AppFX.vibrate(28));
-  // --- ekran sallama (js/efekt.js Efekt.his / titre): kayit AYRI anahtarda ('ait_sallama': 1 acik, 0 kapali; ait_kalite gibi
-  // ilerleme / market kaydina girmez). Kayit yoksa ya da bozuksa varsayilan: acik, "Animasyonlari azalt" (elle ya da sistem
-  // prefers-reduced-motion) aciksa kapali. Kayit varsa (oyuncunun acik secimi) kayit gecerli: elle Acik azaltmayi ezer.
-  const SALLAMA_ANAHTAR = 'ait_sallama';
-  const sallamaEl = document.getElementById('sallamaSwitch');
-  function sallamaSecim(){ const v = Store.get(SALLAMA_ANAHTAR, null); return v === 1 ? true : (v === 0 ? false : null); }
-  function sallamaAcik(){ const v = sallamaSecim(); return v === null ? !settings.reducedMotion : v; }
-  function sallamaGoster(){ if(sallamaEl) sallamaEl.setAttribute('aria-checked', sallamaAcik() ? 'true' : 'false'); }
-  window.AppFX.sallama = sallamaAcik;
-  if(sallamaEl) sallamaEl.addEventListener('click', () => { Store.set(SALLAMA_ANAHTAR, sallamaAcik() ? 0 : 1); sallamaGoster(); });
-  bindSwitch(document.getElementById('motionSwitch'), 'reducedMotion', () => { settings.rmElle = true; saveSettings(); applyMotion(); sallamaGoster(); });
-  sallamaGoster();
+  // --- "Efektleri azalt" (js/kalite.js): anahtar bayragi gosterir; otomatik koruma ya da sistem tercihi acarsa anahtar da acik gorunur.
+  // Ekran sallama ayri ayar degil: bayrak aciksa sallama yok (js/efekt.js Kalite.efektAcikMi('titreme')).
+  const efektEl = document.getElementById('efektSwitch');
+  function efektGoster(){ if(efektEl) efektEl.setAttribute('aria-checked', hafifMi() ? 'true' : 'false'); }
+  if(efektEl) efektEl.addEventListener('click', () => {
+    if(window.Kalite && window.Kalite.ayarla) window.Kalite.ayarla(!hafifMi());
+    efektGoster(); applyMotion();
+  });
+  if(window.Kalite && window.Kalite.abone) window.Kalite.abone(() => { efektGoster(); applyMotion(); });
+  efektGoster();
   applyMotion();
-  if(sistemHareket){
-    const sistemDegisti = () => {
-      if(settings.rmElle) return;
-      settings.reducedMotion = sistemHareket.matches;
-      document.getElementById('motionSwitch').setAttribute('aria-checked', settings.reducedMotion ? 'true' : 'false');
-      applyMotion(); sallamaGoster();
-    };
-    if(sistemHareket.addEventListener) sistemHareket.addEventListener('change', sistemDegisti);
-    else if(sistemHareket.addListener) sistemHareket.addListener(sistemDegisti);
-  }
+
+  // --- "i" bilgi dugmeleri (Ayarlar): aciklama metni dugmeye basinca acilir / kapanir ---
+  sheet.addEventListener('click', (e) => {
+    const b = e.target.closest('.bilgi-btn');
+    if(!b) return;
+    const m = document.getElementById(b.getAttribute('aria-controls'));
+    if(!m) return;
+    const acik = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', acik ? 'true' : 'false');
+    m.hidden = !acik;
+  });
 
   // --- ilerlemeyi sifirla (iki adimli onay) ---
   const resetBtn = document.getElementById('resetBtn');
@@ -564,7 +566,7 @@
     });
   }
   function goldUcan(fark){
-    if(settings.reducedMotion || !fark) return;
+    if(hafifMi() || !fark) return;
     // sahnedeki (gorunen) ekranin jeton kutusu
     const kutu = GOLD_PILLS.map(id => document.getElementById(id)).find(el => {
       const ekran = el && el.closest('.app-screen');
@@ -600,7 +602,7 @@
     },
     render(){
       const hedef = window.AppGold.get();
-      if(goldGorunen === null || settings.reducedMotion){ goldGorunen = hedef; goldYaz(hedef); return; }
+      if(goldGorunen === null || hafifMi()){ goldGorunen = hedef; goldYaz(hedef); return; }
       if(hedef === goldGorunen && !goldRaf){ goldYaz(hedef); return; }
       const bas = goldGorunen, fark = hedef - (goldRaf ? goldHedef : goldGorunen);
       goldHedef = hedef;

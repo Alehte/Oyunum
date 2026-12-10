@@ -2344,70 +2344,51 @@
     font:600 11px/1.3 ui-monospace, Consolas, monospace; white-space:pre; contain:layout paint;}
   .fps-gosterge.kotu{color:#FF8A8A;}
 
-/* === AYARLAR: GRAFIK KALITESI SECIMI (js/kalite.js; index.html #kaliteSec) === */
-  .kalite-sec{display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; padding:2px 0 6px;}
-  .kalite-sec button{min-height:36px; border-radius:11px; border:1px solid var(--line); background:rgba(255,255,255,.06);
-    color:var(--ink-on-navy); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; padding:6px 2px;
-    transition:background .15s ease, border-color .15s ease;}
-  .kalite-sec button.secili{background:var(--accent); border-color:transparent; color:#04222A;}
-  .kalite-simdi{display:block; font-size:10px; font-weight:500; opacity:.85; margin-top:1px;}
-  .kalite-simdi:empty{display:none;}
-  .kalite-ayrac{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}   /* ekran okuyucu ayraci */
-  /* yavaslik onerisi (js/kalite.js #kaliteOneri): az DOM, yalniz opacity / transform gecisi */
-  /* .ana-toast (bottom:42px, ~40px yukseklik) ile ortusmez */
-  .kalite-oneri{position:absolute; left:50%; bottom:104px; z-index:62; width:min(86%, 330px); box-sizing:border-box;
-    display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px 14px; border-radius:16px; text-align:center;
-    background:rgba(10,18,34,.96); border:1px solid rgba(255,255,255,.14); color:#EAF0FB; font-family:inherit;
-    opacity:0; visibility:hidden; pointer-events:none; transform:translate(-50%, 14px);
-    transition:opacity .2s ease, transform .2s ease, visibility 0s linear .2s;}
-  .kalite-oneri.gorunur{opacity:1; visibility:visible; pointer-events:auto; transform:translate(-50%, 0); transition-delay:0s;}
-  .kalite-oneri p{grid-column:1 / -1; margin:0 0 2px; font-size:13.5px; line-height:1.35;}
-  .kalite-oneri button{min-height:36px; border-radius:11px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.08);
-    color:#EAF0FB; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer;}
-  .kalite-oneri button.evet{background:#6FD3E0; border-color:transparent; color:#04222A;}
+/* === AYARLAR: BILGI ("i") DUGMESI (js/core.js; aciklama metni dugmeye basinca acilir) === */
+  .bilgi-btn{flex-shrink:0; width:24px; height:24px; border-radius:50%; padding:0; cursor:pointer;
+    border:1px solid rgba(127,230,220,.45); background:rgba(127,230,220,.08); color:#9FE9F2;
+    font-family:Georgia, 'Times New Roman', serif; font-style:italic; font-weight:700; font-size:13px; line-height:1;
+    display:flex; align-items:center; justify-content:center; transition:transform .09s ease, background .15s ease;}
+  .bilgi-btn:active{transform:scale(.9);}
+  .bilgi-btn[aria-expanded="true"]{background:rgba(127,230,220,.25); color:#EAF0FB;}
+  .bilgi-metin{font-size:11.5px; line-height:1.45; color:var(--ink-soft); margin:2px 0 4px; padding:8px 10px;
+    border-radius:10px; background:rgba(255,255,255,.05);}
 
 /* =======================================================
-   KALITE KATMANI (js/kalite.js yazar: html[data-kalite="yuksek|orta|dusuk"]; docs/PERFORMANS.md)
-   yuksek: bu bolumde HICBIR kural yok (mevcut gorunum birebir).
-   orta  : backdrop-filter ve suruklenen/cok sayidaki ogelerin drop-shadow filtresi kapali, buyuk parlama golgeleri sade.
-   dusuk : ortadakiler + sonsuz dekor animasyonlari durur, buyuk golgeler kalkar, ekran gecisi kisalir.
-   Yalniz gorunum: dokunma alanlari, yerlesim olculeri ve oyun davranisi hicbir seviyede degismez.
+   HAFIF MOD — "Efektleri azalt" (js/kalite.js yazar: html[data-hafif="1"]; TEK bayrak)
+   Acik: elle, sessiz otomatik koruma ya da prefers-reduced-motion. Eski .phone.reduced-motion sinifi AYNI bayraktan turer
+   (js/core.js applyMotion); dosyadaki .phone.reduced-motion kurallari da bu modun parcasidir.
+   Kapaliyken bu bolumde HICBIR kural uygulanmaz. Yalniz gorunum: dokunma alanlari, yerlesim olculeri ve oyun davranisi degismez.
    ======================================================= */
-  /* --- orta + dusuk --- */
-  html:is([data-kalite="orta"], [data-kalite="dusuk"]) :is(.ss-mode-card, .sso-sonuc, .sso-tanitim, .sso-diyagram){
+  /* bulaniklik ve agir filtreler kalkar, duz yari saydam zemin */
+  html[data-hafif="1"] :is(.ss-mode-card, .sso-sonuc, .sso-tanitim, .sso-diyagram){
     -webkit-backdrop-filter:none; backdrop-filter:none;}
-  html:is([data-kalite="orta"], [data-kalite="dusuk"]) :is(.kc-govde, .tp-ghost, .mk-sandik-svg){filter:none;}
-  html:is([data-kalite="orta"], [data-kalite="dusuk"]) .mk-kart.kilitli .mk-onizleme{filter:none; opacity:.6;}
-  html[data-kalite="orta"] .mk-kart,
-  html[data-kalite="orta"] .mk-kart[data-nadirlik="ender"],
-  html[data-kalite="orta"] .mk-kart[data-nadirlik="efsanevi"]{box-shadow:0 0 8px -5px var(--kart-renk);}
-  html[data-kalite="orta"] .mk-kart.secili{box-shadow:0 0 8px -4px rgba(47,224,122,.8);}
-  html:is([data-kalite="orta"], [data-kalite="dusuk"]) .tp-blok{
-    box-shadow:inset 0 -3px 0 rgba(0,0,0,.26), inset 0 0 0 1px var(--blok-kenar, rgba(255,255,255,.14));}
-  html:is([data-kalite="orta"], [data-kalite="dusuk"]) .mk-sonuc-kart{box-shadow:0 0 20px -8px var(--kart-renk);}
-  /* --- yalniz dusuk --- */
-  html[data-kalite="dusuk"] :is(.mk-kart, .mk-kart[data-nadirlik], .mk-kart.secili, .mk-sandik, .mk-sonuc-kart){box-shadow:none;}
-  html[data-kalite="dusuk"] .tp-blok{background-image:none;}
-  html[data-kalite="dusuk"] .tile:not(.locked):not([data-v="wall"]):not([data-v="wild"]){
+  html[data-hafif="1"] :is(.kc-govde, .tp-ghost, .mk-sandik-svg){filter:none;}
+  html[data-hafif="1"] .mk-kart.kilitli .mk-onizleme{filter:none; opacity:.6;}
+  /* buyuk golgeler kalkar */
+  html[data-hafif="1"] .tp-blok{
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.26), inset 0 0 0 1px var(--blok-kenar, rgba(255,255,255,.14)); background-image:none;}
+  html[data-hafif="1"] :is(.mk-kart, .mk-kart[data-nadirlik], .mk-kart.secili, .mk-sandik, .mk-sonuc-kart){box-shadow:none;}
+  html[data-hafif="1"] .tile:not(.locked):not([data-v="wall"]):not([data-v="wild"]){
     box-shadow:inset 0 0 0 1.5px rgb(var(--t-glow) / min(calc(var(--g) + .25), 1)); text-shadow:none;}
-  html[data-kalite="dusuk"] .tile[data-v="wild"]{box-shadow:inset 0 0 0 2px rgb(255 220 130 / .95); animation:none;}
-  html[data-kalite="dusuk"] .bd-tile .face{box-shadow:0 6px 12px -8px rgba(0,0,0,.7);}
-  html[data-kalite="dusuk"] .tp-edge{box-shadow:inset 0 0 14px 3px rgba(255,209,102,.5);}
+  html[data-hafif="1"] .tile[data-v="wild"]{box-shadow:inset 0 0 0 2px rgb(255 220 130 / .95); animation:none;}
+  html[data-hafif="1"] .bd-tile .face{box-shadow:0 6px 12px -8px rgba(0,0,0,.7);}
+  html[data-hafif="1"] .tp-edge{box-shadow:inset 0 0 14px 3px rgba(255,209,102,.5);}
   /* sonsuz dekor animasyonlari durur (islevsel olanlar: ipucu, ok, kilit sallama, dokum akisi, karistirma calisir) */
-  html[data-kalite="dusuk"] :is(.word, .settings-row .gear-wrap, .settings-row .set-word, .market-row .bag-wrap, .market-row .set-word,
+  html[data-hafif="1"] :is(.word, .settings-row .gear-wrap, .settings-row .set-word, .market-row .bag-wrap, .market-row .set-word,
     .kc-path-glow, .ss-yol-serit, .ss-cel i, .mo-ates-iz.lav, .hediye-al .hediye-ikon, .bd-tile.center .face, .bd-tile.center::before){animation:none;}
-  html[data-kalite="dusuk"] .kc-drop{display:none;}
-  html[data-kalite="dusuk"] .sso-karistir.hazir{animation:none;}
-  html[data-kalite="dusuk"] .kc-govde-kor{animation:none; opacity:.35;}
-  html[data-kalite="dusuk"] :is(.mk-kart, .mk-sonuc-kart)[data-nadirlik="efsanevi"] .mk-onizleme::after{animation:none; opacity:0;}
-  html[data-kalite="dusuk"] #screen-tempo.tempo-on .tp-edge{animation:none; opacity:.6;}
-  html[data-kalite="dusuk"] :is(.board.temali, .tp-board.temali)[data-tema-anim]::after{animation:none; opacity:.55;}
-  html[data-kalite="dusuk"] .board.temali .tile::after,
-  html[data-kalite="dusuk"] .temali[data-tema-anim] .tp-cell.filled:not(.tp-patlar)::after{animation:none !important; opacity:0;}
-  html[data-kalite="dusuk"] [data-sise-tema] .ss-kapak::after{animation:none !important; opacity:.4;}
+  html[data-hafif="1"] .kc-drop{display:none;}
+  html[data-hafif="1"] .sso-karistir.hazir{animation:none;}
+  html[data-hafif="1"] .kc-govde-kor{animation:none; opacity:.35;}
+  html[data-hafif="1"] :is(.mk-kart, .mk-sonuc-kart)[data-nadirlik="efsanevi"] .mk-onizleme::after{animation:none; opacity:0;}
+  html[data-hafif="1"] #screen-tempo.tempo-on .tp-edge{animation:none; opacity:.6;}
+  html[data-hafif="1"] :is(.board.temali, .tp-board.temali)[data-tema-anim]::after{animation:none; opacity:.55;}
+  html[data-hafif="1"] .board.temali .tile::after,
+  html[data-hafif="1"] .temali[data-tema-anim] .tp-cell.filled:not(.tp-patlar)::after{animation:none !important; opacity:0;}
+  html[data-hafif="1"] [data-sise-tema] .ss-kapak::after{animation:none !important; opacity:.4;}
   /* agir gecisler kisalir */
-  html[data-kalite="dusuk"] .app-screen{transition-duration:.18s;}
-  html[data-kalite="dusuk"] .sheet{transition-duration:.2s;}
+  html[data-hafif="1"] .app-screen{transition-duration:.18s;}
+  html[data-hafif="1"] .sheet{transition-duration:.2s;}
 
 /* === EFEKTLER (js/efekt.js; docs/PERFORMANS.md) ===
    Tek tam ekran tuval: .phone icinde, dokunmayi yutmaz, yalniz efekt varken gorunur (bitince gizlenir, rAF durur).

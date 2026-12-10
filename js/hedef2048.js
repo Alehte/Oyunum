@@ -868,7 +868,7 @@
     }
     // Ek kutlama (js/efekt.js; yalniz gorsel): karonun ustunde parlama halkasi + kivilcim, ekrana konfeti yagmuru, tahta
     // kapsayicisi maks his ile sallanir. Karodan sacilan konfeti (hedefParla) mevcut patlamadir; bu efektler onu tekrarlamaz.
-    // Dusuk kalite / azaltilmis hareket / "Ekran sallama" kapali: kisa ve az konfeti, sallama yok, yalniz parlama (js/efekt.js). Pencere zamani degismez.
+    // "Efektleri azalt" acik: kisa ve az konfeti, sallama yok, yalniz parlama (js/efekt.js). Pencere zamani degismez.
     function kutlamaEfekt(karo){
       const E = window.Efekt, el = karo && domTiles.get(karo.id);
       if(!E || !efektEkranda()) return;

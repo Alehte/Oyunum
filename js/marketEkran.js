@@ -746,7 +746,7 @@ window.MarketEkran = (function () {
     clearInterval(sayacId);
     sayacId = setInterval(sayacYaz, 1000);
     if (typeof slideForward === 'function') slideForward('home', 'market');
-    if (window.Kalite) window.Kalite.olc();   // otomatik kalitede market acikken izlemeyi ac (is suresi; yalniz dusurur; js/kalite.js)
+    if (window.Kalite) window.Kalite.olc();   // sessiz otomatik koruma: market acikken kare suresi olcumu (js/kalite.js)
   }
 
   function sayaciDurdur() { clearInterval(sayacId); sayacId = null; }
