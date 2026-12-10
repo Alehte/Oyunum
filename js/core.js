@@ -70,7 +70,8 @@
     aktifEkran = toKey;
     efektDur(); ekranHaber();
     to.classList.remove('offstage');
-    // kayma + solma (yalniz transform / opacity; hafif modda gecis yok, style.css)
+    // kayma + solma (yalniz transform / opacity). Hafif modda gecis yok: style.css html[data-hafif="1"] .app-screen
+    // (ve ayni bayraktan turen .phone.reduced-motion) transition:none; settleTimer 20 ms.
     to.style.transition = 'none'; to.style.transform = 'translateX(100%)'; to.style.opacity = '.35'; void to.offsetWidth; to.style.transition = '';
     requestAnimationFrame(() => { from.style.transform = 'translateX(-100%)'; from.style.opacity = '.35'; to.style.transform = 'translateX(0)'; to.style.opacity = ''; });
     armScreenSettle(from, to);

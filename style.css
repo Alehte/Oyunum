@@ -1809,9 +1809,7 @@
   .mk-sandik{position:relative; display:flex; flex-direction:column; align-items:center; padding:12px 8px 10px;
     border-radius:var(--cam-radius); background:var(--cam-zemin); border:1.5px solid var(--sandik-renk);
     box-shadow:var(--cam-golge), 0 0 16px -7px var(--sandik-renk);}
-  /* nadirlik renkleri (marketKatalog.js renk degeriyle ayni) */
-  .mk-sandik[data-sandik="gumus"]{--sandik-renk:#B8C4D4;}
-  .mk-sandik[data-sandik="altin"]{--sandik-renk:#F0B93C;}
+  /* nadirlik rengi (--sandik-renk) marketKatalog.js'den satir ici gelir (marketEkran.js sandiklarCiz) */
   /* hafif isilti: yalniz opacity canlanir (sabit golge katmani) */
   .mk-sandik::before{content:''; position:absolute; inset:-1px; border-radius:inherit; pointer-events:none;
     box-shadow:0 0 22px -2px var(--sandik-renk), inset 0 0 14px -6px var(--sandik-renk); opacity:.25; animation:mkIsilti 3s ease-in-out infinite;}
@@ -2468,7 +2466,7 @@
   html[data-hafif="1"] .temali[data-tema-anim] .tp-cell.filled:not(.tp-patlar)::after{animation:none !important; opacity:0;}
   html[data-hafif="1"] [data-sise-tema] .ss-kapak::after{animation:none !important; opacity:.4;}
   /* agir gecisler kisalir */
-  html[data-hafif="1"] .app-screen{transition-duration:.18s;}
+  html[data-hafif="1"] .app-screen{transition:none !important;}   /* ekran aninda degisir (core.js settle 20 ms) */
   html[data-hafif="1"] .sheet{transition-duration:.2s;}
 
 /* === EFEKTLER (js/efekt.js; docs/PERFORMANS.md) ===

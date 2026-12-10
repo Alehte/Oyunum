@@ -145,7 +145,10 @@ dene('Ayarlar alt bilgisindeki surum build.gradle versionName ile ayni; gizlilik
   const h = oku('index.html');
   const g = (/id="surumYazi">([^<]+)</.exec(h) || [])[1];
   assert.ok(v && g === v, 'ayarlar surumu ' + g + ', versionName ' + v);
-  assert.ok(h.indexOf('id="privacyBtn" href="https://alehte.github.io/Oyunum/gizlilik.html"') >= 0, 'gizlilik baglantisi');
+  assert.ok(h.indexOf('id="privacyBtn" href="https://alehte.github.io/Oyunum/gizlilik.html" target="_blank" rel="noopener"') >= 0, 'gizlilik baglantisi');
+  // yerel uygulamada dis adres sistem tarayicisinda acilsin: WebView'i o adrese izin veren ayar olmamali
+  const cfg = JSON.parse(oku('capacitor.config.json'));
+  assert.ok(!(cfg.server && (cfg.server.allowNavigation || cfg.server.url)), 'capacitor.config server.allowNavigation / url: gizlilik sayfasi WebView icinde acilir');
 });
 
 dene('build.gradle: applicationId, versionCode 3, versionName "1.0.2"; SDK: minSdk >= 26, targetSdk >= 35 (acikca bagli), compileSdk >= targetSdk', () => {

@@ -299,9 +299,9 @@ window.MarketEkran = (function () {
     el.govde.addEventListener('click', tikla);
     el.sonuc.addEventListener('click', function (e) {
       if (e.target.closest('[data-eylem]')) { tikla(e); return; }
-      if (e.target !== el.sonuc) return;
-      if (acilisSonuc) { acilisBitir(); return; }   // acilis animasyonu: dokununca odul hemen gorunur
-      sonucKapat();
+      // acilis animasyonu: zemine YA DA kutunun kendisine dokununca odul hemen gorunur (odul zaten kaydedildi)
+      if (acilisSonuc) { if (e.target === el.sonuc || e.target.closest('.mk-acilis')) acilisBitir(); return; }
+      if (e.target === el.sonuc) sonucKapat();
     });
 
     var geri = q('marketBackBtn');
@@ -499,8 +499,13 @@ window.MarketEkran = (function () {
   function acilisBitir() {
     var s = acilisSonuc;
     clearTimeout(acilisId); acilisId = null; acilisSonuc = null;
-    if (s) sonucGoster(s);
+    // ekrandan cikildiysa sonuc / konfeti gosterilmez (odul zaten kaydedildi)
+    if (s && (!window.AppEkran || window.AppEkran.aktif() === 'market')) sonucGoster(s);
   }
+  // ekran degisince (geri tusu, geri dugmesi, baska yol) bekleyen acilis iptal: zamanlayici temizlenir, ortu kapanir
+  window.addEventListener('appekran', function (e) {
+    if (acilisSonuc && !(e && e.detail && e.detail.ekran === 'market')) sonucKapat();
+  });
 
   function sonucKapat() {
     clearTimeout(acilisId); acilisId = null; acilisSonuc = null;
