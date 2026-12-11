@@ -106,9 +106,9 @@
           <div class="sheet-header"><h3>Ayarlar</h3><button class="sheet-close" id="sheetClose">✕</button></div>
           <div class="set-block">
             <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>Ses</div>
-            <div class="volume-row"><span class="txt" style="font-size:12.5px;color:var(--ink-on-navy);min-width:56px;">Efektler</span><input type="range" id="sfxSlider" min="0" max="100" value="70" aria-label="Efekt sesi"><span class="volume-val" id="sfxVal">70%</span></div>
+            <div class="volume-row"><span class="volume-ad">Efektler</span><input type="range" id="sfxSlider" min="0" max="100" value="70" aria-label="Efekt sesi"><span class="volume-val" id="sfxVal">70%</span></div>
             <!-- muzik henuz yok: muzik eklenince bu iki satirdaki hidden kaldirilir -->
-            <div class="volume-row" style="margin-top:10px;" hidden><span class="txt" style="font-size:12.5px;color:var(--ink-on-navy);min-width:56px;">Müzik</span><input type="range" id="musicSlider" min="0" max="100" value="45" aria-label="Müzik sesi"><span class="volume-val" id="musicVal">45%</span></div>
+            <div class="volume-row" hidden><span class="volume-ad">Müzik</span><input type="range" id="musicSlider" min="0" max="100" value="45" aria-label="Müzik sesi"><span class="volume-val" id="musicVal">45%</span></div>
             <div class="sheet-note" hidden>Müzik parçaları henüz eklenmedi; ayar şimdiden kayıtlı tutuluyor.</div>
           </div>
 
@@ -132,8 +132,12 @@
 
           <div class="set-block">
             <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>İlerleme</div>
+            <div class="set-item">
+              <div class="txt"><div class="t">Neler silinir?</div></div>
+              <button type="button" class="bilgi-btn" aria-expanded="false" aria-controls="sifirBilgi" aria-label="İlerlemeyi sıfırla hakkında">i</button>
+            </div>
+            <div class="bilgi-metin" id="sifirBilgi" hidden>Açılan bölümleri, yıldızları, rekorları, yarım kalan oyunları, altını, açılan 2048 tahtalarını, temaları ve jokerleri siler.</div>
             <button class="danger-btn" id="resetBtn">İlerlemeyi Sıfırla</button>
-            <div class="sheet-note">Açılan bölümleri, yıldızları, rekorları, yarım kalan oyunları, altını, açılan 2048 tahtalarını, temaları ve jokerleri siler.</div>
           </div>
 
           <!-- tek dil var: ikinci dil eklenince hidden kaldirilir -->
