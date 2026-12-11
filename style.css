@@ -110,11 +110,14 @@
   #screen-home{transform:translateX(0);}
   button:focus-visible, input:focus-visible, [tabindex]:focus-visible{outline:2px solid #6FD3E0; outline-offset:2px;}
   .back-btn{
-    width:34px; height:34px; border-radius:11px; flex-shrink:0;
-    background:var(--card); border:1px solid rgba(0,0,0,.06);
+    width:36px; height:36px; border-radius:var(--r-sm); flex-shrink:0; padding:0;
+    background:var(--card); border:1px solid rgba(255,255,255,.08); box-shadow:var(--golge-1);
     color:var(--ink); display:flex; align-items:center; justify-content:center; cursor:pointer;
   }
-  .back-btn svg{width:16px;height:16px;}
+  /* ortak ikon olcusu: geri dugmesi ikonu 18 px, cizgi 2 px (ekranlar ayni gorunur) */
+  .back-btn svg{width:18px; height:18px; stroke-width:2.2;}
+  /* ortak devre disi gorunumu */
+  .back-btn:disabled, .restart-btn:disabled, .hint-btn:disabled, .mk-btn:disabled, .rk-satir-btn:disabled, .danger-btn:disabled{opacity:.45; cursor:default;}
   .app-coin{width:1em; height:1em; vertical-align:-0.15em; object-fit:contain;}
 
   /* --- BASIS GERI BILDIRIMI: dokunulan dugme hafifce kuculur. Konumu

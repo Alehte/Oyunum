@@ -8,8 +8,8 @@
 // rAF ile ayrica olculur ve tabloya yazilir.
 //   1) Suzul 1x 20 sn: bayrak acilmaz. 4x 25 sn (bilgi): acilirsa bir kez, geri kapanmaz.
 //   2) Suzul 6x: bayrak acilir (ait_efekt oto:true); acildiktan sonra 6x'te 10 sn ve 1x'te 8 sn daha: geri kapanmaz (salinim yok).
-//      Acikken CSS dekor animasyonu durur (.word animation none) ve .phone.reduced-motion turer.
-//   3) Ayni oturumda "Efektleri azalt" anahtari kapatilir: bayrak ve efekt kisitlari kalkar (.word wordFloat), 6x'te 15 sn daha
+//      Acikken ana ekran zemin gorseli (sekiller) kalkar ve .phone.reduced-motion turer.
+//   3) Ayni oturumda "Efektleri azalt" anahtari kapatilir: bayrak ve efekt kisitlari kalkar (zemin gorseli geri gelir), 6x'te 15 sn daha
 //      oynansa da otomatik koruma bu oturumda yeniden acmaz.
 //   4) Yeniden yukleme (yeni oturum), 6x: otomatik koruma yeniden olcer ve acar.
 'use strict';
@@ -100,7 +100,7 @@ const DURUM = '(function(){ var d = Kalite._durum(), k = window.__kareler.slice(
   ' return { hafif: document.documentElement.getAttribute("data-hafif") === "1", rm: document.querySelector(".phone").classList.contains("reduced-motion"),' +
   ' kayit: JSON.parse(localStorage.getItem("ait_efekt")), olcAcik: d.olcAcik, seri: d.seri, kare: k.length ? k[Math.floor(k.length / 2)] : 0,' +
   ' yavasPay: k.length ? k.filter(function(x){ return x > Kalite._KORU.esik; }).length / k.length : 0,' +
-  ' wordAnim: getComputedStyle(document.querySelector(".word")).animationName }; })()';
+  ' zeminGorsel: getComputedStyle(document.getElementById("screen-home")).backgroundImage.indexOf("home-bg") >= 0 }; })()';
 
 // Suzul'u ac ve kosuyu baslat (kismasiz); sayfa yeniden yuklenirse depo korunur (yeni oturum)
 async function suzulAc(b, temiz) {
@@ -164,14 +164,14 @@ function satir(ad, k, r) {
       assert.deepStrictEqual(b.hatalar, []);
     });
 
-    await deneA('6x: bayrak acilir ve kaydedilir; 6x 10 sn + 1x 8 sn daha geri kapanmaz (salinim yok); acikken dekor animasyonu durur', async () => {
+    await deneA('6x: bayrak acilir ve kaydedilir; 6x 10 sn + 1x 8 sn daha geri kapanmaz (salinim yok); acikken zemin sekilleri kalkar', async () => {
       await suzulAc(b, true);
       const r = await oyna(b, 6, 40000, z => z.hafif);
       satir('suzul 6x (acilana kadar)', 6, r);
       assert.strictEqual(r.z.hafif, true, '6x 40 sn icinde acilmadi');
       assert.deepStrictEqual(r.z.kayit, { v: 1, elle: null, oto: true });
       assert.strictEqual(r.z.rm, true, '.phone.reduced-motion turemedi');
-      assert.strictEqual(r.z.wordAnim, 'none', 'ana ekran dekor animasyonu durmadi');
+      assert.strictEqual(r.z.zeminGorsel, false, 'ana ekran zemin sekilleri kalkmadi');
       assert.strictEqual(r.z.olcAcik, false, 'acildiktan sonra olcum durmadi');
       const r2 = await oyna(b, 6, 10000); satir('suzul 6x (acildiktan sonra)', 6, r2);
       const r3 = await oyna(b, 1, 8000); satir('suzul 1x (acildiktan sonra)', 1, r3);
@@ -184,7 +184,7 @@ function satir(ad, k, r) {
       const z = await b.deger(DURUM);
       assert.deepStrictEqual([z.hafif, z.rm, z.kayit.elle, z.kayit.oto], [false, false, false, false], JSON.stringify(z));
       assert.strictEqual(await b.deger('document.getElementById("efektSwitch").getAttribute("aria-checked")'), 'false');
-      assert.strictEqual(z.wordAnim, 'wordFloat', 'dekor animasyonu geri gelmedi');
+      assert.strictEqual(z.zeminGorsel, true, 'zemin gorseli geri gelmedi');
       const r = await oyna(b, 6, 15000); satir('suzul 6x (elle kapali)', 6, r);
       assert.deepStrictEqual(r.gecmis, [[0, false]], 'ayni oturumda yeniden acildi');
       assert.strictEqual(r.z.olcAcik, false, 'elle kapaliyken olcum calisiyor');
