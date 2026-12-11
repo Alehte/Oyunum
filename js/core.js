@@ -289,7 +289,16 @@
       if(dist < closestDist){ closestDist = dist; closest = card; }
     });
     gameCards.forEach(card => card.classList.toggle('active', card === closest));
+    if(closest !== oynaKart){
+      oynaKart = closest;
+      const ad = closest && closest.querySelector('.game-label');
+      if(oynaAd) oynaAd.textContent = ad ? ad.textContent : '';
+    }
   }
+  // birincil eylem "Oyna": secili (ortadaki) oyun kartini acar; kartlarin kendi tiklama akisi aynen calisir
+  const oynaBtn = document.getElementById('oynaBtn'), oynaAd = document.getElementById('oynaAd');
+  let oynaKart = null;
+  if(oynaBtn) oynaBtn.addEventListener('click', () => { if(oynaKart) oynaKart.click(); });
   // role="button" kartlar klavyeyle de acilsin (Enter / Bosluk)
   gameCards.forEach(card => card.addEventListener('keydown', (e) => {
     if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); card.click(); }
