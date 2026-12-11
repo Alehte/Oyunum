@@ -1772,15 +1772,17 @@
     -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
     filter:drop-shadow(0 3px 8px rgba(4,12,26,.75));}
 
-  .mk-govde{flex:1; overflow-y:auto; padding:var(--s-1) var(--s-4) var(--s-6); -webkit-overflow-scrolling:touch;
+  /* yan bosluk 14 px SABIT: kart onizlemelerinin olcusu buna bagli (tools/atesBocegiTemaTest.js 360 px denetimi) */
+  .mk-govde{flex:1; overflow-y:auto; padding:var(--s-1) 14px var(--s-6); -webkit-overflow-scrolling:touch;
     overscroll-behavior:contain; scrollbar-width:none;}
   .mk-govde::-webkit-scrollbar{width:0;}
 
   /* --- ust sekmeler: magaza / envanter --- */
-  .mk-ustsekme{display:flex; gap:var(--s-1); margin:var(--s-1) var(--s-4) var(--s-2); background:rgba(8,14,28,.6);
+  /* dikey olculer SABIT (2+6 px dis, 10+10 px ic): envanter kartlarinin konumu tools/atesBocegiTemaTest.js referansiyla ayni kalmali */
+  .mk-ustsekme{display:flex; gap:6px; margin:2px 14px 6px; background:rgba(8,14,28,.6);
     border-radius:999px; padding:4px; border:1px solid var(--cam-kenar); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);}
   .mk-ustsekme button{flex:1; background:none; border:none; color:var(--ink-soft);
-    font-family:'Fredoka',sans-serif; font-size:var(--fs-orta); font-weight:500; min-height:40px;
+    font-family:'Fredoka',sans-serif; font-size:var(--fs-orta); line-height:16px; font-weight:500; padding:10px 0;
     border-radius:var(--r-tam); cursor:pointer; transition:background .16s ease, color .16s ease;}
   .mk-ustsekme button.aktif{background:rgb(var(--vurgu-rgb) / .16); color:var(--vurgu);}
 
@@ -1824,7 +1826,7 @@
 
   /* --- bolum basligi --- */
   .mk-bolum-basligi{display:flex; align-items:baseline; justify-content:space-between;
-    margin:var(--s-5) var(--s-1) var(--s-3); font-size:var(--fs-alt); font-weight:600; color:var(--yazi-1); letter-spacing:.01em;}
+    margin:22px 2px 10px; height:17px; font-size:var(--fs-alt); line-height:17px; font-weight:600; color:var(--yazi-1); letter-spacing:.01em;}   /* yukseklik eskiyle ayni (17 px) */
   .mk-bolum-basligi em{font-style:normal; font-size:var(--fs-kucuk); font-weight:500; color:var(--yazi-2);}
   .mk-sayac{font-size:var(--fs-kucuk); font-weight:500; color:var(--vurgu); font-variant-numeric:tabular-nums;}
 
@@ -1861,10 +1863,10 @@
   .mk-sandik-btn.pasif{opacity:.4; cursor:default;}
 
   /* --- tema kartlari: gunun seckisi + envanter ayni karti kullanir --- */
-  .mk-vitrin, .mk-izgara{display:flex; flex-direction:column; gap:var(--s-4);}
+  .mk-vitrin, .mk-izgara{display:flex; flex-direction:column; gap:12px;}
   .mk-vitrin-bos{font-size:var(--fs-govde); color:var(--yazi-2); text-align:center; padding:var(--s-5) 0; line-height:1.45;}
 
-  .mk-kart{position:relative; background:var(--card); border-radius:var(--r-lg); overflow:hidden;
+  .mk-kart{position:relative; background:var(--card); border-radius:16px; overflow:hidden;
     border:1.5px solid var(--kart-renk); box-shadow:0 0 14px -6px var(--kart-renk);}
   .mk-kart[data-nadirlik="siradan"], .mk-sonuc-kart[data-nadirlik="siradan"]  {--kart-renk:var(--n-siradan);}
   .mk-kart[data-nadirlik="nadir"], .mk-sonuc-kart[data-nadirlik="nadir"]      {--kart-renk:var(--n-nadir);}
@@ -1878,7 +1880,8 @@
   /* uzun envanter listesi: ekran disindaki kartlar boyanmaz/yerlesmez (kart kendi golgesini yine cizer; ici zaten overflow:hidden) */
   .mk-izgara .mk-kart{content-visibility:auto; contain-intrinsic-size:auto 165px;}
 
-  .mk-kart-alt{display:flex; align-items:center; gap:var(--s-3); padding:var(--s-3) var(--s-4) var(--s-4);}
+  /* kart yuksekligi sabit: alt bolum 10 + 40 (dugme) + 12 px */
+  .mk-kart-alt{display:flex; align-items:center; gap:var(--s-3); padding:10px var(--s-4) 12px;}
   .mk-kart-bilgi{flex:1; min-width:0;}
   .mk-ad{font-size:var(--fs-alt); font-weight:600; color:var(--yazi-1); line-height:1.2;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -1886,7 +1889,7 @@
     color:var(--kart-renk); margin-top:3px;}
   .mk-kart-eylem{flex:0 0 auto; display:flex; flex-direction:column; align-items:stretch; gap:4px; min-width:132px;}
 
-  .mk-btn{width:100%; border:none; border-radius:var(--r-tam); padding:0 var(--s-3); min-height:44px;
+  .mk-btn{width:100%; border:none; border-radius:var(--r-tam); padding:0 var(--s-3); min-height:40px;
     font-family:'Fredoka',sans-serif; font-weight:600; font-size:var(--fs-orta); cursor:pointer;
     display:flex; align-items:center; justify-content:center; gap:6px;}
   .mk-btn img{width:16px; height:16px; display:block;}
