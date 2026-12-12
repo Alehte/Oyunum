@@ -52,6 +52,17 @@
   <div class="phone">
     <div class="notch"></div>
 
+    <!-- ACILIS PERDESI (js/intro.js): soguk acilista bir kez; yoksa / hata olursa kalkar (style.css 6 sn CSS guvenligi var).
+         Studyo adi js/intro.js STUDYO_ADI sabitinden yazilir. Oyun yuklemesini beklemez. -->
+    <div class="intro" id="intro" aria-hidden="true">
+      <div class="intro-zemin"></div>
+      <div class="intro-sahne">
+        <div class="intro-studyo"><span class="intro-isik"></span><span class="intro-ad" id="introAd"></span><span class="intro-cizgi"></span></div>
+        <div class="intro-logo"></div>
+      </div>
+    </div>
+    <script src="js/intro.js"></script>
+
     <div class="screens-wrap" id="screensWrap">
 
       <!-- ============ HOME ============ -->

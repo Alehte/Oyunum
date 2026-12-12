@@ -48,6 +48,7 @@ var CEKIRDEK = [
   'style.css',
   'manifest.json',
   'js/kalite.js',
+  'js/intro.js',
   'js/core.js',
   'js/reklamAyar.js',
   'js/reklam.js',
