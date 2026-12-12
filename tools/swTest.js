@@ -59,8 +59,9 @@ function ortamKur(secenek) {
     if (yol === 'index.html' && secenek.agSayfa) return secenek.agSayfa;
     return 'dosya:' + yol;
   }
-  function fetch(istek) {
-    istekler.push(istek);
+  const ayarlar = [];                 // fetch'e verilen ikinci arguman (init), istekler ile ayni sirada
+  function fetch(istek, ayar) {
+    istekler.push(istek); ayarlar.push(ayar);
     const yol = goreliYol(anahtar(istek));
     if (secenek.agYok) return Promise.reject(new TypeError('Failed to fetch'));
     if (secenek.eksik && secenek.eksik.indexOf(yol) >= 0) return Promise.resolve(yanit('', 404));
@@ -142,7 +143,7 @@ function ortamKur(secenek) {
     assert.ok(soz, 'respondWith cagrilmadi: ' + adres);
     return soz;
   }
-  return { ctx, kasalar, istekler, tetikle, gezin, iste, secenek, sayac };
+  return { ctx, kasalar, istekler, ayarlar, tetikle, gezin, iste, secenek, sayac };
 }
 const KAPSAM = 'https://ornek.test/Oyunum/';
 
@@ -552,6 +553,28 @@ dene('gezinme: kendi onbellegi var, index.html eksik, ag yok: diger surumun sayf
       assert.strictEqual(y.govde, 'diger:index');
       assert.deepStrictEqual(goruntu(kendi), once);
     });
+  }));
+
+dene('surum.json (yeni surum uyarisi): NETWORK-ONLY: cache:no-store ile agdan, onbellege yazilmaz / okunmaz, listelerde yok', () =>
+  kurulu().then(o => {
+    assert.ok(HEPSI.indexOf('surum.json') < 0, 'surum.json onbellek listesinde');
+    const kendi = o.kasalar.get(o.ctx.ONBELLEK);
+    // onbellekte (yanlislikla) eski bir kopya olsa bile okunmaz
+    kendi.set('surum.json', { govde: 'ESKI', status: 200, clone() { return this; } });
+    const once = goruntu(kendi), n = o.istekler.length;
+    return o.iste(KAPSAM + 'surum.json').then(y => {
+      assert.strictEqual(y.govde, 'dosya:surum.json', 'onbellekten okundu: ' + y.govde);
+      assert.strictEqual(o.istekler.length, n + 1);
+      assert.strictEqual(o.ayarlar[o.ayarlar.length - 1].cache, 'no-store');
+      return new Promise(r => setImmediate(r));
+    }).then(() => assert.deepStrictEqual(goruntu(kendi), once, 'onbellek degisti'));
+  }));
+
+dene('surum.json: ag yoksa onbellekten DONMEZ, istek hata verir (uyari sessizce atlanir)', () =>
+  kurulu().then(o => {
+    o.kasalar.get(o.ctx.ONBELLEK).set('surum.json', { govde: 'ESKI', status: 200, clone() { return this; } });
+    o.secenek.agYok = true;
+    return o.iste(KAPSAM + 'surum.json').then(() => { throw new Error('hata beklenirdi'); }, e => assert.ok(/Failed to fetch/.test(e.message)));
   }));
 
 console.log('servis calisani (sw.js)');

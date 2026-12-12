@@ -33,6 +33,8 @@ jobs:
         run: |
           mkdir _site
           cp index.html gizlilik.html style.css manifest.json sw.js _site/
+          # surum.json: yeni surum uyarisi (js/surumUyari.js) bunu okur; YALNIZ Play'de yayinlandiktan sonra guncellenir (docs/ANDROID-DERLEME.md)
+          cp surum.json _site/
           cp launchericon-*.png _site/
           cp -r js img fonts _site/
           cp -r .well-known _site/
