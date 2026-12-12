@@ -111,6 +111,7 @@ function kur(o) {
     location: Object.assign({ protocol: 'https:', hostname: 'localhost' }, o.konum || {}, { search: o.search || '' }),
     AppStore: { get: (k, d) => d, set() {} }
   });
+  if (o.intro !== undefined) win.AppIntro = { bitti: o.intro };   // js/intro.js: false = acilis animasyonu suruyor
   if (o.capacitor) win.Capacitor = o.capacitor(ek);
   else if (o.yerel !== false) win.Capacitor = { isNativePlatform: () => true, Plugins: ek ? { AdMob: ek } : {} };
   win.document = doc;
@@ -153,6 +154,37 @@ dene('riza gerekli: requestConsentInfo -> showConsentForm -> initialize (PG, tes
   assert.strictEqual(k.R._admob().durum, 'tamam');
   assert.strictEqual(k.R.dugmeDurumu('ikinci_sans'), 'hazir');
   assert.strictEqual(k.R.hazirMi('gecis'), true);
+});
+
+dene('acilis animasyonu (intro) suruyorken: requestConsentInfo hemen baslar, rizaFormu intro bitince GOSTERILIR', async () => {
+  const k = kur({ intro: false, ekAyar: { riza: { status: 'REQUIRED', isConsentFormAvailable: true, canRequestAds: false } } });
+  await bekle(k);
+  assert.strictEqual(k.ek.say('requestConsentInfo'), 1, 'UMP baslatmasi intro beklememeli');
+  assert.strictEqual(k.ek.say('showConsentForm'), 0, 'form intro surerken gosterildi');
+  await k.saat.ilerle(2000);
+  assert.strictEqual(k.ek.say('showConsentForm'), 0, 'form intro bitmeden gosterildi (2 sn)');
+  k.win.AppIntro.bitti = true; k.win.yay('intro-bitti');
+  await bekle(k);
+  assert.deepStrictEqual(k.ek.cagrilar.map(c => c.ad).slice(0, 3), ['requestConsentInfo', 'showConsentForm', 'initialize']);
+  assert.strictEqual(k.R._admob().durum, 'tamam');
+});
+
+dene('intro takilirsa (olay gelmez) 4,5 sn sonra rizaFormu yine de gosterilir: riza akisi kilitlenmez', async () => {
+  const k = kur({ intro: false, ekAyar: { riza: { status: 'REQUIRED', isConsentFormAvailable: true, canRequestAds: false } } });
+  await bekle(k);
+  await k.saat.ilerle(4400);
+  assert.strictEqual(k.ek.say('showConsentForm'), 0);
+  await k.saat.ilerle(200);
+  assert.strictEqual(k.ek.say('showConsentForm'), 1);
+  assert.strictEqual(k.R._admob().durum, 'tamam');
+});
+
+dene('intro yoksa ya da bitmisse rizaFormu beklemeden gosterilir', async () => {
+  for (const intro of [undefined, true]) {
+    const k = kur({ intro, ekAyar: { riza: { status: 'REQUIRED', isConsentFormAvailable: true, canRequestAds: false } } });
+    await bekle(k);
+    assert.strictEqual(k.ek.say('showConsentForm'), 1, 'intro=' + intro);
+  }
 });
 
 dene('riza gerekmedi: form yok, initialize var; npa hic gonderilmez', async () => {

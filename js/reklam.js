@@ -285,6 +285,20 @@ window.Reklam = (function () {
     }
   }
 
+  // Acilis animasyonu (window.AppIntro) suruyorsa 'intro-bitti' olayini bekler; yoksa ya da bittiyse hemen devam.
+  // Animasyon takilirsa 4,5 sn sonra beklemeyi birakir: riza akisi asla kilitlenmez.
+  function introBekle() {
+    return new Promise(function (coz) {
+      try {
+        var w = typeof window !== 'undefined' ? window : null;
+        if (!w || !w.AppIntro || w.AppIntro.bitti !== false || typeof w.addEventListener !== 'function') { coz(); return; }
+        var t = setTimeout(bit, 4500);
+        function bit() { clearTimeout(t); try { w.removeEventListener('intro-bitti', bit); } catch (e) { /* yok */ } coz(); }
+        w.addEventListener('intro-bitti', bit);
+      } catch (e) { coz(); }
+    });
+  }
+
   function rizaVeBaslat() {
     if (!eklenti || hazirlik.durum === 'calisiyor' || hazirlik.durum === 'tamam') return;
     hazirlik.durum = 'calisiyor';
@@ -293,7 +307,8 @@ window.Reklam = (function () {
         rizaBilgisi(bilgi);
         if (bilgi && bilgi.status === 'REQUIRED' && bilgi.isConsentFormAvailable === true) {
           // kullanici etkilesimi: zaman asimi yok
-          return cagir('showConsentForm').then(function (b) { rizaBilgisi(b); return b; });
+          // Form, acilis animasyonu (js/intro.js) bitene kadar bekler; UMP BASLATMASI (requestConsentInfo) beklemez.
+          return introBekle().then(function () { return cagir('showConsentForm'); }).then(function (b) { rizaBilgisi(b); return b; });
         }
         return bilgi;
       })
