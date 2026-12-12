@@ -207,17 +207,38 @@ function denetle(www) {
 
 // ---------------------------------------------------------------------------------------------------------------------
 
+// build.gradle'daki versionCode / versionName'i okur (yoksa null). Yuklu surum bilgisi icin: @capacitor/app kurulu degil.
+function surumOku(kok) {
+  const g = path.join(kok, 'android', 'app', 'build.gradle');
+  if (!fs.existsSync(g)) return null;
+  const s = fs.readFileSync(g, 'utf8');
+  const c = /versionCode\s+(\d+)/.exec(s), n = /versionName\s+"([^"]+)"/.exec(s);
+  return c && n ? { versionCode: Number(c[1]), versionName: n[1] } : null;
+}
+
+// www/index.html'deki <!--SURUM_BILGI--> isaretini sabit bir betikle degistirir (yalniz www; kaynak index.html degismez).
+function surumYaz(kok, wwwDizin) {
+  const bilgi = surumOku(kok);
+  if (!bilgi) return { atlandi: true };
+  const dosya = path.join(wwwDizin, 'index.html');
+  const h = fs.readFileSync(dosya, 'utf8');
+  if (h.indexOf('<!--SURUM_BILGI-->') < 0) return { atlandi: true };
+  fs.writeFileSync(dosya, h.replace('<!--SURUM_BILGI-->', '<script>window.AppSurum=' + JSON.stringify(bilgi) + ';</script>'));
+  return Object.assign({ atlandi: false }, bilgi);
+}
+
 // Tum adimlar. Doner: { kopyalanan, beklenenSayi, eksik, admob }. Eksik varsa hata atmaz; cagiran karar verir.
 function hazirla(secenek) {
   secenek = secenek || {};
   const kok = secenek.kok || KOK;
   const kopyalanan = wwwKur(kok, WWW);
+  const surum = surumYaz(kok, path.join(kok, WWW));
   const d = denetle(path.join(kok, WWW));
   const admob = admobYaz({ kok, ayarKaynagi: secenek.ayarKaynagi });
-  return { kopyalanan, beklenenSayi: d.beklenen.size, eksik: d.eksik, admob };
+  return { kopyalanan, beklenenSayi: d.beklenen.size, eksik: d.eksik, admob, surum };
 }
 
-module.exports = { hazirla, admobIdOku, admobXml, admobYaz, denetle, htmlReferanslari, oyunDosyalari, BEYAZ_LISTE, ADMOB_XML, UYGULAMA_ID };
+module.exports = { hazirla, surumOku, surumYaz, admobIdOku, admobXml, admobYaz, denetle, htmlReferanslari, oyunDosyalari, BEYAZ_LISTE, ADMOB_XML, UYGULAMA_ID };
 
 if (require.main === module) {
   try {

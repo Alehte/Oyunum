@@ -234,5 +234,16 @@ dene('.gitignore: hassas / uretilen dosyalar disarida, kaynaklar iceride (git ch
     .forEach(y => assert.strictEqual(dene_(y), 1, 'dislanmamali: ' + y));
 });
 
+dene('surum: www/index.html build.gradle surumunu sabit olarak tasir; kaynak index.html ve surum.json ile tutarli', () => {
+  const g = oku('android/app/build.gradle');
+  const kod = Number(/versionCode\s+(\d+)/.exec(g)[1]), ad = /versionName\s+"([^"]+)"/.exec(g)[1];
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(H.surumOku(KOK))), { versionCode: kod, versionName: ad });
+  const w = fs.readFileSync(path.join(WWW, 'index.html'), 'utf8');
+  assert.ok(w.indexOf('window.AppSurum=' + JSON.stringify({ versionCode: kod, versionName: ad })) >= 0, 'www/index.html AppSurum yok');
+  assert.ok(w.indexOf('<!--SURUM_BILGI-->') < 0, 'isaret kalmis');
+  assert.ok(oku('index.html').indexOf('<!--SURUM_BILGI-->') >= 0, 'kaynakta isaret yok');
+  assert.deepStrictEqual(JSON.parse(oku('surum.json')), { versionCode: kod, versionName: ad }, 'surum.json build.gradle ile ayni degil');
+});
+
 console.log(gecti + '/' + (gecti + kaldi) + ' deneme gecti');
 if (kaldi) process.exitCode = 1;
