@@ -45,7 +45,8 @@
        market altin. Diger renkler geri cekilir (dusuk doygunluk / opaklik).
      - Cam kart dili (ayarlar, market): yari saydam zemin + ince kenar + yumusak golge (--cam-*).
      ======================================================= */
-  .phone{
+  /* :root + .phone: telefon cercevesinin DISINDAKI ogeler (acilis perdesi, fps gostergesi vb.) de ayni jetonlari kullanir */
+  :root, .phone{
     --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px;
     --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:24px; --r-tam:999px;
     --fs-kucuk:13px; --fs-govde:14px; --fs-orta:16px; --fs-alt:18px; --fs-baslik:22px; --fs-buyuk:30px;
@@ -63,7 +64,7 @@
   }
   /* vurgudan TURETILEN jetonlar: ekran kendi --vurgu / --vurgu-rgb degerini verirse burada yeniden hesaplanir
      (ozel ozellikteki var() tanimlandigi ogede cozulur; yalniz .phone'da olsa ekran vurgusu yansimazdi) */
-  .phone, .app-screen{
+  :root, .phone, .app-screen{
     --parilti-1:0 0 10px rgb(var(--vurgu-rgb) / .28);
     --parilti-2:0 0 18px rgb(var(--vurgu-rgb) / .45);
     --cam-kenar-guclu:rgb(var(--vurgu-rgb) / .55);
@@ -115,7 +116,7 @@
     color:var(--ink); display:flex; align-items:center; justify-content:center; cursor:pointer;
   }
   /* ortak ikon olcusu: geri dugmesi ikonu 18 px, cizgi 2 px (ekranlar ayni gorunur) */
-  .back-btn svg{width:18px; height:18px; stroke-width:2.2;}
+  .back-btn svg{width:18px; height:18px; stroke-width:2;}
   /* ortak devre disi gorunumu */
   .back-btn:disabled, .restart-btn:disabled, .hint-btn:disabled, .mk-btn:disabled, .rk-satir-btn:disabled, .danger-btn:disabled{opacity:.45; cursor:default;}
   .app-coin{width:1em; height:1em; vertical-align:-0.15em; object-fit:contain;}
