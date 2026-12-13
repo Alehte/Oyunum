@@ -151,11 +151,11 @@ dene('Ayarlar alt bilgisindeki surum build.gradle versionName ile ayni; gizlilik
   assert.ok(!(cfg.server && (cfg.server.allowNavigation || cfg.server.url)), 'capacitor.config server.allowNavigation / url: gizlilik sayfasi WebView icinde acilir');
 });
 
-dene('build.gradle: applicationId, versionCode 4, versionName "1.0.3"; SDK: minSdk >= 26, targetSdk >= 35 (acikca bagli), compileSdk >= targetSdk', () => {
+dene('build.gradle: applicationId, versionCode 5, versionName "1.0.4"; SDK: minSdk >= 26, targetSdk >= 35 (acikca bagli), compileSdk >= targetSdk', () => {
   const b = oku('android/app/build.gradle');
   assert.ok(/applicationId "com\.alehte\.allintogether"/.test(b), 'applicationId');
-  assert.ok(/^\s*versionCode 4\s*$/m.test(b), 'versionCode 4 degil');
-  assert.ok(/^\s*versionName "1\.0\.3"\s*$/m.test(b), 'versionName 1.0.3 degil');
+  assert.ok(/^\s*versionCode 5\s*$/m.test(b), 'versionCode 5 degil');
+  assert.ok(/^\s*versionName "1\.0\.4"\s*$/m.test(b), 'versionName 1.0.4 degil');
   assert.ok(/^\s*targetSdkVersion rootProject\.ext\.targetSdkVersion\s*$/m.test(b), 'targetSdkVersion build.gradle defaultConfig icinde yok');
   const v = oku('android/variables.gradle');
   const sayi = ad => Number((new RegExp(ad + '\\s*=\\s*(\\d+)').exec(v) || [])[1]);
@@ -234,7 +234,7 @@ dene('.gitignore: hassas / uretilen dosyalar disarida, kaynaklar iceride (git ch
     .forEach(y => assert.strictEqual(dene_(y), 1, 'dislanmamali: ' + y));
 });
 
-dene('surum: www/index.html build.gradle surumunu sabit olarak tasir; kaynak index.html ve surum.json ile tutarli', () => {
+dene('surum: www/index.html build.gradle surumunu sabit olarak tasir; surum.json build.gradle surumunu gecmez (Play yayinindan sonra guncellenir)', () => {
   const g = oku('android/app/build.gradle');
   const kod = Number(/versionCode\s+(\d+)/.exec(g)[1]), ad = /versionName\s+"([^"]+)"/.exec(g)[1];
   assert.deepStrictEqual(JSON.parse(JSON.stringify(H.surumOku(KOK))), { versionCode: kod, versionName: ad });
@@ -242,7 +242,8 @@ dene('surum: www/index.html build.gradle surumunu sabit olarak tasir; kaynak ind
   assert.ok(w.indexOf('window.AppSurum=' + JSON.stringify({ versionCode: kod, versionName: ad })) >= 0, 'www/index.html AppSurum yok');
   assert.ok(w.indexOf('<!--SURUM_BILGI-->') < 0, 'isaret kalmis');
   assert.ok(oku('index.html').indexOf('<!--SURUM_BILGI-->') >= 0, 'kaynakta isaret yok');
-  assert.deepStrictEqual(JSON.parse(oku('surum.json')), { versionCode: kod, versionName: ad }, 'surum.json build.gradle ile ayni degil');
+  const sj = JSON.parse(oku('surum.json'));
+  assert.ok(Number.isInteger(sj.versionCode) && sj.versionCode <= kod && typeof sj.versionName === 'string', 'surum.json build.gradle surumunu geciyor ya da bozuk');
 });
 
 console.log(gecti + '/' + (gecti + kaldi) + ' deneme gecti');
