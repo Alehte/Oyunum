@@ -205,13 +205,14 @@ const LOGO_GORUNUR = 'getComputedStyle(document.querySelector("#screen-home .ico
       assert.strictEqual(await b.deger('window.AppIntro && window.AppIntro.bitti === false'), false);
     });
 
-    await deneA('5b) ?intro=1 zorlar: oturum bayragi ve otomasyon engeline ragmen perde gorunur', async () => {
+    await deneA('5b) ?intro=1 zorlar: oturum bayragi ve otomasyon engeline ragmen perde DOMda; atlaninca kalkar', async () => {
       await b.git('/?intro=1');
-      await b.bekle('window.AppIntro', 8000);
-      assert.strictEqual(await b.deger('window.AppIntro.bitti === false || window.AppIntro.bitti === true'), true);
-      assert.strictEqual(await b.deger('!!document.getElementById("intro") || window.AppIntro.bitti === true'), true);
-      const goruldu = await b.deger('window.AppIntro.bitti === false');
-      assert.strictEqual(goruldu, true, 'zorlanan intro baslamadi');
+      // Yarisa bagli degil: perde DOM'da bulunana ve intro sürerken (bitti === false) beklenir; ardindan atlatilir
+      await b.bekle('!!document.getElementById("intro") && window.AppIntro && window.AppIntro.bitti === false', 6000);
+      await b.deger('window.AppIntro.atla()');
+      await b.bekle(PERDE_YOK, 2000);
+      assert.strictEqual(await b.deger('window.AppIntro.bitti'), true, 'atlandiktan sonra bitti olmali');
+      assert.strictEqual(await b.deger(PERDE_YOK), true, 'perde DOMdan kalkmadi');
     });
 
     await deneA('6) "Efektleri azalt" (hafif): yalniz ~0,5 sn solma, studyo adi gorunmez, toplam <= 1 sn', async () => {
