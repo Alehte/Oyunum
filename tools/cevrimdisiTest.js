@@ -78,6 +78,7 @@ const HARIC = {
   // android/, www/, node_modules/ VARLIK_DIZIN'de olmadigi icin zaten taranmaz.
   'package.json': 'npm proje tanimi (Capacitor bagimliliklari, npm run hazirla / sync); calisma zamaninda istenmez',
   'package-lock.json': 'npm kilit dosyasi; calisma zamaninda istenmez',
+  'surum.json': 'yeni surum uyarisi verisi; NETWORK-ONLY (sw.js onbellege almaz), yalniz yerel uygulama okur, cevrimdisiyken sessizce atlanir',
   'capacitor.config.json': 'Capacitor yapilandirmasi (appId, webDir); cap sync android/ icine kopyalar, sayfa istemez'
 };
 // Kokte varlik sayilan uzantilar (alt dizinlerde her dosya varlik sayilir)
@@ -91,7 +92,8 @@ const JS_DINAMIK = new RegExp("(['\"])(?:\\./)?(?:" + VARLIK_DIZIN.join('|') + "
 const JS_HARICI = /(['"`])((?:https?:)?\/\/[^'"`\s]+)\1/g;
 const ATLA = /^(#|data:|blob:|mailto:|tel:|javascript:|about:)/i;
 // XML ad alani tanimlayicilari (createElementNS): adres gibi gorunur ama hic istenmez
-const AD_ALANI = /^https?:\/\/www\.w3\.org\/(2000\/svg|1999\/xlink|1999\/xhtml|XML\/1998\/namespace)$/;
+// Ayrica js/surumUyari.js'in iki sabit adresi: surum.json (NETWORK-ONLY, onbellege girmez; yalniz yerel uygulamada) ve Play baglantisi.
+const AD_ALANI = /^(https?:\/\/www\.w3\.org\/(2000\/svg|1999\/xlink|1999\/xhtml|XML\/1998\/namespace)|https:\/\/alehte\.github\.io\/Oyunum\/surum\.json|https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.alehte\.allintogether)$/;
 
 // Dosya diskte TAM bu adla (buyuk/kucuk harf dahil) var mi? Windows'ta existsSync harf duyarsiz; GitHub Pages duyarli.
 function tamAdlaVar(kok, goreli) {

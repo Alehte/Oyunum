@@ -313,7 +313,13 @@ window.Reklam = (function () {
         return bilgi;
       })
       .then(izinliyseBaslat)
-      .then(null, function () { hazirlik.durum = 'hata'; });
+      .then(null, function () { hazirlik.durum = 'hata'; })
+      .then(function () { rizaBitti(); });
+  }
+
+  // Riza akisi (UMP formu dahil) sona erdi: js/surumUyari.js gibi dinleyiciler formun ustune binmesin diye haber verilir.
+  function rizaBitti() {
+    try { window.AppRizaBitti = true; window.dispatchEvent(new CustomEvent('riza-bitti')); } catch (e) { /* eski WebView / test */ }
   }
 
   // bilgi: riza bilgisi. canRequestAds true ise (gerekirse) initialize + on yukleme.

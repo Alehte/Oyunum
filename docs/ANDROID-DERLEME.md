@@ -150,6 +150,9 @@ Uygulama imzalama** sayfasındaki **Yükleme anahtarı sertifikası** ile karş�
 1. Play Console > uygulama > **Test edin ve yayınlayın > Kapalı test** > ilgili kanal > **Yeni sürüm oluştur**.
 2. `app-release.aab` dosyasını yükle. versionCode 2 olduğu için önceki (1) sürümün üstüne kabul edilir.
 3. Sürüm notunu yaz, incelemeye gönder.
+4. Yeni sürüm Play'de **YAYINLANDIKTAN sonra** repo kökündeki `surum.json` (`versionCode` / `versionName`, build.gradle ile aynı)
+   güncellenip push edilir; oyundaki "Yeni sürüm var" uyarısı bunu okur. Yayın öncesi güncellenirse oyuncular henüz
+   inemeyen bir sürüm için uyarılır. Dosya GitHub Pages ile yayınlanır: https://alehte.github.io/Oyunum/surum.json
 
 Her yeni yüklemede `android/app/build.gradle` içindeki `versionCode` değerini **bir artır**
 (3, 4, ...). `versionName` görünen sürümdür, istediğin gibi değiştirebilirsin.
