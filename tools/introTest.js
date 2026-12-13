@@ -4,7 +4,7 @@
 // Statik: markup / sw listesi / tek sabit (STUDYO_ADI) / animasyonlar yalniz transform + opacity / reklam.js UMP bekleme.
 // Headless Chrome (CDP, yerel sunucu; yoksa ATLANDI):
 //   1) otomasyon altinda (webdriver) intro gosterilmez, perde hemen kalkar
-//   2) ?intro=1: perde gorunur, ~2,5 sn icinde biter, perde DOM'dan kalkar, gercek logo gorunur, 'intro-bitti' gelir,
+//   2) ?intro=oto: perde gorunur, ~2,5 sn icinde biter, perde DOM'dan kalkar, gercek logo gorunur, 'intro-bitti' gelir,
 //      ucus ani logo ana ekrandaki logonun gercek konumuna iner (FLIP hedefi), toplam sure <= 3 sn
 //   3) dokunma: perde 600 ms icinde kalkar
 //   4) tek seferlik: ayni oturumda yeniden yukleme / yeniden gezinme tekrar gostermez
@@ -139,9 +139,9 @@ const LOGO_GORUNUR = 'getComputedStyle(document.querySelector("#screen-home .ico
       assert.deepStrictEqual(b.hatalar, []);
     });
 
-    await deneA('2) ?intro=1: perde gorunur, <= 3 sn icinde biter, FLIP hedefi gercek logonun konumu, perde kalkar, gercek logo gorunur, olay gelir', async () => {
+    await deneA('2) ?intro=oto: perde gorunur, <= 3 sn icinde biter, FLIP hedefi gercek logonun konumu, perde kalkar, gercek logo gorunur, olay gelir', async () => {
       await b.deger('sessionStorage.clear()');
-      await b.git('/?intro=1');
+      await b.git('/?intro=oto');
       await b.bekle('window.AppIntro', 3000);
       assert.strictEqual(await b.deger('window.AppIntro.bitti'), false, 'intro basladi ama bitti=true');
       assert.strictEqual(await b.deger('!!document.getElementById("intro")'), true, 'perde yok');
@@ -165,7 +165,7 @@ const LOGO_GORUNUR = 'getComputedStyle(document.querySelector("#screen-home .ico
 
     await deneA('3) FLIP hedefi: ucusun son anahtar karesi gercek logonun merkez / olcegine esit (sabit piksel degil)', async () => {
       await b.deger('sessionStorage.clear()');
-      await b.git('/?intro=1');
+      await b.git('/?intro=oto');
       await b.bekle('document.getAnimations().some(function(a){ var k = a.effect && a.effect.target; return k && k.className === "intro-logo" && a.effect.getKeyframes().some(function(f){ return /translate/.test(f.transform || ""); }); })', 5000);
       const o = await b.deger('(function(){ var a = document.getAnimations().filter(function(a){ var k = a.effect && a.effect.target; return k && k.className === "intro-logo" && a.effect.getKeyframes().some(function(f){ return /translate/.test(f.transform || ""); }); })[0];' +
         ' var kf = a.effect.getKeyframes(), son = /translate\\(([-\\d.e]+)px,\\s*([-\\d.e]+)px\\) scale\\(([-\\d.e]+)\\)/.exec(kf[kf.length - 1].transform);' +
@@ -180,7 +180,7 @@ const LOGO_GORUNUR = 'getComputedStyle(document.querySelector("#screen-home .ico
 
     await deneA('4) dokunma: perde 600 ms icinde kalkar, olay gelir, gercek logo gorunur', async () => {
       await b.deger('sessionStorage.clear()');
-      await b.git('/?intro=1');
+      await b.git('/?intro=oto');
       await b.bekle('window.AppIntro && document.getElementById("intro")', 3000);
       await sleep(400);
       await b.deger('document.getElementById("intro").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))');
@@ -193,21 +193,30 @@ const LOGO_GORUNUR = 'getComputedStyle(document.querySelector("#screen-home .ico
 
     await deneA('5) tek seferlik: ayni oturumda yeniden yukleme ve yeniden gezinme intro gostermez', async () => {
       await b.deger('sessionStorage.clear()');
-      await b.git('/?intro=1');
+      await b.git('/?intro=oto');
       await b.bekle('window.AppIntro && window.AppIntro.bitti === true', 6000);
       await b.gonder('Page.reload'); await sleep(300);
       await b.bekle('window.AppEkran', 8000);
       assert.strictEqual(await b.deger(PERDE_YOK), true, 'yeniden yuklemede perde');
       assert.strictEqual(await b.deger('window.AppIntro && window.AppIntro.bitti === false'), false);
-      await b.git('/?intro=1');
+      await b.git('/?intro=oto');
       await b.bekle('window.AppEkran', 8000);
       assert.strictEqual(await b.deger(PERDE_YOK), true, 'yeniden gezinmede perde');
       assert.strictEqual(await b.deger('window.AppIntro && window.AppIntro.bitti === false'), false);
     });
 
+    await deneA('5b) ?intro=1 zorlar: oturum bayragi ve otomasyon engeline ragmen perde gorunur', async () => {
+      await b.git('/?intro=1');
+      await b.bekle('window.AppIntro', 8000);
+      assert.strictEqual(await b.deger('window.AppIntro.bitti === false || window.AppIntro.bitti === true'), true);
+      assert.strictEqual(await b.deger('!!document.getElementById("intro") || window.AppIntro.bitti === true'), true);
+      const goruldu = await b.deger('window.AppIntro.bitti === false');
+      assert.strictEqual(goruldu, true, 'zorlanan intro baslamadi');
+    });
+
     await deneA('6) "Efektleri azalt" (hafif): yalniz ~0,5 sn solma, studyo adi gorunmez, toplam <= 1 sn', async () => {
       await b.deger('sessionStorage.clear()');
-      await b.git('/?intro=1&kalite=dusuk');
+      await b.git('/?intro=oto&kalite=dusuk');
       await b.bekle('window.AppIntro', 3000);
       assert.strictEqual(await b.deger('getComputedStyle(document.querySelector(".intro-sahne")).display'), 'none');
       await b.bekle('window.AppIntro.bitti === true', 3000);
@@ -220,7 +229,7 @@ const LOGO_GORUNUR = 'getComputedStyle(document.querySelector("#screen-home .ico
     await deneA('7) hata: hedef logo yoksa (FLIP olculemez) intro sessizce biter, ana ekran acik kalir', async () => {
       await b.deger('sessionStorage.clear()');
       await b.gonder('Page.addScriptToEvaluateOnNewDocument', { source: 'document.addEventListener("DOMContentLoaded", function(){ if (/hedefsiz/.test(location.search)) { var i = document.querySelector("#screen-home .icon-main"); if (i) i.className = i.className.replace("icon-main", "x-main"); } });' });
-      await b.git('/?intro=1&hedefsiz=1');
+      await b.git('/?intro=oto&hedefsiz=1');
       await b.bekle('window.AppIntro && window.AppIntro.bitti === true', 7000);
       assert.strictEqual(await b.deger(PERDE_YOK), true);
       assert.strictEqual(await b.deger('document.documentElement.classList.contains("intro-aktif")'), false);

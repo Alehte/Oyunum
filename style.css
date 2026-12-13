@@ -246,11 +246,12 @@
     text-align:center; line-height:1.25; text-shadow:0 1px 2px rgba(0,0,0,.9), 0 0 8px rgba(2,8,18,.9);}
 
   /* --- ana ekran eylemleri: tek birincil (Oyna), iki ikincil (Market, Ayarlar) --- */
-  .ana-eylem{flex:0 0 auto; display:flex; flex-direction:column; gap:var(--s-3); padding:var(--s-4) var(--s-5) clamp(var(--s-5), 6vh, 56px);}
-  /* --- "Yeni sürüm var" kartı (js/surumUyari.js): akışta, Oyna'nın üstünde; hiçbir şeyi örtmez, dokunmayı engellemez.
+  .ana-eylem{position:relative; flex:0 0 auto; display:flex; flex-direction:column; gap:var(--s-3); padding:var(--s-4) var(--s-5) clamp(var(--s-5), 6vh, 56px);}
+  /* --- "Yeni sürüm var" kartı (js/surumUyari.js): Oyna'nın hemen üstünde KAPLAMA (position:absolute): yerleşimi / Oyna düğmesini kaydırmaz, geçici ve kapatılabilir.
          Yalnız opacity animasyonu; hafif kipte / hareket azaltılmışta animasyonsuz. --- */
-  .surum-kart{display:flex; align-items:center; justify-content:space-between; gap:var(--s-3); padding:var(--s-2) var(--s-3) var(--s-2) var(--s-4);
-    background:var(--cam-zemin); border:1px solid var(--cam-kenar); border-radius:var(--r-md); box-shadow:var(--cam-golge);
+  .surum-kart{position:absolute; left:var(--s-5); right:var(--s-5); bottom:100%; margin-bottom:var(--s-2); z-index:5;
+    display:flex; align-items:center; justify-content:space-between; gap:var(--s-3); padding:var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+    background:var(--cam-zemin-duz); border:1px solid var(--cam-kenar); border-radius:var(--r-md); box-shadow:var(--cam-golge);
     animation:surumGir .35s ease-out both;}
   .surum-kart[hidden]{display:none;}
   .surum-yazi{font-size:var(--fs-govde); font-weight:600; color:var(--yazi-1);}

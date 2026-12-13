@@ -11,7 +11,7 @@
 //    animasyonlar Web Animations ile derleyicide calisir. Yalniz UMP rizasinin GOSTERILMESI intro bitene kadar bekler
 //    (js/reklam.js introBekle: 'intro-bitti' olayi; en cok 4,5 sn sonra beklemeyi birakir).
 //  - Yalniz soguk acilista: sessionStorage 'ait_intro' bayragi + sayfa 'navigate' ile acilmis olmali (yeniden yukleme /
-//    geri-ileri / arka plandan donus tekrar gostermez). Otomasyon altinda (webdriver / HeadlessChrome) gosterilmez: ?intro=1 yalniz bu engeli kaldirir, ?intro=0 kapatir.
+//    geri-ileri / arka plandan donus tekrar gostermez). Otomasyon altinda (webdriver / HeadlessChrome) gosterilmez: ?intro=1 ZORLA gosterir (her kurali gecer), ?intro=oto yalniz bu engeli kaldirir (testler), ?intro=0 kapatir.
 //  - "Efektleri azalt" (html[data-hafif], prefers-reduced-motion'i da icerir): yalniz ~0,5 sn yumusak solma.
 //  - Herhangi bir hatada intro sessizce biter, ana ekran acilir; style.css'teki CSS guvenligi 6 sn sonra perdeyi her durumda kaldirir.
 (function () {
@@ -44,8 +44,11 @@
     try {
       var q = location.search || '';
       if (/[?&]intro=0(&|$)/.test(q)) return true;
-      // otomasyon (webdriver) altinda gosterilmez; ?intro=1 yalniz bu engeli kaldirir (tek seferlik kurallari gecerli kalir)
-      if (otomasyon() && !/[?&]intro=1(&|$)/.test(q)) return true;
+      // ?intro=1: ZORLA goster (tek seferlik / yeniden yukleme / otomasyon kurallarinin hepsini gecer; gelistirme icin)
+      if (/[?&]intro=1(&|$)/.test(q)) return false;
+      // ?intro=oto: yalniz otomasyon engelini kaldirir, dogal tek seferlik kurallar gecerli kalir (testler icin)
+      if (otomasyon() && !/[?&]intro=oto(&|$)/.test(q)) return true;
+      // Varsayilan (parametresiz; yerel Capacitor uygulamasi ve web ayni): yalniz SOGUK ACILIS, oturumda BIR KEZ.
       var nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
       if (nav && nav.type && nav.type !== 'navigate') return true;
       if (window.sessionStorage.getItem(BAYRAK)) return true;

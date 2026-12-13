@@ -138,6 +138,8 @@ dene('statik: sw önbellek listesinde; surum.json listelerde yok; index betiği 
 });
 dene('statik: CSS yalniz opacity animasyonu, hafif / azaltilmis harekette kapali', () => {
   const css = oku('style.css');
+  assert.ok(/.surum-kart{position:absolute;[^}]*bottom:100%/.test(css), 'kart kaplama olmali (yerlesimi kaydirmaz)');
+  assert.ok(/.ana-eylem{position:relative;/.test(css));
   assert.ok(/@keyframes surumGir\{from\{opacity:0;\} to\{opacity:1;\}\}/.test(css));
   assert.ok(/html\[data-hafif="1"\] \.surum-kart[^{]*\{animation:none;\}/.test(css));
   assert.ok(/prefers-reduced-motion: reduce\)\{\.surum-kart\{animation:none;\}\}/.test(css));
