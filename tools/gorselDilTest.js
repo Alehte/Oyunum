@@ -116,5 +116,41 @@ dene('B: iki satirlik ekran basliklari (--fs-ekran) Ayarlar ve Market, eski .mk-
   assert.ok(/\.ekran-baslik\{[^}]*font-size:var\(--fs-ekran\)/.test(B) && !/mk-title/.test(CSS) && !/mk-title/.test(idx));
 });
 
+const C = CSS.slice(CSS.indexOf('GECE (aşama C-1)'), CSS.indexOf('HAFIF MOD'));
+dene('C: oyun kabugu / secim / sonuc bloklari jeton kullanir; blur, parilti golgesi, sonsuz animasyon yok', () => {
+  assert.ok(C.length > 6000, 'C blogu bulunamadi');
+  assert.ok(!/blur\(/.test(CSS) && !/backdrop-filter:\s*(?!none)/.test(CSS), 'style.css blur / backdrop-filter');
+  assert.ok(!/infinite/.test(C), 'sonsuz animasyon');
+  assert.ok(!/box-shadow:\s*0 0 \d/.test(C), 'renkli parilti golgesi');
+  (C.match(/@keyframes [A-Za-z]+\{[^@]*?\}\s*\}|@keyframes [A-Za-z]+\{[^}]*\}[^}]*\}/g) || []).forEach(k =>
+    assert.ok(!/box-shadow|filter/.test(k), 'keyframes box-shadow/filter: ' + k.slice(0, 30)));
+});
+dene('C: oyun renkleri tek isik: 5 ekran grubu --vurgu atar, kontrast >= 7:1 (yuzeyde)', () => {
+  ['2048', 'kacis', 'tempo', 'sirala', 'ates'].forEach(k => {
+    assert.ok(new RegExp('--vurgu:var\\(--oyun-' + k).test(C), 'vurgu ' + k);
+    assert.ok(oran(jeton('oyun-' + k), jeton('yuzey')) >= 7 || oran(jeton('oyun-' + k), jeton('gece')) >= 7, 'kontrast ' + k);
+  });
+  assert.ok(oran(jeton('altin'), jeton('yuzey')) >= 7, 'altin');
+});
+dene('C: geri dugmesi ortak 44 px, oyun ici dugmeler >= 44 px + gorunur odak halkasi', () => {
+  assert.ok(/\.back-btn\{[^}]*width:var\(--dokunma\)[^}]*height:var\(--dokunma\)/.test(C));
+  assert.ok(/min-height:var\(--dokunma\)/.test(C) && /outline:var\(--odak-halka\)/.test(C));
+});
+dene('C: 7 secim ekraninda iki satirlik ekran basligi; eski bd/kc/ss baslik siniflari yok', () => {
+  const idx = oku('index.html');
+  assert.strictEqual((idx.match(/class="ekran-baslik ekran-baslik-sec"/g) || []).length, 7);
+  assert.ok(!/class="(bd-title|kc-map-title|ss-map-title)"/.test(idx));
+});
+dene('C: pencereler --perde orteu + --yuzey kart, sonuc basliklari --fs-ekran, karanlik->isik yalniz opacity, hafif/reduced-motion kapatir', () => {
+  assert.ok(/background:var\(--perde\)/.test(C) && /\.ra-card[^{]*\{background:var\(--yuzey\)/.test(C));
+  assert.ok(/\.kc-big-text[^{]*\{[^}]*font-size:var\(--fs-ekran\)/.test(C));
+  assert.ok(/@keyframes geceIsik\{from\{opacity:0;\} to\{opacity:1;\}\}/.test(C));
+  assert.ok(/html\[data-hafif="1"\] :is\([^)]*\)\.show::before\{display:none;\}/.test(C) && /\.phone\.reduced-motion :is\([^)]*\)\.show::before/.test(C));
+});
+dene('C: pasif dugme/kart opacity yerine renk jetonu', () => {
+  assert.ok(/--yazi-pasif/.test(C) && /--yuzey-pasif/.test(C));
+  assert.ok(/\.kc-mode-card, \.ss-mode-card\)\.locked\{filter:none; opacity:1;/.test(C));
+});
+
 console.log(gecti + '/' + (gecti + kaldi) + ' deneme gecti');
 if (kaldi) process.exitCode = 1;

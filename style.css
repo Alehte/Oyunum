@@ -1087,7 +1087,7 @@
   background:linear-gradient(160deg, rgba(140,160,220,.26), rgba(30,28,60,.42));
   border:2.5px solid rgba(190,208,245,.45); border-radius:22px;
   box-shadow:0 14px 28px -16px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.22);
-  backdrop-filter:blur(3px);
+
   transition:transform .16s ease;
 }
 .ss-mode-card:active{transform:scale(.975);}
@@ -1678,7 +1678,7 @@
 
 .sso-sonuc{position:absolute; inset:0; z-index:40; display:none;
   align-items:center; justify-content:center; padding:0 22px;
-  background:rgba(8,7,22,.72); backdrop-filter:blur(3px);}
+  background:rgba(8,7,22,.72);}
 .sso-sonuc.show{display:flex;}
 .sso-sonuc-kart{position:relative; overflow:hidden;
   width:100%; max-width:290px; text-align:center; padding:24px 20px 20px;
@@ -1707,7 +1707,7 @@
    ======================================================= */
 .sso-tanitim{position:absolute; inset:0; z-index:44; display:flex;
   align-items:center; justify-content:center; padding:0 26px;
-  background:rgba(8,7,22,.55); backdrop-filter:blur(2px); pointer-events:none;}
+  background:rgba(8,7,22,.55); pointer-events:none;}
 .sso-tanitim-kart{text-align:center; will-change:transform;
   animation:ssoTanitimGir .45s cubic-bezier(.34,1.5,.5,1);}
 @keyframes ssoTanitimGir{
@@ -1733,7 +1733,7 @@
 
 .sso-diyagram{position:absolute; inset:0; z-index:46; display:flex;
   align-items:center; justify-content:center; padding:0 20px;
-  background:rgba(8,7,22,.78); backdrop-filter:blur(3px);}
+  background:rgba(8,7,22,.78);}
 .sso-dg-kart{width:100%; max-width:320px; padding:20px 18px 16px;
   max-height:86%; overflow-y:auto; scrollbar-width:none;
   border-radius:24px; border:2.5px solid rgba(190,208,245,.4);
@@ -2759,6 +2759,71 @@ html[data-hafif="1"] :is(#screen-2048-boards, #screen-game-2048, #screen-tempo, 
 html[data-hafif="1"] :is(.kc-mode-card, .ss-mode-card)::before{opacity:0; transition:none;}
 .phone.reduced-motion :is(.kc-mode-card, .ss-mode-card)::before{transition:none;}
 @media (prefers-reduced-motion: reduce){ :is(.kc-mode-card, .ss-mode-card)::before{transition:none;} }
+
+/* =======================================================
+   GECE (aşama C-3): SONUÇ, KUTLAMA, DURAKLAT VE AÇILIR PENCERELER
+   Koyu örtü (--perde), --yuzey kart, 18 px köşe, tek birincil düğme (oyun rengi), blur / backdrop-filter YOK.
+   Kutlama: karanlıktan ışığa — yalnız opacity / transform; hafif kip ve reduced-motion kapatır.
+   ======================================================= */
+:is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask, .sso-tanitim){
+  background:var(--perde); border-radius:0; -webkit-backdrop-filter:none; backdrop-filter:none;}
+.sso-tanitim{background:rgb(4 7 16 / .6);}
+.kc-overlay{background:var(--perde) !important;}   /* kcOverlay satır içi yeşil örtüyü de ezer */
+.resume-ask.kutlama{background:var(--perde);}
+
+/* karanlıktan ışığa: örtünün arkasında oyun renginin tek ışığı (opacity ile belirir) */
+:is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask).show::before{
+  content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:var(--uyan-isik); animation:geceIsik .7s ease both;}
+@keyframes geceIsik{from{opacity:0;} to{opacity:1;}}
+
+/* pencere kartları */
+.ra-card, :is(.ss-sonuc-kart, .sso-sonuc-kart){background:var(--yuzey); border:1px solid var(--cizgi); border-radius:var(--r-lg); box-shadow:none;
+  padding:var(--s-5); max-width:300px;}
+.ra-title{font-size:var(--fs-alt); color:var(--yazi-1); text-shadow:none;}
+.ra-sub{font-size:var(--fs-govde); color:var(--yazi-2);}
+.ra-btns{gap:var(--s-3); margin-top:var(--s-5);}
+
+/* düğmeler: tek birincil (oyun rengi, düz), ikincil --yuzey + çizgi; hepsi ≥ 44 px */
+:is(.overlay button, .tp-over button, .ab-ortu button, .ra-btns button, .ss-sonuc-btn, .sso-sonuc-btn, .kc-overlay button, .kc-btn-retry, .kc-btn-back){
+  min-height:var(--dokunma); border-radius:var(--r-md) !important; font-family:var(--font); font-size:var(--fs-orta) !important; font-weight:600 !important;
+  box-shadow:none !important; text-shadow:none;}
+:is(.overlay button, .tp-over button, .ab-ortu button:not(.ikincil), .ra-yes, .ss-sonuc-btn.birincil, .sso-sonuc-btn.birincil, .kc-overlay button, .kc-btn-retry){
+  background:var(--vurgu) !important; color:var(--vurgu-yazi) !important; border:none !important;}
+:is(.ra-no, .ab-ortu button.ikincil, .ss-sonuc-btn:not(.birincil), .sso-sonuc-btn:not(.birincil), .kc-btn-back){
+  background:var(--yuzey) !important; color:var(--yazi-1) !important; border:1px solid var(--cizgi) !important;}
+:is(.overlay button, .tp-over button, .ab-ortu button, .ra-btns button, .ss-sonuc-btn, .sso-sonuc-btn, .kc-overlay button, .kc-btn-retry, .kc-btn-back):focus-visible{
+  outline:var(--odak-halka); outline-offset:var(--s-1);}
+.kc-fail-btns{gap:var(--s-3); max-width:280px;}
+
+/* büyük başlıklar: --fs-ekran, iki satıra kırılabilir, düz renk (harf başına gradyan/kontur yok) */
+:is(.kc-big-text, .tp-over .big, .overlay .msg, .ab-ortu-baslik, .ss-sonuc-baslik, .sso-sonuc-baslik, .sso-tanitim-ana){
+  font-family:var(--font); font-weight:600; font-size:var(--fs-ekran); line-height:1.05; color:var(--yazi-1);
+  -webkit-text-stroke:0; text-shadow:none; filter:none; text-align:center; overflow-wrap:anywhere;}
+.kc-big-text span{color:var(--yazi-1) !important;}
+.kc-big-text{padding:0 var(--s-3);}
+.overlay .msg, .tp-over .big{display:block;}
+:is(.tp-over .sub, .overlay .sub, .ab-sonsatir, .ss-sonuc-metin, .sso-sonuc-metin, .ab-not, .sso-tanitim-alt, .sso-tanitim-ust){
+  font-size:var(--fs-govde); color:var(--yazi-2); text-shadow:none;}
+.overlay .rekor-baslik{font-size:var(--fs-baslik); margin-bottom:0;}
+.overlay .rekor-baslik span{color:var(--vurgu) !important;}
+
+/* skor hiyerarşisi: net sonuç büyük, kalem satırları sessiz; büyük boşluk */
+:is(.overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc){gap:var(--s-5);}
+.ab-sonpuan{font-size:var(--fs-hero); font-weight:600; color:var(--yazi-1);}
+.ab-kz-satir, .ab-kz-toplam{font-size:var(--fs-govde); color:var(--yazi-2);}
+.ab-kz-satir b, .ab-kz-toplam b, .ab-kz-toplam span, :is(.ss-sonuc-odul, .sso-sonuc-odul, .tp-over-odul, .kc-win-gold){color:var(--altin);}
+.ab-kz-toplam{border-top-color:var(--cizgi);}
+.ss-sonuc-yildiz .dolu, .sso-sonuc-yildiz .dolu{color:var(--altin); text-shadow:none;}
+.ss-sonuc-yildiz, .sso-sonuc-yildiz{color:var(--cizgi);}
+.tp-over-eski{opacity:1; color:var(--yazi-3); font-size:var(--fs-govde);}
+
+/* kutlama: konfeti kapalı (tek ışık + büyük başlık yeter) */
+.kc-confetti{display:none;}
+
+/* hareket: hafif kip, reduced-motion ve kare hızı koruması yeni ışığı kapatır */
+html[data-hafif="1"] :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask).show::before{display:none;}
+.phone.reduced-motion :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask).show::before{display:none;}
+@media (prefers-reduced-motion: reduce){ :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask).show::before{display:none;} }
 
 /* =======================================================
    HAFIF MOD — "Efektleri azalt" (js/kalite.js yazar: html[data-hafif="1"]; TEK bayrak)

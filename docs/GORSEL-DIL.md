@@ -79,3 +79,15 @@ C seçim ekranları, D oyun içi çerçeve (HUD / duraklat / sonuç / kutlama), 
 - **Dosya silme yetkisi yok:** `img/home-bg.webp` diskte duruyor; `sw.js` listesinden çıkarıldı, `cevrimdisiTest` HARIC tablosuna gerekçeyle eklendi. Silme komutu aşama E'de ayrıca istenecek.
 - **Blur:** oyun sırasında / kayan listede olmaması kuralı gereği market sekme çubuğundaki `backdrop-filter` kalktı (opak yüzey). Sırala Dur oyun içi 4 blur'lu katman (aşama D'de, oyun alanı dışı olanlar).
 - **Gövde ≥14 px:** `--fs-govde` 14 px; stil dosyasında hâlâ 14 px altı ~65 yazı boyutu var (oyun içi etiketler dahil). Ekranlar yeniden yazılırken (B–D) jetonlara bağlanacak; A'da yerleşime dokunulmadı.
+
+## 5. Aşama C durumu (oyun kabuğu, seçim, sonuç, pencereler)
+
+Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, Sırala Dur mavi, Karanlıkta Süzül sarı; oyun rengi ekranda tek `--vurgu` (`--oyun-isik` radial-gradient + opacity, başka parıltı yok).
+- **Geri düğmesi** tek ortak bileşen: 44 px, `--yuzey`, çizgi; oyun içi duraklat/yeniden/ipucu düğmeleri ≥44 px + `--odak-halka`.
+- **Seçim ekranları** (7): iki satırlık `--fs-ekran` başlık (`ekran-baslik-sec`), `--yuzey` kartlar, 18 px köşe; yol animasyonu ve dekor katmanları (yağmur, orman, yıldız) kapalı.
+- **Sonuç / kutlama / duraklat / devam sorusu:** `--perde` örtü, `--yuzey` kart, tek birincil düğme (oyun rengi), ikincil `--yuzey`+çizgi; net skor `--fs-hero`; kutlama karanlıktan ışığa (`geceIsik`, yalnız opacity); konfeti kapalı.
+- **Blur:** `style.css`'te `backdrop-filter` kalmadı (Sırala Dur'daki 4 tanesi kaldırıldı).
+- **Pasif:** `opacity`/`filter` yerine `--yazi-pasif` / `--yuzey-pasif`.
+- **Yeni jeton:** `--altin` (ödül/altın metni, ≥7:1).
+- Hafif kip, `.phone.reduced-motion` ve `prefers-reduced-motion` yeni ışığı kapatır.
+- **Ertelenen:** ateş böceği (aşama D); 14 px altı eski yazı boyutlarının kalanı; `img/susirala-bg.webp` hâlâ eski kuralda bağlı (görünmez), kaldırma aşama E.

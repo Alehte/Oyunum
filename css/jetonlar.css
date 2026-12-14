@@ -18,6 +18,7 @@
   --cizgi:rgba(255,255,255,.08);
   --yazi-1:#ECEFF6;          /* 17.2:1 (gece), 15.5:1 (yüzey) */
   --yazi-2:#BAC4DA;          /* 11.6:1 */
+  --altin:#FFD166;          /* altın/ödül rengi (10.9:1 yüzeyde) */
   --yazi-3:#98A4BC;          /* 7.9:1 (gece), 7.1:1 (yüzey) — en soluk küçük yazı tonu */
   --yazi-soluk:#5A6682;      /* 3.4:1 — YALNIZ büyük başlık (>= 24 px) */
   --isik:#FFD36B;            /* ateş böceği ışığı */
