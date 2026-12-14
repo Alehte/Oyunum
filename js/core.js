@@ -35,7 +35,7 @@
       from.removeEventListener('transitionend', done);
       clearTimeout(settleTimer);
       from.classList.add('offstage');
-      from.style.opacity = '';
+      from.style.opacity = ''; to.style.transitionDelay = '';
       from.style.willChange = ''; to.style.willChange = '';
       navBusy = false;
       if(pendingPop){ const p = pendingPop; pendingPop = null; p(); }
@@ -65,6 +65,9 @@
   window.BOLUM_GECIS_MS = 1800;
   // Ekran degisti haberi (window 'appekran', detail.ekran): ornegin js/kalite.js acik oneri penceresini gizler.
   function ekranHaber(){ try{ window.dispatchEvent(new CustomEvent('appekran', { detail: { ekran: aktifEkran } })); }catch(e){ console.error(e); } }
+  // gecis dili (docs/GORSEL-DIL.md, asama D): giden ekran hizla solar, gelen ekran kisa bir karanliktan sonra isiga cikar.
+  // Yalniz transform / opacity; hafif modda style.css transition:none (settle 20 ms).
+  const GECIS_PX = 28, GECIS_BEKLE = '0s, .07s';
   function slideForward(fromKey, toKey){
     const from = screens[fromKey], to = screens[toKey];
     aktifEkran = toKey;
@@ -72,8 +75,8 @@
     to.classList.remove('offstage');
     // kayma + solma (yalniz transform / opacity). Hafif modda gecis yok: style.css html[data-hafif="1"] .app-screen
     // (ve ayni bayraktan turen .phone.reduced-motion) transition:none; settleTimer 20 ms.
-    to.style.transition = 'none'; to.style.transform = 'translateX(100%)'; to.style.opacity = '.35'; void to.offsetWidth; to.style.transition = '';
-    requestAnimationFrame(() => { from.style.transform = 'translateX(-100%)'; from.style.opacity = '.35'; to.style.transform = 'translateX(0)'; to.style.opacity = ''; });
+    to.style.transition = 'none'; to.style.transform = 'translateX(' + GECIS_PX + 'px)'; to.style.opacity = '0'; void to.offsetWidth; to.style.transition = ''; to.style.transitionDelay = GECIS_BEKLE;
+    requestAnimationFrame(() => { from.style.transform = 'translateX(-' + GECIS_PX + 'px)'; from.style.opacity = '0'; to.style.transform = 'translateX(0)'; to.style.opacity = ''; });
     armScreenSettle(from, to);
   }
   function slideBack(fromKey, toKey){
@@ -82,8 +85,8 @@
     efektDur(); ekranHaber();
     if(EKRAN_YENILE[toKey]){ try{ EKRAN_YENILE[toKey](); }catch(e){ console.error(e); } }
     to.classList.remove('offstage');
-    to.style.transition = 'none'; to.style.transform = 'translateX(-100%)'; to.style.opacity = '.35'; void to.offsetWidth; to.style.transition = '';
-    requestAnimationFrame(() => { from.style.transform = 'translateX(100%)'; from.style.opacity = '.35'; to.style.transform = 'translateX(0)'; to.style.opacity = ''; });
+    to.style.transition = 'none'; to.style.transform = 'translateX(-' + GECIS_PX + 'px)'; to.style.opacity = '0'; void to.offsetWidth; to.style.transition = ''; to.style.transitionDelay = GECIS_BEKLE;
+    requestAnimationFrame(() => { from.style.transform = 'translateX(' + GECIS_PX + 'px)'; from.style.opacity = '0'; to.style.transform = 'translateX(0)'; to.style.opacity = ''; });
     armScreenSettle(from, to);
   }
   // ============ OYUN DOSYALARINI TEMBEL YUKLEME ============
@@ -159,6 +162,14 @@
   const yukleOrtu = document.getElementById('yukleOrtu');
   const anaToast = document.getElementById('anaToast');
   let yukleniyor = false, anaToastId = null;
+  // yukleme ekrani: ates bocegi (js/atesBocegiIsik.js) kucuk bir sekiz cizerek dolasir; gorunur olmayinca durur
+  function yukleIsik(ac){
+    const A = window.AtesBocegiIsik; if(!A) return;
+    if(!ac){ A.birak(yukleOrtu); return; }
+    const merkez = () => ({ x: yukleOrtu.clientWidth / 2, y: yukleOrtu.clientHeight / 2 - 34 });
+    A.ac(yukleOrtu, { gecici: true, sureklikle: true, hiz: 2.4, dokunma: false, gorunur: () => yukleOrtu.classList.contains('show'),
+      dinlenme: merkez, alan: () => { const m = merkez(); return { x: m.x - 44, y: m.y - 16, w: 88, h: 32 }; } });
+  }
   function anaMesaj(metin){
     anaToast.textContent = metin;
     anaToast.classList.add('gorunur');
@@ -171,12 +182,12 @@
     if(yukleniyor) return;
     yukleniyor = true;
     // hizli baglantida gosterge hic gorunmesin diye kisa bir gecikmeyle acilir
-    const gosterge = setTimeout(() => yukleOrtu.classList.add('show'), 160);
+    const gosterge = setTimeout(() => { yukleOrtu.classList.add('show'); yukleIsik(true); }, 160);
     oyunYukle(ad).then(devam, () => {
       anaMesaj('Oyun yüklenemedi. Bağlantını kontrol edip tekrar dene.');
     }).then(() => {
       clearTimeout(gosterge);
-      yukleOrtu.classList.remove('show');
+      yukleOrtu.classList.remove('show'); yukleIsik(false);
       yukleniyor = false;
     });
   }
@@ -307,8 +318,33 @@
   updateActiveCard();
   // panel acilip kapanirken kare olcumu (js/kalite.js otomatik koruma) bekler
   function panelGecisi(){ if(window.Kalite && window.Kalite.bekle) window.Kalite.bekle(); }
-  function openSheet(){ panelGecisi(); sheet.classList.add('show'); sheetBackdrop.classList.add('show'); }
-  function closeSheet(){ panelGecisi(); sheet.classList.remove('show'); sheetBackdrop.classList.remove('show'); }
+  function openSheet(){ panelGecisi(); sheet.classList.add('show'); sheetBackdrop.classList.add('show'); ayarIsik(true); }
+  function closeSheet(){ panelGecisi(); sheet.classList.remove('show'); sheetBackdrop.classList.remove('show'); ayarIsik(false); }
+  // Ayarlar: ates bocegi AKTIF ogenin (son dokunulan satir, yoksa ilk acik anahtar) soluna konar; satira dokununca oraya gider
+  let ayarSatir = null;
+  function ayarIsik(ac){
+    const A = window.AtesBocegiIsik; if(!A) return;
+    if(!ac){ A.birak(sheet); return; }
+    A.ac(sheet, { giris: true, basla: { x: sheet.clientWidth + 16, y: 28 }, gorunur: () => sheet.classList.contains('show'),
+      dinlenme: () => {
+        const acik = sheet.querySelector('.switch[aria-checked="true"]');
+        const satir = ayarSatir || (acik && acik.closest('.set-item')) || sheet.querySelector('.set-item');
+        const p = satir ? A.olc(sheet, satir, 0, 0.5) : { x: 18, y: 60 };
+        return { x: p.x - 9, y: p.y };
+      } });
+  }
+  sheet.addEventListener('click', (e) => {
+    const s = e.target.closest('.set-item, .volume-row');
+    if(s){ ayarSatir = s; if(window.AtesBocegiIsik) window.AtesBocegiIsik.hedefYenile(); }
+  });
+  // intro bitince: ates bocegi logodan kivrilarak gecer, bir sure konar, solar (ana ekranda kalici degil; cok degil)
+  window.addEventListener('intro-bitti', () => {
+    const A = window.AtesBocegiIsik, home = document.getElementById('screen-home'), logo = home && home.querySelector('.icon-main');
+    if(!A || !logo) return;
+    A.ac(home, { gecici: true, giris: true, dokunma: false, omur: 4600, basla: { x: -24, y: logo.getBoundingClientRect().top - home.getBoundingClientRect().top + 40 },
+      gorunur: () => aktifEkran === 'home' && !sheet.classList.contains('show'),
+      dinlenme: () => { const p = A.olc(home, logo, 0.9, 0.12); return { x: p.x, y: p.y }; } });
+  });
   settingsRow.addEventListener('click', openSheet);
   settingsRow.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' ') openSheet(); });
   sheetClose.addEventListener('click', closeSheet);

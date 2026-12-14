@@ -22,6 +22,7 @@
   --yazi-3:#98A4BC;          /* 7.9:1 (gece), 7.1:1 (yüzey) — en soluk küçük yazı tonu */
   --yazi-soluk:#5A6682;      /* 3.4:1 — YALNIZ büyük başlık (>= 24 px) */
   --isik:#FFD36B;            /* ateş böceği ışığı */
+  --isik-rgb:255 211 107;    /* #FFD36B, rgb() içinde alfa için */
   --isik-sicak:#FFF4D2;
   --isik-yazi:#1A1204;       /* ışık rengi üstündeki yazı */
   --izgara:#5EE08F;          /* neon ızgara çizgisi */

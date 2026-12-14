@@ -2830,6 +2830,38 @@ html[data-hafif="1"] :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .
 .phone.reduced-motion :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask).show::before{display:none;}
 @media (prefers-reduced-motion: reduce){ :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask).show::before{display:none;} }
 
+/* @@BLOK:D */
+/* =======================================================
+   GECE (aşama D): ATEŞ BÖCEĞİ (js/atesBocegiIsik.js) + GEÇİŞLER
+   Ateş böceği: radial-gradient + opacity, konum yalnız transform (JS). box-shadow / filter / blur yok; ekranda en fazla bir tane.
+   Geçişler karanlıktan ışığa: yalnız opacity + transform. Hafif kip ve reduced-motion anlık / sabit.
+   ======================================================= */
+.ates-isik{position:absolute; left:0; top:0; width:0; height:0; z-index:50; pointer-events:none; opacity:0; transition:opacity .5s ease;}
+.ates-isik.acik{opacity:1;}
+.ates-isik-hale{position:absolute; left:-44px; top:-44px; width:88px; height:88px; border-radius:50%;
+  background:radial-gradient(closest-side, rgb(var(--isik-rgb) / .26), rgb(var(--isik-rgb) / .08) 58%, rgb(var(--isik-rgb) / 0));}
+.ates-isik-nokta{position:absolute; left:-4px; top:-4px; width:8px; height:8px; border-radius:50%;
+  background:radial-gradient(closest-side, var(--isik-sicak) 0 38%, var(--isik) 72%, rgb(var(--isik-rgb) / 0));}
+html[data-hafif="1"] .ates-isik, .phone.reduced-motion .ates-isik{transition:none;}
+@media (prefers-reduced-motion: reduce){ .ates-isik{transition:none;} }
+
+/* ekran geçişi: giden ekran hızla solar, gelen ekran kısa bir karanlıktan sonra ışığa çıkar (core.js: 28 px kayma + .07 s bekleme) */
+.app-screen{transition:transform .24s cubic-bezier(.22,.61,.36,1), opacity .2s ease;}
+
+/* yükleme: dönen halka yerine ateş böceği (core.js yukleIsik); karanlık örtü */
+.yukle-ortu{background:var(--perde); color:var(--yazi-2); font-size:var(--fs-govde);}
+.yukle-ortu i{display:none;}
+
+/* sandık açılışı (marketEkran.js acilisGoster; ödül hesabı ve mantık aynı): karanlık → tek ışık hüzmesi → sandık sallanır → ışık → ödül */
+.mk-sonuc{background:var(--perde); transition:opacity .35s ease;}
+.mk-acilis-huzme{position:absolute; left:50%; top:-150px; width:150px; height:270px; margin-left:-75px; z-index:1; opacity:0; transform-origin:50% 0;
+  background:radial-gradient(ellipse 34% 50% at 50% 32%, rgb(var(--isik-rgb) / .55), rgb(var(--isik-rgb) / 0) 100%);
+  animation:mkHuzme .7s ease-out .22s forwards;}
+@keyframes mkHuzme{from{opacity:0; transform:scaleY(.15);} to{opacity:1; transform:scaleY(1);}}
+@keyframes mkSandikGor{from{opacity:0;} to{opacity:1;}}
+.mk-acilis .mk-sandik-svg{animation:mkSandikGor .4s ease-out .25s both, mkAcilisSalla .5s ease-in-out .75s, mkAcilisSon .32s ease-in 1.25s forwards;}
+.mk-acilis-isik{animation:mkAcilisIsik .45s ease-out 1.15s forwards;}
+
 /* @@BLOK:SON */
 /* =======================================================
    HAFIF MOD — "Efektleri azalt" (js/kalite.js yazar: html[data-hafif="1"]; TEK bayrak)

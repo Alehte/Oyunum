@@ -297,6 +297,7 @@ window.MarketEkran = (function () {
       if (b) modDegistir(b.getAttribute('data-mod'));
     });
     el.govde.addEventListener('click', tikla);
+    el.govde.addEventListener('scroll', isikKaydir, { passive: true });
     el.sonuc.addEventListener('click', function (e) {
       if (e.target.closest('[data-eylem]')) { tikla(e); return; }
       // acilis animasyonu: zemine YA DA kutunun kendisine dokununca odul hemen gorunur (odul zaten kaydedildi)
@@ -325,6 +326,7 @@ window.MarketEkran = (function () {
     el.envanter.style.display = (mod === 'envanter') ? '' : 'none';
     el.govde.scrollTop = 0;
     ciz();
+    if (window.AtesBocegiIsik) window.AtesBocegiIsik.hedefYenile();
   }
 
   // ---------------------------------------------------------------
@@ -480,20 +482,22 @@ window.MarketEkran = (function () {
     el.sonuc.innerHTML = ic;
     onizlemeleriDoldur(el.sonuc);
     el.sonuc.classList.add('gorunur');
+    isikYokla();
     if (sonuc.tur === 'tema') konfeti(sonuc.tema.nadirlik);
   }
 
   // KUTU ACILIS ANIMASYONU (~0,8 sn): kutu sallanir, isik patlar, odul karti belirir. Yalniz transform/opacity
   // (style.css .mk-acilis). Hafif modda (Efektleri azalt) atlanir. Odul M.sandikAc ile ONCEDEN kaydedilir:
   // ekrandan cikilir ya da kapatilirsa hicbir sey kaybolmaz.
-  var ACILIS_MS = 820, acilisId = null, acilisSonuc = null;
+  var ACILIS_MS = 1560, acilisId = null, acilisSonuc = null;
   function acilisGoster(s, sonuc) {
     if (document.documentElement.getAttribute('data-hafif') === '1') { sonucGoster(sonuc); return; }
     clearTimeout(acilisId);
     acilisSonuc = sonuc;
-    el.sonuc.innerHTML = '<div class="mk-acilis" style="--sandik-renk:' + s.renk + ';"><i class="mk-acilis-isik"></i>' +
+    el.sonuc.innerHTML = '<div class="mk-acilis" style="--sandik-renk:' + s.renk + ';"><i class="mk-acilis-huzme"></i><i class="mk-acilis-isik"></i>' +
       sandikSVG(s.renk, koyulastir(s.renk)) + '</div>';
     el.sonuc.classList.add('gorunur');
+    isikYokla();                 // sinematik aciliste ates bocegi sahneyi birakir: tek isik huzmedir
     acilisId = setTimeout(acilisBitir, ACILIS_MS);
   }
   function acilisBitir() {
@@ -504,6 +508,7 @@ window.MarketEkran = (function () {
   }
   // ekran degisince (geri tusu, geri dugmesi, baska yol) bekleyen acilis iptal: zamanlayici temizlenir, ortu kapanir
   window.addEventListener('appekran', function (e) {
+    if (!(e && e.detail && e.detail.ekran === 'market')) isikBirak();
     if (acilisSonuc && !(e && e.detail && e.detail.ekran === 'market')) sonucKapat();
   });
 
@@ -511,6 +516,7 @@ window.MarketEkran = (function () {
     clearTimeout(acilisId); acilisId = null; acilisSonuc = null;
     el.sonuc.classList.remove('gorunur');
     el.sonuc.innerHTML = '';
+    isikYokla();
   }
 
   // ---------------------------------------------------------------
@@ -768,6 +774,46 @@ window.MarketEkran = (function () {
   }
 
   // ---------------------------------------------------------------
+  // ATES BOCEGI (js/atesBocegiIsik.js: tek ortak modul). Ekranda en fazla BIR tane. Konacagi yer, gorunen icerige gore:
+  //   bos vitrin mesaji gorunuyorsa mesajin ustu > sandik gorunuyorsa sandigin kapagi > degilse basligin sag ust boslugu.
+  // Kaydirinca yeni yere yumusakca gider. Yalniz gorunum: odul / sandik mantigina dokunmaz.
+  // ---------------------------------------------------------------
+  function isikHost() { return q('screen-market'); }
+  function isikYokla() { if (window.AtesBocegiIsik) window.AtesBocegiIsik.yokla(); }
+  function isikBirak() { if (window.AtesBocegiIsik) window.AtesBocegiIsik.birak(isikHost()); }
+  function isikYuva(host) {
+    var A = window.AtesBocegiIsik, b = host.querySelector('.mk-baslik');
+    return b ? A.olc(host, b, 0.9, 0.45) : { x: host.clientWidth - 40, y: 80 };
+  }
+  function isikDinlenme(host) {
+    var A = window.AtesBocegiIsik, g = el.govde.getBoundingClientRect();
+    function gorunurMu(r) { return r.height > 0 && r.top >= g.top && r.bottom <= g.bottom; }
+    var bos = mod === 'magaza' && el.vitrin ? el.vitrin.querySelector('.mk-vitrin-bos') : null;
+    if (bos && gorunurMu(bos.getBoundingClientRect())) { var p = A.olc(host, bos, 0.5, 0); return { x: p.x, y: p.y - 14 }; }
+    var sv = mod === 'magaza' && el.sandiklar ? el.sandiklar.querySelector('.mk-sandik-svg') : null;
+    if (sv && gorunurMu(sv.getBoundingClientRect())) { var c = A.olc(host, sv, 0.8, 0.04); return { x: c.x, y: c.y - 4 }; }
+    return isikYuva(host);
+  }
+  function isikAc() {
+    var A = window.AtesBocegiIsik, host = isikHost();
+    if (!A || !host || (window.AppEkran && window.AppEkran.aktif() !== 'market')) return;
+    var yuva = isikYuva(host), hedef = isikDinlenme(host);
+    var yakin = Math.abs(hedef.x - yuva.x) + Math.abs(hedef.y - yuva.y) < 24;
+    A.ac(host, {
+      giris: true, dolasMs: 4200,
+      basla: yakin ? { x: host.clientWidth + 20, y: yuva.y - 24 } : yuva,   // yuvadan (sag ust bosluk) kivrilarak konacagi yere
+      gorunur: function () { return (!window.AppEkran || window.AppEkran.aktif() === 'market') && !el.sonuc.classList.contains('gorunur'); },
+      dinlenme: function () { return isikDinlenme(host); },
+      alan: function () { var r = isikDinlenme(host); return { x: r.x - 30, y: r.y - 20, w: 60, h: 34 }; }
+    });
+  }
+  var isikKaydirmaId = 0;
+  function isikKaydir() {
+    if (isikKaydirmaId) return;
+    isikKaydirmaId = requestAnimationFrame(function () { isikKaydirmaId = 0; if (window.AtesBocegiIsik) window.AtesBocegiIsik.hedefYenile(); });
+  }
+
+  // ---------------------------------------------------------------
   // AC / KAPAT
   // ---------------------------------------------------------------
   function ac() {
@@ -779,6 +825,7 @@ window.MarketEkran = (function () {
     clearInterval(sayacId);
     sayacId = setInterval(sayacYaz, 1000);
     if (typeof slideForward === 'function') slideForward('home', 'market');
+    setTimeout(isikAc, 140);   // gecis oturunca: ates bocegi yuvadan kivrilarak gelir
     if (window.Kalite) window.Kalite.olc();   // sessiz otomatik koruma: market acikken kare suresi olcumu (js/kalite.js)
   }
 
@@ -787,6 +834,7 @@ window.MarketEkran = (function () {
   function kapat() {
     sayaciDurdur();
     sonucKapat();
+    isikBirak();
     if (typeof slideBack === 'function') slideBack('market', 'home');
   }
 
