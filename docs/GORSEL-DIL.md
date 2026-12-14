@@ -101,3 +101,14 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - **Geçişler:** ekran geçişi karanlıktan ışığa (gelen 0→1, 28 px, .07 s bekleme; hafif kipte anlık). Sandık açılışı: karanlık → tek ışık hüzmesi → sandık → ışık → ödül (1,56 sn; ödül/sandık mantığı aynı).
 - **Pencereler:** birincil düğme açık `.birincil` sınıfıyla (`:first-of-type` kalktı).
 - **Ertelenen:** diğer boş durumlar (kilitli bölüm, çevrimdışı) ateş böceği almadı; yalnız Market vitrini.
+
+## 7. Aşama E durumu (cila ve tutarlılık) — dönüşümün sonu
+
+- **Yazı:** 14 px altındaki tüm arayüz yazıları `--fs-govde` (14 px) jetonuna bağlandı (58 `font-size` + 7 `font:` kısaltması). Kalanlar bilerek: market önizleme karosundaki "2" (tema önizleme çizimi, oyun alanı), SVG diyagram metni (SVG birimi), geliştirici FPS göstergesi.
+- **Renk:** en sık tekrarlanan sabit renkler jetona bağlandı (`#EAF0FB`→`--yazi-1`, `#FFD166` ve `#FBE7AE`→`--altin`, `#A9B6D8` / `#B9C6E8` / `#9FB4E8`→`--yazi-2`, `#93A3C4`→`--yazi-3`; 86 yer). Oyun alanının kendi paletleri (tema renkleri, karo, yılan, şişe) jeton dışı kalır.
+- **Ölü CSS:** `yukleDon`, `kcCrawl`, `ssYolAk`, `ssoHazir` animasyonları ve `ssYeniNode` içindeki box-shadow kaldırıldı; `img/susirala-bg.webp` kuralı kalktı (sw.js ve `cevrimdisiTest` listelerinden çıktı; `img/home-bg.webp` ile birlikte DOSYA elle silinecek).
+- **Intro:** `--gece` + ızgara zemin, ışık `--isik` (ateş böceği sıcaklığı), neon yazı/çizgi parıltısı kalktı.
+- **Gizlilik sayfası:** `css/jetonlar.css` jetonları (renk, boşluk, kose, yazı); bağlantılar `--isik`, 44 px geri bağlantısı, odak halkası.
+- **Ateş böceği boş durumu:** Kaçış? ve Sırala Dur seçim ekranlarında Özel kart kilitliyse kilidin üstüne 5 sn konar (ekran başına tek).
+- **Küçük ekran:** 360x640 ve 390x844'te ana ekran, ayarlar, market, envanter, tahta seçimi, mod seçimleri, Tempo Küp ve Karanlıkta Süzül ekranlarında yatay taşma, kesik yazı, 14 px altı yazı yok (ana ekran oyun kartı şeridi bilerek kayar).
+- **Kalan:** 4 px tabanı dışı eski boşluk değerleri ve oyun alanı renkleri (test geometrisi sabit olduğu için dokunulmadı).
