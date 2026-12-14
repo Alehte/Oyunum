@@ -26,6 +26,9 @@
 //   AtesBocegiIsik.hedefYenile()   Dinlenme noktasi degisti (kaydirma, yeniden yerlesim): yumusakca yeni noktaya gider.
 //   AtesBocegiIsik.git(x, y)       Dokunulan yere gider, sonra boslukta dolasir / konar.
 //   AtesBocegiIsik.olc(host, oge, ax, ay)  oge'nin (ax, ay: 0-1) noktasinin host icerik koordinati.
+//   AtesBocegiIsik.yolBoyu(yol, x, y)  SVG yolunda (x, y)'ye en yakin noktanin yol uzunlugu (gecilen yolu isitmak icin).
+//   AtesBocegiIsik.haritaIsik(host, nokta, gorunur)  Bolum haritasi: ates bocegi siradaki bolum dugumunun yanina konar
+//        (host = harita ic kabi, nokta = {x, y, yon}; ayni tek ogeyi kullanir: ekran basina tek, oncelik haritadadir).
 //   AtesBocegiIsik.durum()         { host, mod, calisiyor, sabit } (test / gozlem)
 (function () {
   'use strict';
@@ -156,6 +159,7 @@
     d.dinleyici = null;
   }
 
+  var bekleyenHarita = null;
   var AtesBocegiIsik = {
     olc: function (host, oge, ax, ay) {
       var r = oge.getBoundingClientRect(), h = host.getBoundingClientRect();
@@ -237,13 +241,41 @@
       basla();
     },
 
+    yolBoyu: function (yol, x, y) {
+      var L = yol.getTotalLength(), en = 0, enD = Infinity, i, n = 320, p, dd;
+      for (i = 0; i <= n; i++) {
+        p = yol.getPointAtLength(L * i / n); dd = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+        if (dd < enD) { enD = dd; en = L * i / n; }
+      }
+      return en;
+    },
+
+    // Harita ekrani gorunmuyorken (cizim, ekran gecisinden ONCE yapilir) mevcut ates bocegini calmaz: harita gorunur olunca
+    // ('appekran') konar. Gorunuyorsa (geri donus) hemen konar.
+    haritaIsik: function (host, nokta, gorunur) {
+      var yon = nokta.yon || 1, hedef = { x: nokta.x + yon * 40, y: nokta.y - 8 };
+      var sec = {
+        giris: true, dolasMs: 4200, dokunma: false, gorunur: gorunur,
+        basla: { x: nokta.x - yon * 120, y: nokta.y + 150 },
+        dinlenme: function () { return hedef; },
+        alan: function () { return { x: hedef.x - 22, y: hedef.y - 22, w: 44, h: 36 }; }
+      };
+      var g = false;
+      try { g = !!gorunur(); } catch (e) { g = false; }
+      if (g) { bekleyenHarita = null; this.ac(host, sec); } else { bekleyenHarita = { host: host, sec: sec }; }
+    },
+
     durum: function () { return { host: d.host, mod: d.mod, calisiyor: !!d.raf, sabit: sabitMi(), gizli: gizliMi, x: d.x, y: d.y }; }
   };
   window.AtesBocegiIsik = AtesBocegiIsik;
 
   // ekran / sayfa / kalite degisimleri
   document.addEventListener('visibilitychange', function () { AtesBocegiIsik.yokla(); });
-  window.addEventListener('appekran', function () { AtesBocegiIsik.yokla(); });
+  window.addEventListener('appekran', function () {
+    var b = bekleyenHarita;
+    if (b) { var g = false; try { g = !!b.sec.gorunur(); } catch (e) { g = false; } if (g) { bekleyenHarita = null; AtesBocegiIsik.ac(b.host, b.sec); return; } }
+    AtesBocegiIsik.yokla();
+  });
   window.addEventListener('kalitedegisti', function () {
     if (!d.host) return;
     if (sabitMi()) { dur(); hedefHesapla(); d.mod = 'konak'; d.x = d.rest.x; d.y = d.rest.y; boya(); if (d.sec && d.sec.gecici) AtesBocegiIsik.birak(); }

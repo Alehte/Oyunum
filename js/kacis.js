@@ -224,7 +224,7 @@
         d += ' C' + a.x.toFixed(1) + ',' + my.toFixed(1) + ' ' + b.x.toFixed(1) + ',' + my.toFixed(1) + ' ' + b.x.toFixed(1) + ',' + b.y.toFixed(1);
       }
       let html = '<svg class="kc-path-svg" width="' + W + '" height="' + contentH + '" viewBox="0 0 ' + W + ' ' + contentH + '">' +
-                 '<path class="kc-path-base" d="' + d + '"/><path class="kc-path-glow" d="' + d + '"/></svg>';
+                 '<path class="kc-path-base" d="' + d + '"/><path class="kc-path-gecilen" d="' + d + '"/><path class="kc-path-glow" d="' + d + '"/></svg>';
 
       for(let n = 1; n <= KC_SHOWN_NODES; n++){
         const pt = pts[n-1];
@@ -239,7 +239,7 @@
         }
         if(unlocked){
           const col = KC_NODE_COLORS[(n * 5 + 2) % KC_NODE_COLORS.length];
-          html += '<div class="kc-node kc-node-active" data-level="' + n + '" role="button" tabindex="0" ' +
+          html += '<div class="kc-node kc-node-active' + (n === Math.min(KC_UNLOCKED, KC_TOTAL) ? ' kc-node-siradaki' : '') + '" data-level="' + n + '" role="button" tabindex="0" ' +
                   'style="left:' + pt.x + 'px; top:' + pt.y + 'px; background:' + col.bg + '; color:' + col.fg + '; border:3px solid ' + col.ring + ';"><span>' + n + '</span></div>';
           // toplanan altin gostergesi: 3 sikke, kac kalple gecildiyse o kadari dolu
           const got = kcBestFor(n);
@@ -254,6 +254,15 @@
         }
       }
       inner.innerHTML = html;
+      // gorsel: gecilen yol (siradaki bolume kadar) oyun renginde soluk isik; ates bocegi siradaki dugumun yaninda (yalniz gorunum)
+      try {
+        const A = window.AtesBocegiIsik, gec = inner.querySelector('.kc-path-gecilen'), cur = Math.min(KC_UNLOCKED, KC_TOTAL);
+        if(A && gec && cur >= 1){
+          const L = gec.getTotalLength(), s = cur > 1 ? A.yolBoyu(gec, pts[cur-1].x, pts[cur-1].y) : 0;
+          gec.style.strokeDasharray = s.toFixed(1) + ' ' + (L + 10).toFixed(1);
+          A.haritaIsik(inner, { x: pts[cur-1].x, y: pts[cur-1].y, yon: pts[cur-1].x > cx ? -1 : 1 }, () => window.AppEkran && window.AppEkran.aktif() === 'kacisLevels');
+        }
+      } catch(e) { /* yalniz gorunum: hata oyunu etkilemez */ }
 
       // hediye kutulari (yalniz normal mod): dugumun dal susu OLMAYAN yaninda.
       // Dal, sagdaki dugumde saga, digerlerinde sola cizilir; kutu tersine durur.

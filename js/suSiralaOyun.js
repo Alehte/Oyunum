@@ -273,6 +273,11 @@
     kenar.setAttribute('d', d);
     svg.appendChild(kenar);
 
+    var gecilen = document.createElementNS(ns, 'path');       /* gecilen yol: oyun renginde soluk isik (gorunum) */
+    gecilen.setAttribute('class', 'ss-yol-gecilen');
+    gecilen.setAttribute('d', d);
+    svg.appendChild(gecilen);
+
     var serit = document.createElementNS(ns, 'path');
     serit.setAttribute('class', 'ss-yol-serit');
     serit.setAttribute('d', d);
@@ -291,6 +296,7 @@
       dugum.style.left = nokta[0] + 'px';
       dugum.style.top = nokta[1] + 'px';
       dugum.textContent = acikMi ? bolumNo : '';
+      if (bolumNo === Math.min(acik, TOPLAM_BOLUM)) dugum.classList.add('ss-node-siradaki');
 
       if (!acikMi) {
         dugum.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
@@ -325,6 +331,17 @@
         ic.appendChild(kutu);
       }
     }
+
+    /* Gorunum: gecilen yolu sirada kadar isit, ates bocegini siradaki dugumun yanina kondur (oyun mantigina dokunmaz) */
+    try {
+      var AI = global.AtesBocegiIsik, cur = Math.min(acik, TOPLAM_BOLUM);
+      if (AI && cur >= 1) {
+        var L = gecilen.getTotalLength(), sb = cur > 1 ? AI.yolBoyu(gecilen, noktalar[cur - 1][0], noktalar[cur - 1][1]) : 0;
+        gecilen.style.strokeDasharray = sb.toFixed(1) + ' ' + (L + 10).toFixed(1);
+        AI.haritaIsik(ic, { x: noktalar[cur - 1][0], y: noktalar[cur - 1][1], yon: noktalar[cur - 1][0] > orta ? -1 : 1 },
+          function () { return global.AppEkran && global.AppEkran.aktif() === 'ssHarita'; });
+      }
+    } catch (e) { /* yalniz gorunum */ }
 
     /* Acik olan en ust bolume kaydir */
     var sarma = $('ssPathWrap');
