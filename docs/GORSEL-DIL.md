@@ -112,3 +112,9 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - **Ateş böceği boş durumu:** Kaçış? ve Sırala Dur seçim ekranlarında Özel kart kilitliyse kilidin üstüne 5 sn konar (ekran başına tek).
 - **Küçük ekran:** 360x640 ve 390x844'te ana ekran, ayarlar, market, envanter, tahta seçimi, mod seçimleri, Tempo Küp ve Karanlıkta Süzül ekranlarında yatay taşma, kesik yazı, 14 px altı yazı yok (ana ekran oyun kartı şeridi bilerek kayar).
 - **Kalan:** 4 px tabanı dışı eski boşluk değerleri ve oyun alanı renkleri (test geometrisi sabit olduğu için dokunulmadı).
+
+## 8. Görsel ince ayar (style.css `@@BLOK:F`)
+
+- İpucu düğmeleri (Geri Al, Perde Aç, Şişe Ekle, ss/sso alt düğmeleri, kc bastan, hint) kutusuz: zemin/kenar/gölge yok; dokunma alanı ≥ 44 px, odak halkası korunur.
+- Bölüm haritaları: geçilen yol oyun renginde soluk ışık (Kaçış yeşil, Sırala Dur mavi); sıradaki düğüm radial ışık + ateş böceği (`AtesBocegiIsik.haritaIsik`, sıradaki bölüm kilitli Özel kart ışığından önceliklidir); sabit dekor (hafif modda gizli); kesikli yol çok yavaş akar (`kcYolAk` 7 s, `ssYolAk` 8 s; stroke-dashoffset, perfTest'te yalnız bu ikisi için gerekçeli istisna; hafif/reduced-motion'da durur).
+- Oyun içi: `--oyun-isik` alfa .26; Sırala Dur şişe rafı ışığı (`.ss-tahta::after`). Diğer oyunlarda uygun zemin bulunmadığından zorlanmadı.

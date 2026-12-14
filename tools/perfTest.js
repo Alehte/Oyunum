@@ -65,7 +65,9 @@ dene('yerlesim ozelligi gecisi (transition) yalniz bilinen istisnalarda: ' + GEC
 // Sonsuz animasyonlar transform/opacity disinda bir sey canlandirmasin (her karede yeniden boyama). Istisnalar eski dekor
 // animasyonlaridir ve hafif modda durur (style.css HAFIF MOD).
 // (gorsel donusum E: kcCrawl, ssYolAk, yukleDon, ssoHazir kaldirildi; kalan istisnalar oyun alaninin kendi cizimi)
-const SONSUZ_ISTISNA = { wildPulse: 'filter', ssAkisKay: 'background-position (dokum suresince)',
+// Gerekceli istisna (gorsel ince ayar): yalniz iki bolum haritasinin yolu 7-8 sn'de bir kez akar (stroke-dashoffset; SVG kesikli cizgi
+// transform ile akitilamaz). Yalniz harita ekranlari gorunurken kosar (offstage'de animation-play-state:paused), hafif / reduced-motion'da durur.
+const SONSUZ_ISTISNA = { kcYolAk: 'stroke-dashoffset (Kacis? haritasi yolu, 7 sn)', ssYolAk: 'stroke-dashoffset (Sirala Dur haritasi yolu, 8 sn)', wildPulse: 'filter', ssAkisKay: 'background-position (dokum suresince)',
   ssoBagetKar: 'karistirma suresince', ssoCalkala: 'karistirma suresince' };
 dene('sonsuz animasyonlar yalniz transform/opacity (istisnalar: ' + Object.keys(SONSUZ_ISTISNA).join(', ') + ')', () => {
   const css = yorumsuz(CSS), adlar = new Set(), re = /animation\s*:\s*([^;}]+)/g; let m;
@@ -83,6 +85,13 @@ dene('sonsuz animasyonlar yalniz transform/opacity (istisnalar: ' + Object.keys(
   assert.deepStrictEqual(ihlal, []);
 });
 
+dene('hafif modda ve reduced-motion icinde harita yolu akisi durur (kcYolAk, ssYolAk); yavas: 6-8 sn', () => {
+  assert.ok(/html\[data-hafif="1"\] \.kc-path-glow, html\[data-hafif="1"\] \.ss-yol-serit[^{]*\{animation:none;\}/.test(CSS), 'hafif');
+  assert.ok(/\.phone\.reduced-motion \.kc-path-glow, \.phone\.reduced-motion \.ss-yol-serit[^{]*\{animation:none;\}/.test(CSS), 'reduced-motion');
+  assert.ok(/prefers-reduced-motion: reduce\)\{\s*\.kc-path-glow, \.ss-yol-serit/.test(CSS), 'prefers-reduced-motion');
+  const sure = n => parseFloat((new RegExp('animation:' + n + ' ([\\d.]+)s').exec(CSS) || [])[1]);
+  assert.ok(sure('kcYolAk') >= 6 && sure('kcYolAk') <= 8 && sure('ssYolAk') >= 6 && sure('ssYolAk') <= 8, 'sure 6-8 sn');
+});
 dene('hafif modda sonsuz boya animasyonu istisnalari durur (wildPulse)', () => {
   assert.ok(/html\[data-hafif="1"\] \.tile\[data-v="wild"\]\{[^}]*animation:none/.test(CSS), 'wild karo nabzi hafifte durmuyor');
 });

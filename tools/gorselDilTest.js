@@ -165,5 +165,34 @@ dene('C: ikincil pencere dugmeleri --yuzey + cizgi (yalniz ilk/ana eylem --vurgu
   assert.ok(/:is\(\.overlay, \.kc-overlay, \.tp-over, \.ab-ortu, \.ss-sonuc, \.sso-sonuc, \.resume-ask\)\{isolation:isolate;\}/.test(C));
 });
 
+const F = CSS.slice(CSS.indexOf('/* @@BLOK:F */'));
+dene('F: ipucu dugmeleri kutusuz (zemin yok, >= 44 px, odak halkasi), pasif halde de kutu yok', () => {
+  assert.ok(/\.phone :is\(\.ss-joker, \.hint-btn, \.kc-bastan-btn, \.ss-alt-btn, \.sso-alt-btn\)[^{]*\{[^}]*background:none; border-color:transparent; box-shadow:none;\}/.test(F));
+  assert.ok(/\.phone button:is\(\.ss-joker[^{]*:is\(:disabled, \[disabled\], \.pasif\)[^{]*\{[^}]*background:none/.test(F), 'pasif de kutusuz');
+  assert.ok(/min-width:var\(--dokunma\); min-height:var\(--dokunma\)/.test(F) && /\.ss-joker:focus-visible\{outline:var\(--odak-halka\)/.test(F));
+  assert.ok(/\.phone \.ss-joker-sayi\{background:none/.test(F));
+});
+dene('F: bolum haritalari: gecilen yol oyun renginde soluk isik, siradaki dugum radial-gradient + opacity, yol akisi 6-8 sn', () => {
+  assert.ok(/\.kc-path-gecilen\{[^}]*rgb\(var\(--vurgu-rgb\)/.test(F) && /\.ss-yol-gecilen\{[^}]*rgb\(var\(--vurgu-rgb\)/.test(F));
+  assert.ok(/\.kc-node-siradaki::before, \.ss-node-siradaki::before\{[^}]*radial-gradient/.test(F));
+  assert.ok(/@keyframes yolNabiz\{0%, 100%\{opacity:\.65;\} 50%\{opacity:1;\}\}/.test(F), 'nabiz yalniz opacity');
+  const sure = n => parseFloat((new RegExp('animation:' + n + ' ([\\d.]+)s').exec(F) || [])[1]);
+  assert.ok(sure('kcYolAk') >= 6 && sure('kcYolAk') <= 8 && sure('ssYolAk') >= 6 && sure('ssYolAk') <= 8);
+});
+dene('F: dekor sabit (radial-gradient, hareket yok) ve hafif / reduced-motion kapatir; Sirala raf isigi; oyun isigi belirgin', () => {
+  assert.ok(/#screen-susirala-harita::before\{[^}]*radial-gradient/.test(F) && /#screen-kacis-levels::before\{[^}]*radial-gradient/.test(F));
+  assert.ok(!/#screen-(susirala-harita|kacis-levels)::before\{[^}]*animation/.test(F));
+  assert.ok(/html\[data-hafif="1"\] #screen-susirala-harita::before, html\[data-hafif="1"\] #screen-kacis-levels::before\{display:none;\}/.test(F));
+  assert.ok(/\.phone\.reduced-motion #screen-susirala-harita::before/.test(F) && /prefers-reduced-motion: reduce\)\{[^}]*animation:none/.test(F));
+  assert.ok(/#screen-susirala-oyun \.ss-tahta::after[^{]*\{[^}]*radial-gradient/.test(F), 'raf isigi');
+  assert.ok(/--oyun-isik:radial-gradient\([^;]*\/ \.26\)/.test(oku('css/jetonlar.css')), 'oyun isigi biraz daha belirgin');
+});
+dene('F: harita JS yalniz gorunum (gecilen yol, siradaki sinifi, ates bocegi, hata yutulur)', () => {
+  const kc = oku('js/kacis.js'), ss = oku('js/suSiralaOyun.js'), md = oku('js/atesBocegiIsik.js');
+  assert.ok(/kc-path-gecilen/.test(kc) && /kc-node-siradaki/.test(kc) && /haritaIsik/.test(kc) && /yalniz gorunum/.test(kc));
+  assert.ok(/ss-yol-gecilen/.test(ss) && /ss-node-siradaki/.test(ss) && /haritaIsik/.test(ss));
+  assert.ok(/haritaIsik: function/.test(md) && /yolBoyu: function/.test(md));
+});
+
 console.log(gecti + '/' + (gecti + kaldi) + ' deneme gecti');
 if (kaldi) process.exitCode = 1;

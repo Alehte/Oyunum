@@ -204,6 +204,38 @@ const durum = async b => JSON.parse(await b.deger(DURUM));
       await b.bekle('document.querySelectorAll(".ates-isik.acik").length === 0', 9000);   // omur (5,2 sn) sonunda solar
     });
 
+    await deneA('bolum haritalari: ates bocegi siradaki bolum dugumunun yaninda (ekran basina tek), gecilen yol isinir, siradaki dugum isikli', async () => {
+      await b.git('/?intro=0&isik=1');
+      await b.bekle('window.AppEkran && window.AtesBocegiIsik && window.AppSaveProgress', 8000);
+      await b.deger('AppSaveProgress({ unlocked: 6, ssAcik: 8 }); location.reload()');
+      await sleep(1500);
+      await b.bekle('window.AppEkran && window.AtesBocegiIsik', 8000);
+      // Sirala Dur haritasi
+      await b.deger('document.getElementById("cardSuSirala").click()');
+      await b.bekle('window.AppEkran.aktif() === "ssMod"', 8000); await sleep(700);   // mod ekranindaki kilit isigi calissin: harita onu devralir
+      await b.deger('document.getElementById("ssModeNormal").click()');
+      await b.bekle('document.querySelectorAll(".ates-isik.acik").length === 1', 8000);
+      assert.strictEqual(await b.deger('document.querySelector(".ates-isik").parentNode.id'), 'ssPathInner');
+      assert.strictEqual(await b.deger(SAY), 1);
+      assert.strictEqual(await b.deger('document.querySelectorAll(".ss-node-siradaki").length'), 1);
+      assert.strictEqual(await b.deger('document.querySelector(".ss-node-siradaki").textContent'), '8');
+      assert.ok(+(await b.deger('parseFloat(document.querySelector(".ss-yol-gecilen").style.strokeDasharray)')) > 100, 'gecilen yol uzunlugu');
+      await b.bekle('window.AtesBocegiIsik.durum().mod === "konak"', 16000);
+      const yakin = await b.deger('(function(){ var a = document.querySelector(".ates-isik").getBoundingClientRect(), n = document.querySelector(".ss-node-siradaki").getBoundingClientRect(); return Math.abs((a.left + a.width / 2) - (n.left + n.width / 2)) + Math.abs((a.top) - (n.top + n.height / 2)); })()');
+      assert.ok(yakin < 90, 'dugumun yaninda: ' + yakin);
+      assert.strictEqual((await durum(b)).calisiyor, false, 'konunca dongu durur');
+      // Kacis? haritasi
+      await b.git('/?intro=0&isik=1');
+      await b.bekle('window.AppEkran && window.AtesBocegiIsik', 8000);
+      await b.deger('document.getElementById("cardKacis").click()');
+      await b.bekle('window.AppEkran.aktif() === "kacisMode"', 8000); await sleep(700);
+      await b.deger('document.getElementById("kcModeNormal").click()');
+      await b.bekle('document.querySelectorAll(".ates-isik.acik").length === 1', 8000);
+      assert.strictEqual(await b.deger('document.querySelector(".ates-isik").parentNode.id'), 'kcPathInner');
+      assert.strictEqual(await b.deger('document.querySelector(".kc-node-siradaki").textContent'), '6');
+      assert.strictEqual(await b.deger('getComputedStyle(document.querySelector(".kc-node-siradaki"), "::before").backgroundImage.indexOf("radial-gradient")'), 0);
+    });
+
     await deneA('hafif mod (Efektleri azalt): ates bocegi SABIT (rAF yok); gecici kullanim hic gosterilmez', async () => {
       await b.git('/?intro=0&isik=1&kalite=dusuk');
       await b.bekle('window.AppEkran && window.AtesBocegiIsik', 8000);
