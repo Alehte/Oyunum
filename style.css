@@ -55,19 +55,19 @@
      Perde yoksa / JS calismazsa 6 sn sonra CSS kendisi kaldirir (oyun asla kilitlenmez). Hafif modda yalniz solma.
      ======================================================= */
   .intro{position:absolute; inset:0; z-index:100; touch-action:manipulation; animation:introGuvenlik .01s linear 6s forwards;}
-  .intro-zemin{position:absolute; inset:0; background:radial-gradient(ellipse 90% 60% at 50% 45%, #0C1630 0%, #060A16 70%, #04070F 100%);}
+  .intro-zemin{position:absolute; inset:0; background:radial-gradient(ellipse 80% 50% at 50% 45%, rgb(var(--isik-rgb) / .08), rgb(var(--isik-rgb) / 0) 70%), var(--zemin-izgara), var(--gece);}
   .intro-sahne{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;}
   .intro-studyo{position:absolute; display:flex; flex-direction:column; align-items:center; gap:var(--s-3); opacity:0;}
   .intro-ad{position:relative; font-family:'Fredoka', sans-serif; font-weight:400; font-size:var(--fs-buyuk); letter-spacing:.14em;
-    color:var(--yazi-1); text-shadow:0 0 14px rgb(var(--vurgu-rgb) / .45);}
+    color:var(--yazi-1);}
   .intro-cizgi{width:132px; height:2px; border-radius:var(--r-tam); opacity:0; transform:scaleX(0);
-    background:linear-gradient(90deg, transparent, var(--vurgu), transparent); box-shadow:var(--parilti-2);}
+    background:linear-gradient(90deg, transparent, var(--isik), transparent);}
   .intro-isik{position:absolute; left:50%; top:50%; width:300px; height:300px; margin:-150px 0 0 -150px; border-radius:50%; opacity:0; pointer-events:none;
-    background:radial-gradient(circle, rgb(var(--vurgu-rgb) / .16) 0%, rgb(var(--vurgu-rgb) / 0) 68%);}
+    background:radial-gradient(circle, rgb(var(--isik-rgb) / .16) 0%, rgb(var(--isik-rgb) / 0) 68%);}
   /* logo ana ekrandaki .app-icon ile ayni gorunum (112 px, kose 24 px); intro'da 1.3x buyuk baslar, FLIP kucultur */
   .intro-logo{position:absolute; width:144px; height:144px; border-radius:31px; opacity:0;
-    background:url(img/app-icon.webp) center/cover no-repeat; border:2px solid rgb(var(--vurgu-rgb) / .7);
-    box-shadow:var(--golge-3), var(--parilti-1);}
+    background:url(img/app-icon.webp) center/cover no-repeat; border:1px solid var(--cizgi);
+    box-shadow:var(--golge-3);}
   /* intro surerken ana ekrandaki gercek logo gizli (ayni yere inecek); bitince ya da 6 sn sonra gorunur */
   .intro-aktif #screen-home .icon-main{opacity:0; animation:introLogoGuvenlik .01s linear 6s forwards;}
   @keyframes introGuvenlik{to{opacity:0; visibility:hidden;}}

@@ -337,6 +337,20 @@
     const s = e.target.closest('.set-item, .volume-row');
     if(s){ ayarSatir = s; if(window.AtesBocegiIsik) window.AtesBocegiIsik.hedefYenile(); }
   });
+  // Kilitli bolum (bos durum): Ozel Bolumler karti kilitliyken ates bocegi kilidin ustune bir sure konar (ekran basina tek; gecici)
+  const KILIT_ISIK = { kacisMode: ['screen-kacis-mode', 'kcModeOzel'], ssMod: ['screen-susirala-mode', 'ssModeOzel'] };
+  window.addEventListener('appekran', (e) => {
+    const A = window.AtesBocegiIsik, k = e && e.detail && KILIT_ISIK[e.detail.ekran];
+    if(!A || !k) return;
+    const host = document.getElementById(k[0]), kart = document.getElementById(k[1]), anahtar = e.detail.ekran;
+    if(!host || !kart || !kart.classList.contains('locked')){ A.birak(host); return; }
+    setTimeout(() => {
+      if(aktifEkran !== anahtar) return;
+      A.ac(host, { gecici: true, giris: true, dokunma: false, omur: 5200, gorunur: () => aktifEkran === anahtar,
+        basla: { x: host.clientWidth + 20, y: 90 },
+        dinlenme: () => { const p = A.olc(host, kart, 0.93, 0); return { x: p.x, y: p.y - 10 }; } });
+    }, 260);
+  });
   // intro bitince: ates bocegi logodan kivrilarak gecer, bir sure konar, solar (ana ekranda kalici degil; cok degil)
   window.addEventListener('intro-bitti', () => {
     const A = window.AtesBocegiIsik, home = document.getElementById('screen-home'), logo = home && home.querySelector('.icon-main');

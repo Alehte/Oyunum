@@ -48,7 +48,7 @@ dene('yerler: yukleme (spinner yok), market (sandik / bos durum / baslik yuvasi)
   assert.ok(/function yukleIsik/.test(CORE) && /yukleIsik\(true\)/.test(CORE) && /yukleIsik\(false\)/.test(CORE));
   assert.ok(/\.yukle-ortu i\{display:none;\}/.test(D), 'donen halka kalkti');
   assert.ok(/mk-sandik-svg/.test(MARKET) && /mk-vitrin-bos/.test(MARKET) && /mk-baslik/.test(MARKET) && /AtesBocegiIsik/.test(MARKET));
-  assert.ok(/function ayarIsik/.test(CORE) && /\.switch\[aria-checked=/.test(CORE) && /'intro-bitti'/.test(CORE));
+  assert.ok(/KILIT_ISIK/.test(CORE) && /function ayarIsik/.test(CORE) && /\.switch\[aria-checked=/.test(CORE) && /'intro-bitti'/.test(CORE));
 });
 dene('gecis dili: karanliktan isiga (gelen 0 -> 1, 28 px, kisa bekleme), yalniz opacity / transform; hafif modda anlik', () => {
   assert.ok(/GECIS_PX = 28/.test(CORE) && /GECIS_BEKLE = '0s, \.07s'/.test(CORE));
@@ -191,6 +191,17 @@ const durum = async b => JSON.parse(await b.deger(DURUM));
       await b.deger('document.getElementById("sheetClose").click()');
       await sleep(700);
       assert.strictEqual(await b.deger(ACIK), 0);
+    });
+
+    await deneA('bos durum: Kacis? / Sirala Dur secim ekraninda Ozel kart kilitliyse ates bocegi kilidin ustune konar (ekran basina tek), gecici: sonra solar', async () => {
+      await b.git('/?intro=0&isik=1');
+      await b.bekle('window.AppEkran && window.AtesBocegiIsik', 8000);
+      await b.deger('document.getElementById("cardKacis").click()');
+      await b.bekle('document.querySelectorAll(".ates-isik.acik").length === 1', 8000);
+      assert.strictEqual(await b.deger('document.querySelector(".ates-isik").parentNode.id'), 'screen-kacis-mode');
+      assert.strictEqual(await b.deger('document.getElementById("kcModeOzel").classList.contains("locked")'), true);
+      assert.strictEqual(await b.deger(SAY), 1);
+      await b.bekle('document.querySelectorAll(".ates-isik.acik").length === 0', 9000);   // omur (5,2 sn) sonunda solar
     });
 
     await deneA('hafif mod (Efektleri azalt): ates bocegi SABIT (rAF yok); gecici kullanim hic gosterilmez', async () => {

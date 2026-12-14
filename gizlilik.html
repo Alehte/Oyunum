@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Gizlilik Politikası · All in Together</title>
-<meta name="theme-color" content="#0B1220">
+<meta name="theme-color" content="#060A14">
 <link rel="icon" type="image/png" sizes="192x192" href="launchericon-192x192.png">
+<link rel="stylesheet" href="css/jetonlar.css">
 <!-- Icerik gizlilik-politikasi.md ile AYNI tutulmali (Play Console bu sayfanin adresini kullanir). -->
 <style>
   @font-face{font-family:'Fredoka'; font-style:normal; font-display:swap; font-weight:300 700;
@@ -14,20 +15,21 @@
   @font-face{font-family:'Fredoka'; font-style:normal; font-display:swap; font-weight:300 700;
     src:url(fonts/fredoka-latin.woff2) format('woff2');
     unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
-  :root{--bg:#0B1220; --kart:#131D33; --yazi:#E6ECF7; --soluk:#A9B4C8; --vurgu:#6FD3E0;}
+  /* gece dili: renk, bosluk, kose ve yazi boyutu css/jetonlar.css jetonlarindan (docs/GORSEL-DIL.md) */
   *{box-sizing:border-box;}
-  body{margin:0; background:var(--bg); color:var(--yazi); font-family:'Fredoka',system-ui,sans-serif;
-    line-height:1.6; font-size:16px; -webkit-text-size-adjust:100%;}
-  main{max-width:680px; margin:0 auto; padding:max(20px, env(safe-area-inset-top)) 16px 48px;}
-  .geri{display:inline-block; margin-bottom:12px; color:var(--vurgu); font-weight:600; text-decoration:none; padding:6px 0;}
-  h1{font-size:24px; line-height:1.25; margin:4px 0 6px;}
-  h2{font-size:18px; margin:28px 0 6px; color:var(--vurgu);}
-  p, li{color:var(--soluk);}
-  b, strong{color:var(--yazi);}
-  code{background:var(--kart); padding:1px 6px; border-radius:6px; font-size:.92em;}
-  a{color:var(--vurgu); overflow-wrap:anywhere;}
-  ul{padding-left:20px;}
-  .tarih{font-size:14px;}
+  body{margin:0; background:var(--zemin-izgara), var(--gece); background-color:var(--gece); color:var(--yazi-1); font-family:var(--font);
+    line-height:1.6; font-size:var(--fs-orta); -webkit-text-size-adjust:100%;}
+  main{max-width:680px; margin:0 auto; padding:max(var(--s-5), env(safe-area-inset-top)) var(--s-4) var(--s-8);}
+  .geri{display:inline-flex; align-items:center; min-height:var(--dokunma); margin-bottom:var(--s-3); padding:0 var(--s-2); color:var(--isik); font-weight:600; text-decoration:none; border-radius:var(--r-md);}
+  .geri:focus-visible, a:focus-visible{outline:var(--odak-halka); outline-offset:var(--s-1);}
+  h1{font-size:var(--fs-buyuk); line-height:1.15; font-weight:600; margin:var(--s-1) 0 var(--s-2);}
+  h2{font-size:var(--fs-alt); font-weight:600; margin:var(--s-6) 0 var(--s-2); color:var(--isik);}
+  p, li{color:var(--yazi-2);}
+  b, strong{color:var(--yazi-1);}
+  code{background:var(--yuzey); padding:var(--s-1) var(--s-2); border-radius:var(--r-sm); font-size:.92em;}
+  a{color:var(--isik); overflow-wrap:anywhere;}
+  ul{padding-left:var(--s-5);}
+  .tarih{font-size:var(--fs-govde);}
 </style>
 </head>
 <body>
