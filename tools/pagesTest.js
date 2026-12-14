@@ -58,8 +58,31 @@ dene('sw.js CEKIRDEK + OYUNLAR: her dosyanin klasoru / adi pages.yml cp listesin
   const eksik = ref.filter(r => !kopyalanir(r));
   assert.deepStrictEqual(eksik, [], 'pages.yml kopyalamiyor: ' + eksik.join(', '));
 });
-dene('yayin dogrulama dongusu gizlilik.html i da tarar', () => {
-  assert.ok(/grep -oh [^\n]*index\.html gizlilik\.html/.test(YML), 'EKSIK denetimi gizlilik.html i kapsamiyor');
+dene('yayin dogrulamasi tools/pagesDenetle.js ile yapilir (index.html + gizlilik.html + sw.js)', () => {
+  assert.ok(/node tools\/pagesDenetle\.js _site/.test(YML), 'pages.yml pagesDenetle.js cagirmiyor');
+  assert.ok(!/\[ -f "_site\/\$f" \]/.test(YML), 'eski grep / [ -f ] dongusu kalmis');
+});
+const D = require('./pagesDenetle');
+dene('pagesDenetle.yerelYol: dosya olmayan baglantilar atlanir, ./ ve / index.html, ?sorgu #parca ayrilir', () => {
+  assert.strictEqual(D.yerelYol('./'), 'index.html');
+  assert.strictEqual(D.yerelYol('/'), 'index.html');
+  ['mailto:lehtestudios@gmail.com', 'tel:+905550000000', '#bolum', 'https://alehte.github.io/Oyunum/', 'http://x.y/z.css', '//cdn.x/y.js', 'javascript:void(0)', 'data:image/png;base64,AA', '']
+    .forEach(r => assert.strictEqual(D.yerelYol(r), null, r));
+  assert.strictEqual(D.yerelYol('dosya.css?v=2'), 'dosya.css');
+  assert.strictEqual(D.yerelYol('css/jetonlar.css#x'), 'css/jetonlar.css');
+  assert.strictEqual(D.yerelYol('/js/core.js'), 'js/core.js');
+});
+dene('pagesDenetle.denetle: dosya olmayan baglantilar eksik sayilmaz, gercekten eksik dosya yakalanir', () => {
+  const os = require('os'), kok = fs.mkdtempSync(path.join(os.tmpdir(), 'pages-'));
+  const site = path.join(kok, '_site'); fs.mkdirSync(site); fs.mkdirSync(path.join(kok, 'js'));
+  fs.writeFileSync(path.join(kok, 'index.html'), '<a href="./">a</a><a href="/">b</a><a href="mailto:a@b.c">m</a><a href="tel:1">t</a>' +
+    '<a href="#bolum">c</a><a href="https://x.y/">d</a><link href="dosya.css?v=2"><script src="css/yok.js"></script>');
+  fs.writeFileSync(path.join(kok, 'gizlilik.html'), '<a href="mailto:a@b.c">m</a><a href="./">geri</a>');
+  fs.writeFileSync(path.join(kok, 'sw.js'), "var CEKIRDEK = ['./', 'index.html'];");
+  fs.writeFileSync(path.join(kok, 'js', 'core.js'), '');
+  ['index.html', 'dosya.css'].forEach(f => fs.writeFileSync(path.join(site, f), ''));
+  try { assert.deepStrictEqual(D.denetle(kok, site), ['css/yok.js']); }
+  finally { fs.rmSync(kok, { recursive: true, force: true }); }
 });
 dene('denetimin kendisi: css klasoru cp listesinden cikarilirsa yakalanir', () => {
   assert.ok(htmlRef('index.html').some(r => /^css\//.test(r)), 'index.html css/ referansi tasimiyor (test bos kaldi)');

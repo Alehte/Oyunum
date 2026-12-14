@@ -39,15 +39,9 @@ jobs:
           cp -r css js img fonts _site/
           cp -r .well-known _site/
           touch _site/.nojekyll
-          # dosya adlari buyuk/kucuk harf duyarli: index.html, gizlilik.html ve sw.js'in andigi her dosya var mi?
-          eksik=0
-          for f in $(grep -oh 'src="[^"]*"\|href="[^"]*"' index.html gizlilik.html | sed 's/.*="//;s/"//' | grep -v '^#\|^http'); do
-            [ -f "_site/$f" ] || { echo "EKSIK: $f"; eksik=1; }
-          done
-          for f in $(grep -o "'[a-zA-Z0-9_./-]*\.\(js\|css\|json\|webp\|png\|woff2\|html\)'" sw.js js/core.js | sed "s/.*:'//;s/'//g"); do
-            [ -f "_site/$f" ] || { echo "EKSIK: $f"; eksik=1; }
-          done
-          exit $eksik
+          # index.html, gizlilik.html ve sw.js'in andigi her yerel dosya _site'ta var mi? (buyuk/kucuk harf duyarli)
+          # mailto:, tel:, #, http(s), data: atlanir; ./ ve / = index.html; ?sorgu / #parca ayrilir (tools/pagesDenetle.js)
+          node tools/pagesDenetle.js _site
 
       - name: Pages ayari
         uses: actions/configure-pages@v6
