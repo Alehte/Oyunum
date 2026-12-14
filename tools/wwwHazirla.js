@@ -2,7 +2,7 @@
 // Calistirma:  node tools/wwwHazirla.js        (ya da: npm run hazirla; npm run sync bunu cap sync'ten once cagirir)
 //
 // 1) www/ silinir ve yeniden kurulur. YALNIZ beyaz listedeki dosyalar kopyalanir (asagida BEYAZ_LISTE):
-//    index.html, gizlilik.html, style.css, manifest.json, sw.js, launchericon-*.png, js/, fonts/, img/.
+//    index.html, gizlilik.html, style.css, manifest.json, sw.js, launchericon-*.png, js/, css/, fonts/, img/.
 //    node_modules, docs, tools, .git, .claude, .github, .well-known, android, *.md kopyalanmaz (beyaz listede yoklar).
 //    sw.js: yerel uygulamada kaydedilmez (index.html'deki kayit betigi Capacitor'da calismaz) ama index.html'de adi geciyor
 //    ve GitHub Pages yayiniyla ayni dosya seti korunsun diye kopyalanir; 14 KB, calisma zamaninda istenmez, zararsiz.
@@ -24,7 +24,7 @@ const WWW = 'www';
 const BEYAZ_LISTE = {
   dosyalar: ['index.html', 'gizlilik.html', 'style.css', 'manifest.json', 'sw.js'],
   desenler: [/^launchericon-.*\.png$/],
-  dizinler: ['js', 'fonts', 'img']
+  dizinler: ['js', 'css', 'fonts', 'img']
 };
 const ADMOB_XML = path.join('android', 'app', 'src', 'main', 'res', 'values', 'admob.xml');
 // AdMob uygulama kimligi bicimi: ca-app-pub-<16 hane>~<10 hane>. XML'e yazilmadan once denetlenir.

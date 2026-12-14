@@ -39,12 +39,13 @@
 // yayinlansa da calisir.
 'use strict';
 
-var SURUM = '49';
+var SURUM = '50';
 var ONBELLEK = 'ait-v' + SURUM;
 
 var CEKIRDEK = [
   'index.html',
   'gizlilik.html',
+  'css/jetonlar.css',
   'style.css',
   'manifest.json',
   'js/kalite.js',
@@ -59,7 +60,6 @@ var CEKIRDEK = [
   'js/fpsGosterge.js',
   'fonts/fredoka-latin.woff2',
   'fonts/fredoka-latin-ext.woff2',
-  'img/home-bg.webp',
   'img/app-icon.webp',
   'img/jeton.webp',
   'img/hedef2048.webp',

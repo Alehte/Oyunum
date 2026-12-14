@@ -78,6 +78,7 @@ const HARIC = {
   // android/, www/, node_modules/ VARLIK_DIZIN'de olmadigi icin zaten taranmaz.
   'package.json': 'npm proje tanimi (Capacitor bagimliliklari, npm run hazirla / sync); calisma zamaninda istenmez',
   'package-lock.json': 'npm kilit dosyasi; calisma zamaninda istenmez',
+  'img/home-bg.webp': 'ana ekran / market zemin gorseli ARTIK KULLANILMIYOR (gece izgarasi css/jetonlar.css); silme yetkisi yok, gorsel donusum son asamasinda silinecek',
   'surum.json': 'yeni surum uyarisi verisi; NETWORK-ONLY (sw.js onbellege almaz), yalniz yerel uygulama okur, cevrimdisiyken sessizce atlanir',
   'capacitor.config.json': 'Capacitor yapilandirmasi (appId, webDir); cap sync android/ icine kopyalar, sayfa istemez'
 };

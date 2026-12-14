@@ -35,41 +35,10 @@
     box-shadow:0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04);
     position:relative; overflow:hidden;
     display:flex; flex-direction:column;
+    /* gece zemini: statik neon izgara (jetonlar.css --zemin-izgara); ekranlar kendi zeminini vermezse bu gorunur */
+    background:var(--zemin-izgara), var(--gece); color:var(--yazi-1); font-family:var(--font);
   }
-  /* =======================================================
-     TASARIM JETONLARI (tum ekranlar). Sabit degerler: .phone uzerinde tanimli, JS YAZMAZ (tema degisince
-     yeniden hesap yok, docs/PERFORMANS.md kural 5). Yeni kod sayi yerine bunlari kullanir.
-     - Bosluk olcegi 4/8/12/16/24/32 (--s-1..6), kose yaricapi (--r-*), yazi olcegi (--fs-*; govde en az 14 px),
-       golge / parilti seviyeleri (--golge-1..3, --parilti-1..2), metin tonlari (--yazi-1..3).
-     - Vurgu: her ekran TEK vurgu rengi (--vurgu, --vurgu-rgb) ve tek birincil eylem. Varsayilan marka turkuazi;
-       market altin. Diger renkler geri cekilir (dusuk doygunluk / opaklik).
-     - Cam kart dili (ayarlar, market): yari saydam zemin + ince kenar + yumusak golge (--cam-*).
-     ======================================================= */
-  /* :root + .phone: telefon cercevesinin DISINDAKI ogeler (acilis perdesi, fps gostergesi vb.) de ayni jetonlari kullanir */
-  :root, .phone{
-    --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px;
-    --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:24px; --r-tam:999px;
-    --fs-kucuk:13px; --fs-govde:14px; --fs-orta:16px; --fs-alt:18px; --fs-baslik:22px; --fs-buyuk:30px;
-    --yazi-1:#EEF3FB; --yazi-2:#A9B6CF; --yazi-3:#7F8CA6;
-    --vurgu:#7FE6DC; --vurgu-rgb:127 230 220; --vurgu-yazi:#06252A;
-    --golge-1:0 2px 6px -2px rgba(0,0,0,.5);
-    --golge-2:0 10px 26px -14px rgba(0,0,0,.75);
-    --golge-3:0 18px 40px -16px rgba(0,0,0,.85);
-    --gecis-hizli:.12s; --gecis:.22s;
-    --cam-zemin:linear-gradient(160deg, rgba(36,54,94,.58), rgba(16,26,48,.7));
-    --cam-zemin-duz:rgba(22,34,62,.94);
-    --cam-kenar:rgba(255,255,255,.1);
-    --cam-golge:var(--golge-2), inset 0 1px 0 rgba(255,255,255,.06);
-    --cam-radius:var(--r-lg);
-  }
-  /* vurgudan TURETILEN jetonlar: ekran kendi --vurgu / --vurgu-rgb degerini verirse burada yeniden hesaplanir
-     (ozel ozellikteki var() tanimlandigi ogede cozulur; yalniz .phone'da olsa ekran vurgusu yansimazdi) */
-  :root, .phone, .app-screen{
-    --parilti-1:0 0 10px rgb(var(--vurgu-rgb) / .28);
-    --parilti-2:0 0 18px rgb(var(--vurgu-rgb) / .45);
-    --cam-kenar-guclu:rgb(var(--vurgu-rgb) / .55);
-    --cam-neon:var(--vurgu); --cam-neon-parla:var(--parilti-2);
-  }
+  /* Tasarim jetonlari (palet, bosluk, kose, yazi, golge, zemin izgarasi): css/jetonlar.css, TEK KAYNAK. Burada tanimlanmaz. */
   /* ortak dugme durumlari: normal / basili / devre disi */
   .dg-birincil, .dg-ikincil{display:inline-flex; align-items:center; justify-content:center; gap:var(--s-2); min-height:48px;
     padding:0 var(--s-5); border-radius:var(--r-md); font-family:'Fredoka', sans-serif; font-size:var(--fs-orta); font-weight:600;
@@ -191,11 +160,8 @@
     --navy:#1C2B4A; --navy-deep:#141F38; --navy-light:#24365E;
     --ink-on-navy:#EAF0FB; --ink-soft:#93A3C4; --accent:#6FD3E0; --line:rgba(255,255,255,.08);
     --card:#24365E; --ink:#EAF0FB;
-    /* sakin, derin zemin: gorseldeki sekiller koyu vinyetle geri cekilir (ortada icerik, kenarlarda kararma) */
-    background:
-      radial-gradient(ellipse 120% 85% at 50% 40%, rgba(8,13,27,.72) 0%, rgba(6,10,22,.86) 60%, rgba(4,7,16,.96) 100%),
-      url(img/home-bg.webp) center/cover no-repeat;
-    background-color:#070C18;
+    /* zemin: .phone'un gece izgarasi (jetonlar.css); suzulen sekil gorseli (home-bg) kalkti */
+    background:none;
   }
   .app-icon{width:112px; height:112px; border-radius:var(--r-xl); background-size:cover; background-position:center; border:2px solid rgb(var(--vurgu-rgb) / .7);
     box-shadow:var(--golge-3), var(--parilti-1), inset 0 0 0 1px rgba(255,255,255,.12); margin-bottom:var(--s-4);}
@@ -1807,8 +1773,8 @@
     --n-siradan:#8A8F98; --n-nadir:#3B82F6; --n-ender:#A855F7; --n-efsanevi:#FBBF24;
     /* tek vurgu: altin (para birimi). Nadirlik renkleri yalniz kart kenari / etiketi; baska renk yarismaz. */
     --vurgu:#FFD166; --vurgu-rgb:255 209 102; --vurgu-yazi:#2A1E04;
-    /* ana ekran gorseli koyu ortuyle: ayni dunya, okunur zemin */
-    background:linear-gradient(175deg, rgba(11,20,36,.86) 0%, rgba(19,30,54,.8) 55%, rgba(14,24,48,.9) 100%), url(img/home-bg.webp) center/cover no-repeat;
+    /* zemin: .phone'un gece izgarasi uzerine hafif yuzey tonu (ayni dunya, okunur) */
+    background:linear-gradient(175deg, rgb(13 21 38 / .55) 0%, rgb(13 21 38 / .35) 100%);
   }
   .mk-title{font-family:'Fredoka', sans-serif; font-weight:500; font-size:var(--fs-buyuk); letter-spacing:.02em;
     background:linear-gradient(180deg, #FFF3D1 0%, var(--vurgu) 100%);
@@ -1822,8 +1788,8 @@
 
   /* --- ust sekmeler: magaza / envanter --- */
   /* dikey olculer SABIT (2+6 px dis, 10+10 px ic): envanter kartlarinin konumu tools/atesBocegiTemaTest.js referansiyla ayni kalmali */
-  .mk-ustsekme{display:flex; gap:6px; margin:2px 14px 6px; background:rgba(8,14,28,.6);
-    border-radius:999px; padding:4px; border:1px solid var(--cam-kenar); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);}
+  .mk-ustsekme{display:flex; gap:6px; margin:2px 14px 6px; background:rgb(13 21 38 / .92);   /* kayan listenin ustunde: opak yuzey, bulaniklastirma yok */
+    border-radius:999px; padding:4px; border:1px solid var(--cam-kenar);}
   .mk-ustsekme button{flex:1; background:none; border:none; color:var(--ink-soft);
     font-family:'Fredoka',sans-serif; font-size:var(--fs-orta); line-height:16px; font-weight:500; padding:10px 0;
     border-radius:var(--r-tam); cursor:pointer; transition:background .16s ease, color .16s ease;}
@@ -2510,8 +2476,9 @@
   html[data-hafif="1"] :is(.kc-path-glow, .ss-yol-serit, .ss-cel i, .mo-ates-iz.lav, .hediye-al .hediye-ikon, .bd-tile.center .face, .bd-tile.center::before){animation:none;}
   html[data-hafif="1"] .kc-drop{display:none;}
   /* arka plan sekilleri (zemin gorseli) tamamen kalkar: duz derin gradyan */
-  html[data-hafif="1"] #screen-home{background:radial-gradient(ellipse 120% 85% at 50% 38%, #111C34 0%, #0A1224 60%, #060A16 100%);}
-  html[data-hafif="1"] #screen-market{background:linear-gradient(175deg, #0B1424 0%, #131E36 55%, #0E1830 100%);}
+  /* hafif kip: zemin izgarasi kapali, duz gece rengi */
+  html[data-hafif="1"] .phone{background-image:none;}
+  html[data-hafif="1"] #screen-market{background:#0A1220;}
   html[data-hafif="1"] .mk-ustsekme{-webkit-backdrop-filter:none; backdrop-filter:none; background:rgba(8,14,28,.9);}
   html[data-hafif="1"] .mk-sandik::before, html[data-hafif="1"] .mk-hediye.hazir::after{animation:none; opacity:0;}
   html[data-hafif="1"] .mk-hediye.hazir .mk-hediye-btn{animation:none;}

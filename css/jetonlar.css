@@ -1,0 +1,80 @@
+/* =======================================================
+   TASARIM JETONLARI — TEK KAYNAK (oyun). "Gece" görsel dili: lehtestudios sitesiyle aynı değerler.
+   Ad eşlemesi (site → oyun) docs/GORSEL-DIL.md'de. Yeni kod sayı / renk yerine yalnız bunları kullanır.
+   Kurallar:
+   - TEK IŞIK: her ekranda tek vurgu (--vurgu / --vurgu-rgb) ve tek birincil eylem; diğer renkler geri çekilir.
+   - Palet: zemin --gece, yüzey --yuzey. Metin kontrastı >= 7:1 (--yazi-1..3 hepsi); --yazi-soluk YALNIZ büyük başlıkta (3.4:1).
+   - Oyun renkleri sabit (--oyun-*); seçim / sonuç / kutlama ekranları kendi oyununun rengini --vurgu olarak alır.
+   - Gövde yazısı en az 14 px (--fs-govde); --fs-kucuk yalnız etiket / ikincil bilgi için.
+   - Animasyon yalnız transform / opacity; ışık radial-gradient + opacity; JS bu değerleri yazmaz (docs/PERFORMANS.md kural 5).
+   :root + .phone: telefon çerçevesinin DIŞINDAKİ öğeler (açılış perdesi, fps göstergesi vb.) de aynı jetonları kullanır.
+   ======================================================= */
+:root, .phone{
+  color-scheme:dark;
+
+  /* ---- palet (site: --night, --ink, --line, --text, --muted, --dim, --light, --grid) ---- */
+  --gece:#060A14;            /* zemin */
+  --yuzey:#0D1526;           /* kart / panel yüzeyi */
+  --cizgi:rgba(255,255,255,.08);
+  --yazi-1:#ECEFF6;          /* 17.2:1 (gece), 15.5:1 (yüzey) */
+  --yazi-2:#BAC4DA;          /* 11.6:1 */
+  --yazi-3:#98A4BC;          /* 7.9:1 (gece), 7.1:1 (yüzey) — en soluk küçük yazı tonu */
+  --yazi-soluk:#5A6682;      /* 3.4:1 — YALNIZ büyük başlık (>= 24 px) */
+  --isik:#FFD36B;            /* ateş böceği ışığı */
+  --isik-sicak:#FFF4D2;
+  --isik-yazi:#1A1204;       /* ışık rengi üstündeki yazı */
+  --izgara:#5EE08F;          /* neon ızgara çizgisi */
+
+  /* ---- oyun renkleri (sabit) ---- */
+  --oyun-2048:#C4A5FF;       /* mor */
+  --oyun-kacis:#5EE08F;      /* yeşil */
+  --oyun-tempo:#FFA45C;      /* turuncu */
+  --oyun-sirala:#8FB8FF;     /* mavi */
+  --oyun-ates:#FFD36B;       /* sarı */
+
+  /* ---- vurgu (ekran başına tek): varsayılan marka turkuazı; ekranlar kendi değerini verir ---- */
+  --vurgu:#7FE6DC; --vurgu-rgb:127 230 220; --vurgu-yazi:#06252A;
+
+  /* ---- boşluk (4 px taban) ---- */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px;
+
+  /* ---- köşe ---- */
+  --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:24px; --r-tam:999px;
+  --radius:var(--r-lg);      /* site: --radius (18 px) */
+
+  /* ---- yazı: Fredoka (fonts/), iki satırlık büyük başlıklar clamp ile ---- */
+  --font:'Fredoka', sans-serif;
+  --fs-kucuk:13px; --fs-govde:14px; --fs-orta:16px; --fs-alt:18px; --fs-baslik:22px; --fs-buyuk:30px;
+  --fs-ekran:clamp(30px, 1.2rem + 5.2vw, 42px);   /* ekran başlığı (iki satıra kırılabilir) */
+  --fs-hero:clamp(44px, 1rem + 13vw, 64px);       /* dev iki satırlık başlık (ana ekran: "All in / Together!") */
+  --satir-baslik:.95;        /* dev başlıkta satır aralığı */
+
+  /* ---- gölge / ışık seviyeleri ---- */
+  --golge-1:0 2px 6px -2px rgba(0,0,0,.5);
+  --golge-2:0 10px 26px -14px rgba(0,0,0,.75);
+  --golge-3:0 18px 40px -16px rgba(0,0,0,.85);
+  --gecis-hizli:.12s; --gecis:.22s;
+
+  /* ---- cam kart dili (ayarlar, market): yarı saydam yüzey + ince kenar + yumuşak gölge ---- */
+  --cam-zemin:linear-gradient(160deg, rgba(36,54,94,.58), rgba(16,26,48,.7));
+  --cam-zemin-duz:rgba(22,34,62,.94);
+  --cam-kenar:rgba(255,255,255,.1);
+  --cam-golge:var(--golge-2), inset 0 1px 0 rgba(255,255,255,.06);
+  --cam-radius:var(--r-lg);
+
+  /* ---- zemin: neredeyse görünmez STATİK neon ızgara (site: .hero-night::before, 56 px, ~%4.5) ----
+     Süzülen arka plan şekillerinin yerini alır. Hafif kipte kapalı (html[data-hafif="1"], style.css). */
+  --izgara-boy:56px;
+  --zemin-izgara:
+    linear-gradient(to right, rgb(94 224 143 / .045) 1px, transparent 1px) 0 0 / var(--izgara-boy) var(--izgara-boy),
+    linear-gradient(to bottom, rgb(94 224 143 / .045) 1px, transparent 1px) 0 0 / var(--izgara-boy) var(--izgara-boy),
+    radial-gradient(ellipse 120% 85% at 50% 40%, rgb(6 10 20 / 0) 0%, rgb(6 10 20 / .55) 100%);
+}
+/* vurgudan TÜRETİLEN jetonlar: ekran kendi --vurgu / --vurgu-rgb değerini verirse burada yeniden hesaplanır
+   (özel özellikteki var() tanımlandığı öğede çözülür; yalnız .phone'da olsa ekran vurgusu yansımazdı) */
+:root, .phone, .app-screen{
+  --parilti-1:0 0 10px rgb(var(--vurgu-rgb) / .28);
+  --parilti-2:0 0 18px rgb(var(--vurgu-rgb) / .45);
+  --cam-kenar-guclu:rgb(var(--vurgu-rgb) / .55);
+  --cam-neon:var(--vurgu); --cam-neon-parla:var(--parilti-2);
+}

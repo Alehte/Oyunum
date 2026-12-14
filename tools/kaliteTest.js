@@ -100,7 +100,7 @@ const DURUM = '(function(){ var d = Kalite._durum(), k = window.__kareler.slice(
   ' return { hafif: document.documentElement.getAttribute("data-hafif") === "1", rm: document.querySelector(".phone").classList.contains("reduced-motion"),' +
   ' kayit: JSON.parse(localStorage.getItem("ait_efekt")), olcAcik: d.olcAcik, seri: d.seri, kare: k.length ? k[Math.floor(k.length / 2)] : 0,' +
   ' yavasPay: k.length ? k.filter(function(x){ return x > Kalite._KORU.esik; }).length / k.length : 0,' +
-  ' zeminGorsel: getComputedStyle(document.getElementById("screen-home")).backgroundImage.indexOf("url(") >= 0 }; })()';
+  ' zeminGorsel: getComputedStyle(document.querySelector(".phone")).backgroundImage.indexOf("linear-gradient") >= 0 }; })()';
 
 // Suzul'u ac ve kosuyu baslat (kismasiz); sayfa yeniden yuklenirse depo korunur (yeni oturum)
 async function suzulAc(b, temiz) {

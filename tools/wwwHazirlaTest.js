@@ -50,7 +50,7 @@ dene('betik calisir (node tools/wwwHazirla.js), cikis kodu 0', () => {
 dene('www: beklenen dosyalar var (index/gizlilik/style/manifest/sw, ikonlar, js/fonts/img, oyun dosyalari)', () => {
   ['index.html', 'gizlilik.html', 'style.css', 'manifest.json', 'sw.js',
     'launchericon-48x48.png', 'launchericon-192x192.png', 'launchericon-maskable-512x512.png',
-    'js/core.js', 'js/reklamAyar.js', 'js/reklam.js', 'fonts/fredoka-latin.woff2', 'img/home-bg.webp']
+    'js/core.js', 'js/reklamAyar.js', 'js/reklam.js', 'fonts/fredoka-latin.woff2', 'css/jetonlar.css']
     .forEach(f => assert.ok(fs.existsSync(path.join(WWW, f)), 'www/' + f + ' yok'));
   H.oyunDosyalari(oku('js/core.js')).forEach(f => assert.ok(fs.existsSync(path.join(WWW, f)), 'www/' + f + ' (OYUN_DOSYALARI) yok'));
   // kaynak dizinlerin tamami ayni icerikle
@@ -73,7 +73,7 @@ dene('www: depo / gelistirme dosyalari yok (docs, tools, node_modules, android, 
     else assert.ok(!/\.md$/i.test(a), 'www icinde .md: ' + path.relative(WWW, t));
   });
   gez(WWW);
-  assert.deepStrictEqual(ust.filter(a => fs.statSync(path.join(WWW, a)).isDirectory()).sort(), ['fonts', 'img', 'js']);
+  assert.deepStrictEqual(ust.filter(a => fs.statSync(path.join(WWW, a)).isDirectory()).sort(), ['css', 'fonts', 'img', 'js']);
 });
 
 dene('denetim: www kopyasinda eksik dosya yakalanir (index.html referansi, OYUN_DOSYALARI, sw.js listesi)', () => {
