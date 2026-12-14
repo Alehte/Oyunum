@@ -1,0 +1,81 @@
+# Görsel dil: "Gece"
+
+Oyunun görsel kimliği lehtestudios sitesinin "gece" diline taşınıyor (5 aşama, A–E). Bu belge: kaynak çıkarımı, jeton eşlemesi,
+ekran envanteri (şimdi → hedef) ve aşama durumu. Jetonların TEK kaynağı: `css/jetonlar.css`.
+
+Kaynak (yalnız okundu): `lehtestudios-site-yeni` → `css/site.css`, `js/site.js`, `index.html`.
+
+## 1. Sitenin diline dair çıkarımlar
+
+**Renk (kontrast #060A14 üstünde):** gece `#060A14`, yüzey `#0D1526`, çizgi `rgba(255,255,255,.08)`, metin `#ECEFF6` (17.2:1),
+soluk `#98A4BC` (7.9:1), en soluk `#5A6682` (3.4:1, yalnız büyük başlık), ışık `#FFD36B` (ateş böceği), sıcak ışık `#FFF4D2`,
+ışık üstü yazı `#1A1204`, ızgara `#5EE08F`. Oyun renkleri: 2048 `#C4A5FF`, Kaçış `#5EE08F`, Tempo `#FFA45C`, Sırala `#8FB8FF`, Ateş `#FFD36B`.
+
+**Boşluk / köşe / yazı:** 4 px tabanlı (4, 8, 12, 16, 24, 32, 48, 64, 96, 144); köşe 18 px; Fredoka 300–700; ölçek 15 / 17 / 20 px gövde,
+`clamp()` başlıklar (xl, 2xl, game, hero). Başlıklar `line-height:.88–1.1`, negatif harf aralığı (`-.01em … -.035em`), `text-wrap:balance`.
+
+**Dev iki satırlık başlık:** `h1.title` = "All in / Together"; `font-size: clamp(3.6rem, .5rem + 19vw, 10.5rem)`, `line-height:.88`,
+`letter-spacing:-.035em`; ilk anda `--yazi-soluk` rengi, ışık geçtikçe açılır; ışığın değdiği kısım ikinci bir "lit" katmanında (`mask: radial-gradient`).
+
+**Zemin:** `.hero-night::before` — 56 px'lik yeşil neon ızgara, `opacity:.045`, statik (yalnız ilk açılışta 3.6 sn belirir). Oyuna alınan hali: `--zemin-izgara`.
+
+**Ateş böceği:** 10 px sıcak nokta + 3 katmanlı `box-shadow` parıltı + 1100 px radial-gradient hâle + 4 noktalık iz; konum yalnız `transform`
+(`js/site.js`, rAF, `IntersectionObserver` ile görünmezken durur, `prefers-reduced-motion`'da sabit); "orb"lar karanlıkta saklı ışıklar.
+Işık spot'u: maske + zıt yönde kayan iç katman (yalnız transform). **Oyuna alınacak olan:** ekran başına en fazla bir ateş böceği (aşama B–E);
+`data-hafif` ve reduced-motion'da sabit ya da gizli.
+
+**Oyunlar sahnesi:** o anki oyunun rengi `--active` (`@property <color>`) ile sahne ışığına geçer: `radial-gradient(color-mix(--game 38%))`.
+Oyuna alınacak olan: seçim / sonuç / kutlama ekranlarının oyunun renginde `--vurgu` alması (aşama C–D).
+
+## 2. Jeton eşlemesi (site → oyun, `css/jetonlar.css`)
+
+| Site | Oyun | Not |
+|---|---|---|
+| `--night` | `--gece` | `.phone` zemini |
+| `--ink` | `--yuzey` | kart / panel |
+| `--line` | `--cizgi` | |
+| `--text` / `--muted` / `--dim` | `--yazi-1` (+`--yazi-2`) / `--yazi-3` / `--yazi-soluk` | 7:1 altı yalnız `--yazi-soluk`, büyük başlıkta |
+| `--light`, `--light-hot`, `--on-light` | `--isik`, `--isik-sicak`, `--isik-yazi` | ateş böceği ışığı |
+| `--grid` | `--izgara` | |
+| `--game-2048/kacis/tempo/sirala/ates` | `--oyun-2048/kacis/tempo/sirala/ates` | sabit |
+| `--s1…s10` | `--s-1…s-8` | 4 px taban (96 / 144 oyunda gerekmedi) |
+| `--radius` | `--radius` (= `--r-lg`, 18 px) | |
+| `--font-display` | `--font` | Fredoka |
+| `--fs-hero`, `--fs-2xl` | `--fs-hero`, `--fs-ekran` | telefon ölçeğine uyarlı `clamp()` |
+
+Çakışma: oyunda `#screen-home` kendi `--ink` / `--line` / `--card` / `--navy*` adlarını eski stil için yerel tanımlıyor (market de). Bu yerel adlar site adlarıyla
+**aynı değil** (ör. oyunda `--ink` = metin); karışmasın diye site adları oyuna alınmadı, eşleme yukarıdaki tabloyla yapılır. Yerel adlar aşama B–C'de
+yeniden yazılan ekranlarla birlikte `--yazi-*` / `--yuzey`'e taşınır.
+
+## 3. Ekran envanteri: şimdi → hedef
+
+Yalnız oynanış dışı ekranlar yeniden yazılır. **Oyun alanının kendi çizimi (tahta, tuval, parçalar) ve oyun mantığı değişmez.** Aşama: A temel, B ana/ayarlar/market,
+C seçim ekranları, D oyun içi çerçeve (HUD / duraklat / sonuç / kutlama), E sandık / ödül / boş durumlar + temizlik.
+
+| # | Ekran / parça | Şimdi | Hedef | Aşama |
+|---|---|---|---|---|
+| 1 | **Ana ekran** (`#screen-home`) | Logo + 4 kelimelik tek satır başlık, kart karuseli, Oyna + Market/Ayarlar. Zemin: (A'dan önce) süzülen şekil görseli | Gece ızgarası (A'da yapıldı); iki satırlık dev başlık "All in / Together!" (`--fs-hero`), tek ışık = marka turkuazı ya da seçili oyunun rengi; ateş böceği imza öğe (1 adet) | A zemin ✔ / B |
+| 2 | **Ayarlar** (`.sheet`, `#settingsRow`) | Cam kartlı sayfa, `--cam-*` jetonları | `--yuzey` üstünde sakin yüzey, ≥14 px, 44 px dokunma; ışık yok (tek vurgu) | B |
+| 3 | **Market** (`#screen-market`) | Altın vurgu, cam sekmeler, envanter kartları (geometri pikseli sabit, `atesBocegiTemaTest`) | Aynı altın tek vurgu; zemin gece (A'da yapıldı, görsel kalktı); sekme çubuğu opak (A'da, blur kalktı) | A zemin ✔ / B |
+| 4 | **Envanter** (market içi) | Nadirlik renkli kartlar | Nadirlik yalnız kenar/etiket; yüzey `--yuzey` | B |
+| 5 | **Oyun / bölüm seçimi** (`screen-2048-boards`, `kacis-mode/ozel/levels`, `susirala-mode/harita/ozelharita`, tempo/ateş girişi) | Her oyunun kendi eski tema zemini ve rengi | Oyunun sabit rengi `--vurgu` olarak ışık alır; ortak başlık düzeni (iki satır, `--fs-ekran`); geri düğmesi ortak | C |
+| 6 | **Oyun içi HUD** (skor, can, joker çubukları) | Oyun başına ayrı stil | Ortak tipografi / jeton; **oyun alanı dokunulmaz** | D |
+| 7 | **Duraklat / sonuç / kutlama** (`#overlay`, `tpOver`, `abSonuc`, `kcOverlay`, `kcFailOverlay`, `ssSonuc`, `ssoSonuc`) | Blur'lu koyu perde (Sırala Dur), oyuna özel kartlar | Opak perde (oyun sırasında blur yok), oyunun renginde tek ışık, iki satır başlık | D |
+| 8 | **Açılır pencereler** (`#mkSonuc`, `.sheet`, UMP'ye dokunulmaz) | Karışık | Ortak `--yuzey` paneli, 18 px köşe, `--golge-3` | B–D |
+| 9 | **Geri düğmeleri** (`.back-btn`) | Ortak sınıf (önceki turda birleştirildi), bazı oyunlarda yerel renk | Tek bileşen, 44 px, görünür odak halkası | C |
+| 10 | **Yükleme / geçiş** (`#yukleOrtu`, `.app-screen` kayması, açılış perdesi `js/intro.js`) | Yükleme döneri + kayma geçişi; intro koyu degrade | Gece rengi + ızgara; geçiş yalnız transform/opacity (zaten) | B / E |
+| 11 | **Sandık açılışı** (`#mkSandiklar`, market sandık kartları) | Sandık SVG + açılış animasyonu | Sandık renginde tek ışık (radial-gradient + opacity), blur yok | E |
+| 12 | **Ödül / reklam öncesi** (`#mkReklam`, ödüllü reklam onayı, `anaToast`, `mkToast`) | Cam kart + düğme | Ortak panel + tek birincil eylem; reklam akışına dokunulmaz | E |
+| 13 | **Boş durumlar** (envanter boş, bölüm kilitli, çevrimdışı) | Düz metin | Tek satırlık sakin mesaj + tek eylem, `--yazi-3` | E |
+| 14 | **"Yeni sürüm var" kartı** (`#surumKart`) | Cam kart (kaplama) | Aynı; yüzey jetonları | B |
+| 15 | **Açılış perdesi** (`#intro`) | Koyu mavi degrade + stüdyo adı | `--gece` + ızgara; ışık tek | E |
+| 16 | **Gizlilik** (`gizlilik.html`) | Ayrı basit stil | Jetonlar + Fredoka | E |
+
+## 4. Kararlar (aşama A)
+
+- **Tek kaynak:** jetonlar `css/jetonlar.css`'e taşındı; `style.css` yalnız kullanır. Bu dosya `sw.js` CEKIRDEK'te, `www/` için `wwwHazirla` `css/` klasörünü kopyalıyor.
+- **Metin tonları:** `--yazi-1/2/3` hepsi ≥7:1 (gece ve yüzey üstünde). Eski `--yazi-3` (`#7F8CA6`, 5.6:1) yükseltildi; `--yazi-soluk` yalnız büyük başlık için ayrı.
+- **Zemin:** süzülen şekil görseli (`img/home-bg.webp`) kaldırıldı; yerine `.phone`'da statik ızgara + hafif vinyet. Tüm ekranlar (kendi zemini olmayan) bunu alır. Hafif kipte ızgara yok, düz gece rengi.
+- **Dosya silme yetkisi yok:** `img/home-bg.webp` diskte duruyor; `sw.js` listesinden çıkarıldı, `cevrimdisiTest` HARIC tablosuna gerekçeyle eklendi. Silme komutu aşama E'de ayrıca istenecek.
+- **Blur:** oyun sırasında / kayan listede olmaması kuralı gereği market sekme çubuğundaki `backdrop-filter` kalktı (opak yüzey). Sırala Dur oyun içi 4 blur'lu katman (aşama D'de, oyun alanı dışı olanlar).
+- **Gövde ≥14 px:** `--fs-govde` 14 px; stil dosyasında hâlâ 14 px altı ~65 yazı boyutu var (oyun içi etiketler dahil). Ekranlar yeniden yazılırken (B–D) jetonlara bağlanacak; A'da yerleşime dokunulmadı.
