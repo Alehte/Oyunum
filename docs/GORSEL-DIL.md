@@ -91,3 +91,13 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - **Yeni jeton:** `--altin` (ödül/altın metni, ≥7:1).
 - Hafif kip, `.phone.reduced-motion` ve `prefers-reduced-motion` yeni ışığı kapatır.
 - **Ertelenen:** ateş böceği (aşama D); 14 px altı eski yazı boyutlarının kalanı; `img/susirala-bg.webp` hâlâ eski kuralda bağlı (görünmez), kaldırma aşama E.
+
+## 6. Aşama D durumu (ateş böceği ve geçişler)
+
+- **Tek ortak modül:** `js/atesBocegiIsik.js` (`window.AtesBocegiIsik`). Sayfada tek öğe (`.ates-isik`: nokta + hale, iki radial-gradient); konum yalnız `transform`, belirme yalnız `opacity`. box-shadow / filter / blur yok. (`.ab-isik` oyunun ışık çubuğu olduğu için ad `ates-isik`.)
+- **Hareket (site.js'ten):** kıvrılarak gelme (Catmull-Rom), dokunulan yere gitme, boşta dolaşma; dolaşma bitince konar ve döngü durur (boşta rAF yok).
+- **Yerler:** yükleme (spinner kalktı, sekiz çizerek dolaşır), Market (boş vitrin mesajı > sandık kapağı > başlık sağ üstü; kaydırınca yeni yere gider), Ayarlar (aktif satırın solu; satıra dokununca oraya gider), ana ekran (intro sonrası tek geçiş, 4,6 sn).
+- **Kurallar:** hafif kip / `prefers-reduced-motion` = sabit (geçici kullanımlar hiç gösterilmez); gizli sekme, ekran dışı, kapalı panel, örtü = döngü durur; otomasyon altında gizli (`?isik=1` zorlar).
+- **Geçişler:** ekran geçişi karanlıktan ışığa (gelen 0→1, 28 px, .07 s bekleme; hafif kipte anlık). Sandık açılışı: karanlık → tek ışık hüzmesi → sandık → ışık → ödül (1,56 sn; ödül/sandık mantığı aynı).
+- **Pencereler:** birincil düğme açık `.birincil` sınıfıyla (`:first-of-type` kalktı).
+- **Ertelenen:** diğer boş durumlar (kilitli bölüm, çevrimdışı) ateş böceği almadı; yalnız Market vitrini.
