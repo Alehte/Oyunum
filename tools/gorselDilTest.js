@@ -157,8 +157,9 @@ dene('C: pasif dugme/kart opacity yerine renk jetonu', () => {
 });
 
 dene('C: ikincil pencere dugmeleri --yuzey + cizgi (yalniz ilk/ana eylem --vurgu); bos yildiz >= 3:1; orter isolation', () => {
-  assert.ok(/:is\(\.overlay, \.tp-over, \.kc-overlay\) button:not\(:first-of-type\)[^{]*\{\s*background:var\(--yuzey\) !important/.test(C), 'ikincil');
-  assert.ok(/:is\(\.overlay, \.tp-over, \.kc-overlay\) button:first-of-type:not\(\.kc-btn-back\)[^{]*\{\s*background:var\(--vurgu\)/.test(C), 'birincil');
+  assert.ok(/button:not\(\.birincil\)[^{]*\{\s*background:var\(--yuzey\) !important/.test(C), 'ikincil');
+  assert.ok(/button\.birincil[^{]*\{\s*background:var\(--vurgu\)/.test(C) && !/first-of-type/.test(C), 'birincil: acik .birincil sinifi');
+  ['overlayBtn', 'tpAgain', 'abDevam', 'abTekrar', 'kcRetryBtn', 'raYes'].forEach(id => assert.ok(new RegExp('class="[^"]*birincil[^"]*" id="' + id + '"').test(oku('index.html')), 'birincil sinif: ' + id));
   assert.ok(/\.ss-sonuc-yildiz, \.sso-sonuc-yildiz\{color:var\(--yazi-soluk\)/.test(C));
   assert.ok(oran(jeton('yazi-soluk'), jeton('yuzey')) >= 3, 'bos yildiz kontrasti');
   assert.ok(/:is\(\.overlay, \.kc-overlay, \.tp-over, \.ab-ortu, \.ss-sonuc, \.sso-sonuc, \.resume-ask\)\{isolation:isolate;\}/.test(C));

@@ -2792,9 +2792,9 @@ html[data-hafif="1"] :is(.kc-mode-card, .ss-mode-card)::before{opacity:0; transi
 :is(.overlay button, .tp-over button, .ab-ortu button, .ra-btns button, .ss-sonuc-btn, .sso-sonuc-btn, .kc-overlay button, .kc-btn-retry, .kc-btn-back){
   min-height:var(--dokunma); border-radius:var(--r-md) !important; font-family:var(--font); font-size:var(--fs-orta) !important; font-weight:600 !important;
   box-shadow:none !important; text-shadow:none;}
-:is(.overlay, .tp-over, .kc-overlay) button:first-of-type:not(.kc-btn-back), .ab-ortu button:not(.ikincil), .ra-yes, .ss-sonuc-btn.birincil, .sso-sonuc-btn.birincil, .kc-btn-retry{
+:is(.overlay, .tp-over, .kc-overlay, .ab-ortu, .ra-btns) button.birincil, .ss-sonuc-btn.birincil, .sso-sonuc-btn.birincil{
   background:var(--vurgu) !important; color:var(--vurgu-yazi) !important; border:none !important;}
-:is(.overlay, .tp-over, .kc-overlay) button:not(:first-of-type), .ra-no, .ab-ortu button.ikincil, .ss-sonuc-btn:not(.birincil), .sso-sonuc-btn:not(.birincil), .kc-overlay .kc-btn-back{
+:is(.overlay, .tp-over, .kc-overlay, .ab-ortu, .ra-btns) button:not(.birincil), .ss-sonuc-btn:not(.birincil), .sso-sonuc-btn:not(.birincil){
   background:var(--yuzey) !important; color:var(--yazi-1) !important; border:1px solid var(--cizgi) !important;}
 :is(.overlay button, .tp-over button, .ab-ortu button, .ra-btns button, .ss-sonuc-btn, .sso-sonuc-btn, .kc-overlay button, .kc-btn-retry, .kc-btn-back):focus-visible{
   outline:var(--odak-halka); outline-offset:var(--s-1);}
