@@ -24,7 +24,13 @@ if (refArg === '1') {   // referans karsilastirmasi: yalniz bu iki dosya REFERAN
     html = html.replace('"' + f + '"', '"' + url.pathToFileURL(h).href + '"');
   });
 }
-if (gizleArg === '1') html = html.replace('</head>', '<style>.mo-ates{display:none !important}*,*::before,*::after{animation:none !important;transition:none !important}</style></head>');
+if (gizleArg === '1') html = html.replace('</head>', '<style>.mo-ates{display:none !important}*,*::before,*::after{animation:none !important;transition:none !important}'+
+  // Gorsel donusum (B): market/telefon zemini ve kart yuzeyi BILINCLI degisti (gece dili). Gizli karsilastirma minilerin kendi piksellerini
+  // olcer (miniler yari saydam, alttaki zeminden etkilenir): referans ve guncel surum AYNI duz zemin / kart yuzeyiyle cizilir.
+  '.phone{background:#060A14 !important}#screen-market{background:#0A1220 !important}.mk-kart{background:#1B2740 !important}.mk-kart::before{display:none !important}'+
+  // Referans style.css yeni ekran basligini (.ekran-baslik) bilmez: h2 varsayilan stille kesirli yukseklik verip alttaki onizlemeleri kesirli piksele kaydirir.
+  // Ayni tam piksel baslik her iki surume de uygulanir (geri kalan yerlesim eski / yeni CSS'ten gelir).
+  '.mk-baslik{margin:0 14px 12px !important;padding:0 4px !important;font-size:40px !important;line-height:40px !important}.mk-baslik>span{display:block}</style></head>');
 html = html.replace('<head>', '<head><base href="' + require('url').pathToFileURL(KOK + path.sep).href + '">');
 html = html.replace('</body>', '<script>window.addEventListener("load",function(){setTimeout(function(){' +
   'AppMarket.temalar().forEach(function(t){if(AppProgress.market.s.indexOf(t.id)<0)AppProgress.market.s.push(t.id)});' +

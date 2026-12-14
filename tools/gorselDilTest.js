@@ -78,5 +78,43 @@ dene('market ust sekmesi kayan listenin ustunde: blur yok', () => {
   assert.ok(!/backdrop-filter/.test(m), "mk-ustsekme backdrop-filter");
 });
 
+// ---- Aşama B: Ayarlar + Market + Envanter ----
+const B = CSS.slice(CSS.indexOf('GECE (aşama B)'), CSS.indexOf('HAFIF MOD'));
+dene('B: nadirlik metin tonlari yuzey ustunde >= 7:1; kenar renkleri jetonlardan', () => {
+  ['siradan', 'nadir', 'ender', 'efsanevi'].forEach(n => {
+    const o = oran(jeton('nadirlik-yazi-' + n), jeton('yuzey'));
+    assert.ok(o >= 7, n + ' ' + o.toFixed(2));
+    assert.ok(jeton('nadirlik-' + n));
+  });
+  assert.ok(oran(jeton('tehlike'), jeton('yuzey')) >= 7, 'tehlike metni');
+  assert.ok(oran('#FFD166', jeton('yuzey')) >= 7, 'market vurgusu (altin)');
+});
+dene('B: blok jeton kullanir; blur / backdrop-filter / parilti golgesi / sonsuz animasyon yok', () => {
+  assert.ok(B.length > 3000, 'B blogu bulunamadi');
+  assert.ok(!/backdrop-filter|blur\(/.test(B), 'blur');
+  assert.ok(!/infinite/.test(B), 'sonsuz animasyon');
+  assert.ok(!/box-shadow:\s*0 0 \d/.test(B), 'renkli parilti golgesi');
+  assert.ok(!/@keyframes/.test(B), 'B blogu yeni keyframes tanimlamaz (yalniz opacity gecisi)');
+  assert.ok(!/(^|[^-\w])font-size:\s*(\d|1[0-3])(\.\d+)?px/.test(B), '14 px alti yazi boyutu');
+  assert.ok(/transition:opacity var\(--gecis\)/.test(B), 'uyanma = opacity gecisi');
+});
+dene('B: dokunma >= 44 px: geri, sekmeler, kapat, anahtar, i, kaydirici, kart dugmeleri', () => {
+  ['#screen-market .back-btn{width:var(--dokunma); height:var(--dokunma)', '.mk-ustsekme button{min-height:var(--dokunma)', '.sheet-close{width:var(--dokunma); height:var(--dokunma)',
+    ".switch::before{content:''; position:absolute; inset:-9px -4px", '.bilgi-btn{position:relative; isolation:isolate; width:var(--dokunma); height:var(--dokunma)',
+    'input[type="range"]{height:var(--dokunma)', ".mk-btn::after{content:''; position:absolute; inset:-2px 0"].forEach(p => assert.ok(B.indexOf(p) >= 0, 'yok: ' + p));
+  assert.strictEqual(parseInt(jeton('dokunma'), 10), 44);
+});
+dene('B: gorunur odak halkasi ve hafif / azaltilmis hareket kapatmasi', () => {
+  assert.ok(/outline:var\(--odak-halka\)/.test(B));
+  assert.ok(/html\[data-hafif="1"\] :is\(\.set-item, \.mk-kart, \.mk-sandik\)::before[^{]*\{transition:none;\}/.test(B));
+  assert.ok(/prefers-reduced-motion: reduce/.test(B) && /\.phone\.reduced-motion :is\(\.set-item/.test(B));
+});
+dene('B: iki satirlik ekran basliklari (--fs-ekran) Ayarlar ve Market, eski .mk-title yok', () => {
+  const idx = oku('index.html');
+  assert.ok(/<h3 class="ekran-baslik"><span>Ayarlar<\/span><span class="soluk">/.test(idx));
+  assert.ok(/<h2 class="ekran-baslik mk-baslik"><span>Market<\/span><span class="soluk">/.test(idx));
+  assert.ok(/\.ekran-baslik\{[^}]*font-size:var\(--fs-ekran\)/.test(B) && !/mk-title/.test(CSS) && !/mk-title/.test(idx));
+});
+
 console.log(gecti + '/' + (gecti + kaldi) + ' deneme gecti');
 if (kaldi) process.exitCode = 1;

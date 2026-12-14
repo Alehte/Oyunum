@@ -117,7 +117,7 @@
         <div class="sheet-backdrop" id="sheetBackdrop"></div>
         <div class="sheet" id="sheet">
           <div class="sheet-handle"></div>
-          <div class="sheet-header"><h3>Ayarlar</h3><button class="sheet-close" id="sheetClose">✕</button></div>
+          <div class="sheet-header"><h3 class="ekran-baslik"><span>Ayarlar</span><span class="soluk">senin elinde</span></h3><button class="sheet-close" id="sheetClose" aria-label="Ayarları kapat">✕</button></div>
           <div class="set-block">
             <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>Ses</div>
             <div class="volume-row"><span class="volume-ad">Efektler</span><input type="range" id="sfxSlider" min="0" max="100" value="70" aria-label="Efekt sesi"><span class="volume-val" id="sfxVal">70%</span></div>
@@ -585,9 +585,10 @@
       <div class="app-screen" id="screen-market">
         <div class="kc-topbar">
           <button class="back-btn" id="marketBackBtn" aria-label="Geri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-          <div class="mk-title">Market</div>
           <div class="gold-pill" id="goldPillMarket"></div>
         </div>
+        <!-- iki satirlik ekran basligi (--fs-ekran); ateş böceği yeri (asama D) sag ustte bos birakildi -->
+        <h2 class="ekran-baslik mk-baslik"><span>Market</span><span class="soluk">ve envanter</span></h2>
 
         <div class="mk-ustsekme" id="mkUstSekme">
           <button data-mod="magaza" class="aktif">Mağaza</button>
