@@ -79,7 +79,11 @@ dene('market ust sekmesi kayan listenin ustunde: blur yok', () => {
 });
 
 // ---- Aşama B: Ayarlar + Market + Envanter ----
-const B = CSS.slice(CSS.indexOf('GECE (aşama B)'), CSS.indexOf('GECE (aşama C-1)'));
+// bloklar baslik metnine degil acik isaret yorumlarina baglidir: /* @@BLOK:B */ ... C1, C2, C3, SON
+const blok = (a, b) => CSS.slice(CSS.indexOf('/* @@BLOK:' + a + ' */'), CSS.indexOf('/* @@BLOK:' + b + ' */'));
+// yalniz gercek kullanim: backdrop-filter (none disinda) veya filter icinde blur()
+const BLUR = /backdrop-filter:\s*(?!none)|(^|[;{\s])filter:[^;}]*blur\(/;
+const B = blok('B', 'C1');
 dene('B: nadirlik metin tonlari yuzey ustunde >= 7:1; kenar renkleri jetonlardan', () => {
   ['siradan', 'nadir', 'ender', 'efsanevi'].forEach(n => {
     const o = oran(jeton('nadirlik-yazi-' + n), jeton('yuzey'));
@@ -91,7 +95,7 @@ dene('B: nadirlik metin tonlari yuzey ustunde >= 7:1; kenar renkleri jetonlardan
 });
 dene('B: blok jeton kullanir; blur / backdrop-filter / parilti golgesi / sonsuz animasyon yok', () => {
   assert.ok(B.length > 3000, 'B blogu bulunamadi');
-  assert.ok(!/backdrop-filter|blur\(/.test(B), 'blur');
+  assert.ok(!BLUR.test(B), 'blur');
   assert.ok(!/infinite/.test(B), 'sonsuz animasyon');
   assert.ok(!/box-shadow:\s*0 0 \d/.test(B), 'renkli parilti golgesi');
   assert.ok(!/@keyframes/.test(B), 'B blogu yeni keyframes tanimlamaz (yalniz opacity gecisi)');
@@ -116,10 +120,10 @@ dene('B: iki satirlik ekran basliklari (--fs-ekran) Ayarlar ve Market, eski .mk-
   assert.ok(/\.ekran-baslik\{[^}]*font-size:var\(--fs-ekran\)/.test(B) && !/mk-title/.test(CSS) && !/mk-title/.test(idx));
 });
 
-const C = CSS.slice(CSS.indexOf('GECE (aşama C-1)'), CSS.indexOf('HAFIF MOD'));
+const C = blok('C1', 'SON');
 dene('C: oyun kabugu / secim / sonuc bloklari jeton kullanir; blur, parilti golgesi, sonsuz animasyon yok', () => {
   assert.ok(C.length > 6000, 'C blogu bulunamadi');
-  assert.ok(!/blur\(/.test(CSS) && !/backdrop-filter:\s*(?!none)/.test(CSS), 'style.css blur / backdrop-filter');
+  assert.ok(!BLUR.test(CSS), 'style.css blur / backdrop-filter');
   assert.ok(!/infinite/.test(C), 'sonsuz animasyon');
   assert.ok(!/box-shadow:\s*0 0 \d/.test(C), 'renkli parilti golgesi');
   (C.match(/@keyframes [A-Za-z]+\{[^@]*?\}\s*\}|@keyframes [A-Za-z]+\{[^}]*\}[^}]*\}/g) || []).forEach(k =>
@@ -150,6 +154,14 @@ dene('C: pencereler --perde orteu + --yuzey kart, sonuc basliklari --fs-ekran, k
 dene('C: pasif dugme/kart opacity yerine renk jetonu', () => {
   assert.ok(/--yazi-pasif/.test(C) && /--yuzey-pasif/.test(C));
   assert.ok(/\.kc-mode-card, \.ss-mode-card\)\.locked\{filter:none; opacity:1;/.test(C));
+});
+
+dene('C: ikincil pencere dugmeleri --yuzey + cizgi (yalniz ilk/ana eylem --vurgu); bos yildiz >= 3:1; orter isolation', () => {
+  assert.ok(/:is\(\.overlay, \.tp-over, \.kc-overlay\) button:not\(:first-of-type\)[^{]*\{\s*background:var\(--yuzey\) !important/.test(C), 'ikincil');
+  assert.ok(/:is\(\.overlay, \.tp-over, \.kc-overlay\) button:first-of-type:not\(\.kc-btn-back\)[^{]*\{\s*background:var\(--vurgu\)/.test(C), 'birincil');
+  assert.ok(/\.ss-sonuc-yildiz, \.sso-sonuc-yildiz\{color:var\(--yazi-soluk\)/.test(C));
+  assert.ok(oran(jeton('yazi-soluk'), jeton('yuzey')) >= 3, 'bos yildiz kontrasti');
+  assert.ok(/:is\(\.overlay, \.kc-overlay, \.tp-over, \.ab-ortu, \.ss-sonuc, \.sso-sonuc, \.resume-ask\)\{isolation:isolate;\}/.test(C));
 });
 
 console.log(gecti + '/' + (gecti + kaldi) + ' deneme gecti');

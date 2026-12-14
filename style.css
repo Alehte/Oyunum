@@ -2441,6 +2441,7 @@
   .bilgi-metin{font-size:var(--fs-kucuk); line-height:1.5; color:var(--yazi-2); margin:var(--s-1) 0 var(--s-2); padding:var(--s-3);
     border-radius:var(--r-sm); background:rgba(255,255,255,.05);}
 
+/* @@BLOK:B */
 /* =======================================================
    GECE (aşama B): AYARLAR + MARKET + ENVANTER  (docs/GORSEL-DIL.md; jetonlar css/jetonlar.css)
    - TEK IŞIK: her ekranda tek vurgu. Ayarlar: açık (aktif) anahtar / odaklı satır; Market: Altın kutu (öne çıkan);
@@ -2604,6 +2605,7 @@ html[data-hafif="1"] .mk-kart:not(.secili)::before{opacity:0;}
 .phone.reduced-motion :is(.set-item, .mk-kart, .mk-sandik)::before, .phone.reduced-motion .switch{transition:none;}
 @media (prefers-reduced-motion: reduce){ :is(.set-item, .mk-kart, .mk-sandik)::before, .switch{transition:none;} }
 
+/* @@BLOK:C1 */
 /* =======================================================
    GECE (aşama C-1): OYUN KABUĞU — oyun rengi ışığı, ortak geri düğmesi, üst bar, HUD, pasif durum
    - Her oyun ekranı kendi sabit rengini --vurgu olarak alır (2048 mor, Kaçış yeşil, Tempo turuncu, Sırala mavi, Ateş sarı).
@@ -2679,6 +2681,7 @@ html[data-hafif="1"] :is(#screen-2048-boards, #screen-game-2048, #screen-tempo, 
     #screen-kacis-level1, #screen-susirala-mode, #screen-susirala-harita, #screen-susirala-oyun, #screen-susirala-ozelharita, #screen-susirala-ozeloyun){
   background:var(--oyun-isik), var(--gece);}
 
+/* @@BLOK:C2 */
 /* =======================================================
    GECE (aşama C-2): SEÇİM EKRANLARI — tahta seçimi, mod kartları, bölüm haritaları, özel bölüm kartları
    İki satırlık büyük başlık (--fs-ekran), --yuzey kartlar, 18 px köşe, oyunun rengi tek vurgu; parıltı / blur / sonsuz dekor yok.
@@ -2760,6 +2763,7 @@ html[data-hafif="1"] :is(.kc-mode-card, .ss-mode-card)::before{opacity:0; transi
 .phone.reduced-motion :is(.kc-mode-card, .ss-mode-card)::before{transition:none;}
 @media (prefers-reduced-motion: reduce){ :is(.kc-mode-card, .ss-mode-card)::before{transition:none;} }
 
+/* @@BLOK:C3 */
 /* =======================================================
    GECE (aşama C-3): SONUÇ, KUTLAMA, DURAKLAT VE AÇILIR PENCERELER
    Koyu örtü (--perde), --yuzey kart, 18 px köşe, tek birincil düğme (oyun rengi), blur / backdrop-filter YOK.
@@ -2774,6 +2778,7 @@ html[data-hafif="1"] :is(.kc-mode-card, .ss-mode-card)::before{opacity:0; transi
 /* karanlıktan ışığa: örtünün arkasında oyun renginin tek ışığı (opacity ile belirir) */
 :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask).show::before{
   content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:var(--uyan-isik); animation:geceIsik .7s ease both;}
+:is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask){isolation:isolate;}   /* z-index:-1 ışık örtünün içinde kalır */
 @keyframes geceIsik{from{opacity:0;} to{opacity:1;}}
 
 /* pencere kartları */
@@ -2787,9 +2792,9 @@ html[data-hafif="1"] :is(.kc-mode-card, .ss-mode-card)::before{opacity:0; transi
 :is(.overlay button, .tp-over button, .ab-ortu button, .ra-btns button, .ss-sonuc-btn, .sso-sonuc-btn, .kc-overlay button, .kc-btn-retry, .kc-btn-back){
   min-height:var(--dokunma); border-radius:var(--r-md) !important; font-family:var(--font); font-size:var(--fs-orta) !important; font-weight:600 !important;
   box-shadow:none !important; text-shadow:none;}
-:is(.overlay button, .tp-over button, .ab-ortu button:not(.ikincil), .ra-yes, .ss-sonuc-btn.birincil, .sso-sonuc-btn.birincil, .kc-overlay button, .kc-btn-retry){
+:is(.overlay, .tp-over, .kc-overlay) button:first-of-type:not(.kc-btn-back), .ab-ortu button:not(.ikincil), .ra-yes, .ss-sonuc-btn.birincil, .sso-sonuc-btn.birincil, .kc-btn-retry{
   background:var(--vurgu) !important; color:var(--vurgu-yazi) !important; border:none !important;}
-:is(.ra-no, .ab-ortu button.ikincil, .ss-sonuc-btn:not(.birincil), .sso-sonuc-btn:not(.birincil), .kc-btn-back){
+:is(.overlay, .tp-over, .kc-overlay) button:not(:first-of-type), .ra-no, .ab-ortu button.ikincil, .ss-sonuc-btn:not(.birincil), .sso-sonuc-btn:not(.birincil), .kc-overlay .kc-btn-back{
   background:var(--yuzey) !important; color:var(--yazi-1) !important; border:1px solid var(--cizgi) !important;}
 :is(.overlay button, .tp-over button, .ab-ortu button, .ra-btns button, .ss-sonuc-btn, .sso-sonuc-btn, .kc-overlay button, .kc-btn-retry, .kc-btn-back):focus-visible{
   outline:var(--odak-halka); outline-offset:var(--s-1);}
@@ -2814,7 +2819,7 @@ html[data-hafif="1"] :is(.kc-mode-card, .ss-mode-card)::before{opacity:0; transi
 .ab-kz-satir b, .ab-kz-toplam b, .ab-kz-toplam span, :is(.ss-sonuc-odul, .sso-sonuc-odul, .tp-over-odul, .kc-win-gold){color:var(--altin);}
 .ab-kz-toplam{border-top-color:var(--cizgi);}
 .ss-sonuc-yildiz .dolu, .sso-sonuc-yildiz .dolu{color:var(--altin); text-shadow:none;}
-.ss-sonuc-yildiz, .sso-sonuc-yildiz{color:var(--cizgi);}
+.ss-sonuc-yildiz, .sso-sonuc-yildiz{color:var(--yazi-soluk);}   /* boş yıldız: --yuzey üstünde 3.2:1 */
 .tp-over-eski{opacity:1; color:var(--yazi-3); font-size:var(--fs-govde);}
 
 /* kutlama: konfeti kapalı (tek ışık + büyük başlık yeter) */
@@ -2825,6 +2830,7 @@ html[data-hafif="1"] :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .
 .phone.reduced-motion :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask).show::before{display:none;}
 @media (prefers-reduced-motion: reduce){ :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .sso-sonuc, .resume-ask).show::before{display:none;} }
 
+/* @@BLOK:SON */
 /* =======================================================
    HAFIF MOD — "Efektleri azalt" (js/kalite.js yazar: html[data-hafif="1"]; TEK bayrak)
    Acik: elle, sessiz otomatik koruma ya da prefers-reduced-motion. Eski .phone.reduced-motion sinifi AYNI bayraktan turer
