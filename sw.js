@@ -39,7 +39,7 @@
 // yayinlansa da calisir.
 'use strict';
 
-var SURUM = '57';
+var SURUM = '58';
 var ONBELLEK = 'ait-v' + SURUM;
 
 var CEKIRDEK = [

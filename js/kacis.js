@@ -260,6 +260,7 @@
         if(A && gec && cur >= 1){
           const L = gec.getTotalLength(), s = cur > 1 ? A.yolBoyu(gec, pts[cur-1].x, pts[cur-1].y) : 0;
           gec.style.strokeDasharray = s.toFixed(1) + ' ' + (L + 10).toFixed(1);
+          gec.style.visibility = cur > 1 ? '' : 'hidden'; // 1. bolumde yol yok: round linecap basta nokta cizmesin
           A.haritaIsik(inner, { x: pts[cur-1].x, y: pts[cur-1].y, yon: pts[cur-1].x > cx ? -1 : 1 }, () => window.AppEkran && window.AppEkran.aktif() === 'kacisLevels');
         }
       } catch(e) { /* yalniz gorunum: hata oyunu etkilemez */ }

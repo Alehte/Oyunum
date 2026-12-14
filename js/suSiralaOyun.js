@@ -338,6 +338,7 @@
       if (AI && cur >= 1) {
         var L = gecilen.getTotalLength(), sb = cur > 1 ? AI.yolBoyu(gecilen, noktalar[cur - 1][0], noktalar[cur - 1][1]) : 0;
         gecilen.style.strokeDasharray = sb.toFixed(1) + ' ' + (L + 10).toFixed(1);
+        gecilen.style.visibility = cur > 1 ? '' : 'hidden'; /* 1. bolumde yol yok: round linecap basta nokta cizmesin */
         AI.haritaIsik(ic, { x: noktalar[cur - 1][0], y: noktalar[cur - 1][1], yon: noktalar[cur - 1][0] > orta ? -1 : 1 },
           function () { return global.AppEkran && global.AppEkran.aktif() === 'ssHarita'; });
       }
