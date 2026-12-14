@@ -48,7 +48,7 @@ dene('yerler: yukleme (spinner yok), market (sandik / bos durum / baslik yuvasi)
   assert.ok(/function yukleIsik/.test(CORE) && /yukleIsik\(true\)/.test(CORE) && /yukleIsik\(false\)/.test(CORE));
   assert.ok(/\.yukle-ortu i\{display:none;\}/.test(D), 'donen halka kalkti');
   assert.ok(/mk-sandik-svg/.test(MARKET) && /mk-vitrin-bos/.test(MARKET) && /mk-baslik/.test(MARKET) && /AtesBocegiIsik/.test(MARKET));
-  assert.ok(/KILIT_ISIK/.test(CORE) && /function ayarIsik/.test(CORE) && /\.switch\[aria-checked=/.test(CORE) && /'intro-bitti'/.test(CORE));
+  assert.ok(/KILIT_ISIK/.test(CORE) && /clearTimeout\(kilitIsikId\)/.test(CORE) && /kilitIsikId = setTimeout/.test(CORE) && /function ayarIsik/.test(CORE) && /\.switch\[aria-checked=/.test(CORE) && /'intro-bitti'/.test(CORE));
 });
 dene('gecis dili: karanliktan isiga (gelen 0 -> 1, 28 px, kisa bekleme), yalniz opacity / transform; hafif modda anlik', () => {
   assert.ok(/GECIS_PX = 28/.test(CORE) && /GECIS_BEKLE = '0s, \.07s'/.test(CORE));

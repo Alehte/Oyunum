@@ -339,12 +339,15 @@
   });
   // Kilitli bolum (bos durum): Ozel Bolumler karti kilitliyken ates bocegi kilidin ustune bir sure konar (ekran basina tek; gecici)
   const KILIT_ISIK = { kacisMode: ['screen-kacis-mode', 'kcModeOzel'], ssMod: ['screen-susirala-mode', 'ssModeOzel'] };
+  let kilitIsikId = 0;     // 260 ms bekleme kimligi: ekran degisince iptal (eski ekranin gec kalan istegi yeni ekranda ates bocegi acmasin)
   window.addEventListener('appekran', (e) => {
+    clearTimeout(kilitIsikId); kilitIsikId = 0;
     const A = window.AtesBocegiIsik, k = e && e.detail && KILIT_ISIK[e.detail.ekran];
     if(!A || !k) return;
     const host = document.getElementById(k[0]), kart = document.getElementById(k[1]), anahtar = e.detail.ekran;
     if(!host || !kart || !kart.classList.contains('locked')){ A.birak(host); return; }
-    setTimeout(() => {
+    kilitIsikId = setTimeout(() => {
+      kilitIsikId = 0;
       if(aktifEkran !== anahtar) return;
       A.ac(host, { gecici: true, giris: true, dokunma: false, omur: 5200, gorunur: () => aktifEkran === anahtar,
         basla: { x: host.clientWidth + 20, y: 90 },

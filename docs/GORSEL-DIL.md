@@ -100,7 +100,7 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - **Kurallar:** hafif kip / `prefers-reduced-motion` = sabit (geçici kullanımlar hiç gösterilmez); gizli sekme, ekran dışı, kapalı panel, örtü = döngü durur; otomasyon altında gizli (`?isik=1` zorlar).
 - **Geçişler:** ekran geçişi karanlıktan ışığa (gelen 0→1, 28 px, .07 s bekleme; hafif kipte anlık). Sandık açılışı: karanlık → tek ışık hüzmesi → sandık → ışık → ödül (1,56 sn; ödül/sandık mantığı aynı).
 - **Pencereler:** birincil düğme açık `.birincil` sınıfıyla (`:first-of-type` kalktı).
-- **Ertelenen:** diğer boş durumlar (kilitli bölüm, çevrimdışı) ateş böceği almadı; yalnız Market vitrini.
+- **Boş durumlar (E'de tamamlandı):** Market vitrini (D) ve kilitli Özel Bölümler kartı (Kaçış? / Sırala Dur seçim ekranları, E) ateş böceği alır. **Ertelenen:** çevrimdışı toast'ı.
 
 ## 7. Aşama E durumu (cila ve tutarlılık) — dönüşümün sonu
 
