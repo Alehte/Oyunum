@@ -35,6 +35,14 @@
   /* ---- vurgu (ekran başına tek): varsayılan marka turkuazı; ekranlar kendi değerini verir ---- */
   --vurgu:#7FE6DC; --vurgu-rgb:127 230 220; --vurgu-yazi:#06252A;
 
+  /* ---- nadirlik (market / envanter): kenar rengi + metin tonu (metin >= 7:1, yüzey #0D1526 üstünde) ---- */
+  --nadirlik-siradan:#8A8F98; --nadirlik-nadir:#3B82F6; --nadirlik-ender:#A855F7; --nadirlik-efsanevi:#FBBF24;
+  --nadirlik-yazi-siradan:#A1A5AD; --nadirlik-yazi-nadir:#76A8F9; --nadirlik-yazi-ender:#C691FA; --nadirlik-yazi-efsanevi:#FBBF24;
+  --tehlike:#F4A9A9; --tehlike-rgb:226 90 90;   /* yıkıcı eylem (ilerlemeyi sıfırla); 9.6:1 */
+
+  /* ---- etkileşim: dokunma alanı >= 44 px, görünür odak halkası; "uyanma" ışığı yalnız opacity ile açılır ---- */
+  --dokunma:44px;
+
   /* ---- boşluk (4 px taban) ---- */
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px;
 
@@ -77,4 +85,7 @@
   --parilti-2:0 0 18px rgb(var(--vurgu-rgb) / .45);
   --cam-kenar-guclu:rgb(var(--vurgu-rgb) / .55);
   --cam-neon:var(--vurgu); --cam-neon-parla:var(--parilti-2);
+  /* ekran vurgusundan türeyen: kart / satır odaklanınca açılan ışık (yalnız opacity) ve odak halkası */
+  --odak-halka:2px solid var(--vurgu);
+  --uyan-isik:radial-gradient(ellipse 90% 140% at 50% 0%, rgb(var(--vurgu-rgb) / .16), rgb(var(--vurgu-rgb) / 0) 70%);
 }
