@@ -2899,3 +2899,72 @@ html[data-hafif="1"] .ates-isik, .phone.reduced-motion .ates-isik{transition:non
   /* 2048 kayip ekrani: rekor kirildiysa "Yeni Rekor!" basligi (kirilmadiysa gizli, ekran aynen) */
   .overlay .rekor-baslik{font-family:'Fredoka', sans-serif; font-weight:600; font-size:28px; line-height:1.1; margin-bottom:-6px;}
   .overlay .rekor-baslik[hidden]{display:none;}
+
+/* @@BLOK:F */
+/* =======================================================
+   GECE (görsel ince ayar): ipucu düğmeleri kutusuz, bölüm haritaları, oyun içi ekran ışığı
+   Yeni efektler: yalnız transform / opacity (istisna: iki haritanın yavaş kesikli çizgisi, stroke-dashoffset; perfTest SONSUZ_ISTISNA).
+   Hafif kip, .phone.reduced-motion ve prefers-reduced-motion: hareket yok, dekor gizli.
+   ======================================================= */
+
+/* 1) ipucu düğmeleri (Geri Al, Perde Aç, Şişe Ekle, Kaçış ipucu / baştan, Sırala baştan): kart zemini yok; ikon, yazı, sayı doğrudan gece zeminde.
+   Dokunma alanı >= 44 px kalır (min-width / min-height), odak halkası C-1'deki kurallarla korunur. */
+.phone :is(.ss-joker, .hint-btn, .kc-bastan-btn, .ss-alt-btn, .sso-alt-btn),
+.phone button:is(.ss-joker, .hint-btn, .kc-bastan-btn, .ss-alt-btn, .sso-alt-btn):is(:disabled, [disabled], .pasif){   /* button: C-1 pasif kuraliyla ayni ozgulluk, sonra geldigi icin kazanir */
+  background:none; border-color:transparent; box-shadow:none;}
+.phone :is(.ss-joker, .hint-btn, .kc-bastan-btn, .ss-alt-btn, .sso-alt-btn){min-width:var(--dokunma); min-height:var(--dokunma);}
+.phone .ss-joker-sayi{background:none; box-shadow:none; padding:0 var(--s-1);}
+.phone .ss-joker:focus-visible{outline:var(--odak-halka); outline-offset:var(--s-1); border-radius:var(--r-md);}
+
+/* 2) bölüm haritaları: geçilen yol oyunun renginde soluk ışık, kilitli kısım karanlık; sıradaki düğüm hafif parlar */
+.kc-path-gecilen{fill:none; stroke:rgb(var(--vurgu-rgb) / .4); stroke-width:13; stroke-linecap:round; stroke-linejoin:round;}
+.ss-yol-gecilen{fill:none; stroke:rgb(var(--vurgu-rgb) / .38); stroke-width:8; stroke-linecap:round; stroke-linejoin:round;}
+.kc-node-siradaki::before, .ss-node-siradaki::before{content:''; position:absolute; left:-22px; top:-22px; right:-22px; bottom:-22px; border-radius:50%;
+  z-index:-1; pointer-events:none; background:radial-gradient(closest-side, rgb(var(--vurgu-rgb) / .42), rgb(var(--vurgu-rgb) / 0));
+  animation:yolNabiz 3.6s ease-in-out infinite;}
+@keyframes yolNabiz{0%, 100%{opacity:.65;} 50%{opacity:1;}}
+/* kesikli çizgi çok yavaş akar (6-8 sn döngü; iki dash periyodu = kesintisiz) */
+.kc-path-glow{stroke:rgb(var(--vurgu-rgb) / .16); animation:kcYolAk 7s linear infinite;}   /* tum yolda soluk; gecilen kisim ustteki dolgu ile parlar, kilitli kisim karanlik kalir */
+@keyframes kcYolAk{to{stroke-dashoffset:-60;}}
+.ss-yol-serit{stroke:rgb(var(--vurgu-rgb) / .18); animation:ssYolAk 8s linear infinite;}
+@keyframes ssYolAk{to{stroke-dashoffset:-70;}}
+#kcPathInner, #ssPathInner{position:relative;}
+
+/* dekor: sabit, düşük opaklıklı; yalnız radial-gradient (hareketsiz) */
+#screen-susirala-harita::before{content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.8;
+  background:
+    radial-gradient(circle 2px at 11% 16%, rgb(var(--vurgu-rgb) / .55), rgb(var(--vurgu-rgb) / 0)),
+    radial-gradient(circle 1.5px at 86% 12%, rgb(var(--vurgu-rgb) / .45), rgb(var(--vurgu-rgb) / 0)),
+    radial-gradient(circle 2px at 70% 30%, rgb(var(--vurgu-rgb) / .4), rgb(var(--vurgu-rgb) / 0)),
+    radial-gradient(circle 1.5px at 8% 47%, rgb(var(--vurgu-rgb) / .4), rgb(var(--vurgu-rgb) / 0)),
+    radial-gradient(circle 2px at 92% 58%, rgb(var(--vurgu-rgb) / .5), rgb(var(--vurgu-rgb) / 0)),
+    radial-gradient(circle 1.5px at 24% 78%, rgb(var(--vurgu-rgb) / .45), rgb(var(--vurgu-rgb) / 0)),
+    radial-gradient(circle 2px at 78% 90%, rgb(var(--vurgu-rgb) / .4), rgb(var(--vurgu-rgb) / 0)),
+    radial-gradient(ellipse 3px 5px at 18% 33%, rgb(var(--vurgu-rgb) / .3), rgb(var(--vurgu-rgb) / 0)),
+    radial-gradient(ellipse 3px 5px at 90% 40%, rgb(var(--vurgu-rgb) / .3), rgb(var(--vurgu-rgb) / 0)),
+    radial-gradient(ellipse 3px 5px at 14% 66%, rgb(var(--vurgu-rgb) / .28), rgb(var(--vurgu-rgb) / 0)),
+    radial-gradient(ellipse 3px 5px at 84% 80%, rgb(var(--vurgu-rgb) / .28), rgb(var(--vurgu-rgb) / 0));}
+#screen-kacis-levels::before{content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.9;
+  background:
+    radial-gradient(circle 14px at 12% 20%, rgb(var(--isik-rgb) / .12), rgb(var(--isik-rgb) / 0)),
+    radial-gradient(circle 2px at 12% 20%, rgb(var(--isik-rgb) / .5), rgb(var(--isik-rgb) / 0)),
+    radial-gradient(circle 14px at 88% 38%, rgb(var(--isik-rgb) / .12), rgb(var(--isik-rgb) / 0)),
+    radial-gradient(circle 2px at 88% 38%, rgb(var(--isik-rgb) / .45), rgb(var(--isik-rgb) / 0)),
+    radial-gradient(circle 14px at 20% 62%, rgb(var(--isik-rgb) / .1), rgb(var(--isik-rgb) / 0)),
+    radial-gradient(circle 2px at 20% 62%, rgb(var(--isik-rgb) / .4), rgb(var(--isik-rgb) / 0)),
+    radial-gradient(circle 14px at 82% 82%, rgb(var(--isik-rgb) / .1), rgb(var(--isik-rgb) / 0)),
+    radial-gradient(circle 2px at 82% 82%, rgb(var(--isik-rgb) / .4), rgb(var(--isik-rgb) / 0));}
+
+/* 3) oyun içi: Sırala Dur'da şişelerin altında yatay, soluk raf ışığı (oyun renginde; şişe çizimine dokunmaz) */
+#screen-susirala-oyun .ss-tahta::after, #screen-susirala-ozeloyun .ss-tahta::after{content:''; position:absolute; left:0; right:0; bottom:-12px; height:24px;
+  z-index:-1; pointer-events:none; background:radial-gradient(ellipse 50% 50% at 50% 50%, rgb(var(--vurgu-rgb) / .3), rgb(var(--vurgu-rgb) / 0));}
+
+/* hafif kip + reduced-motion: hareket yok, dekor ve ışık katmanları gizli / sabit (pseudo-eleman :is() içinde olmaz: tek tek yazıldı) */
+html[data-hafif="1"] .kc-path-glow, html[data-hafif="1"] .ss-yol-serit, html[data-hafif="1"] .kc-node-siradaki::before, html[data-hafif="1"] .ss-node-siradaki::before{animation:none;}
+html[data-hafif="1"] #screen-susirala-harita::before, html[data-hafif="1"] #screen-kacis-levels::before{display:none;}
+.phone.reduced-motion .kc-path-glow, .phone.reduced-motion .ss-yol-serit, .phone.reduced-motion .kc-node-siradaki::before, .phone.reduced-motion .ss-node-siradaki::before{animation:none;}
+.phone.reduced-motion #screen-susirala-harita::before, .phone.reduced-motion #screen-kacis-levels::before{display:none;}
+@media (prefers-reduced-motion: reduce){
+  .kc-path-glow, .ss-yol-serit, .kc-node-siradaki::before, .ss-node-siradaki::before{animation:none;}
+  #screen-susirala-harita::before, #screen-kacis-levels::before{display:none;}
+}

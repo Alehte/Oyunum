@@ -101,6 +101,6 @@
   /* ekran vurgusundan türeyen: kart / satır odaklanınca açılan ışık (yalnız opacity) ve odak halkası */
   --odak-halka:2px solid var(--vurgu);
   /* oyun rengi ışığı: ekranın üstünden tek radial-gradient (yalnız bu ışık; opacity ile açılır / sabit) */
-  --oyun-isik:radial-gradient(ellipse 90% 55% at 50% 0%, rgb(var(--vurgu-rgb) / .16), rgb(var(--vurgu-rgb) / 0) 70%);
+  --oyun-isik:radial-gradient(ellipse 90% 55% at 50% 0%, rgb(var(--vurgu-rgb) / .26), rgb(var(--vurgu-rgb) / 0) 70%);
   --uyan-isik:radial-gradient(ellipse 90% 140% at 50% 0%, rgb(var(--vurgu-rgb) / .16), rgb(var(--vurgu-rgb) / 0) 70%);
 }
