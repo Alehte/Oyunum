@@ -55,7 +55,7 @@ dene('bosluk 4 px tabanli, kose 18 px, govde yazisi >= 14 px, Fredoka', () => {
 });
 dene('jetonlar TEK kaynakta: style.css jeton tanimlamaz (yalniz kullanir)', () => {
   ['gece', 'yuzey', 'yazi-1', 'vurgu', 'r-lg', 's-1', 'fs-govde', 'golge-1', 'cam-zemin-duz', 'zemin-izgara', 'oyun-2048'].forEach(k =>
-    assert.ok(!new RegExp('(^|[;{\\s])--' + k + ':').test(CSS.replace(/#screen-[a-z-]+\{[^}]*\}/g, '')), 'style.css icinde tanimli: --' + k));
+    assert.ok(!new RegExp('(^|[;{\\s])--' + k + ':').test(CSS.replace(/(:is\([^)]*\)|#screen-[a-z-]+)\{[^}]*\}/g, '')), 'style.css icinde tanimli: --' + k));
 });
 dene('zemin: .phone izgara + gece; izgara statik (animasyon / filtre yok), hafif kipte kapali', () => {
   assert.ok(/\.phone\{[^}]*background:var\(--zemin-izgara\), var\(--gece\)/.test(CSS.replace(/\n/g, ' ')), '.phone zemini');
@@ -79,7 +79,7 @@ dene('market ust sekmesi kayan listenin ustunde: blur yok', () => {
 });
 
 // ---- Aşama B: Ayarlar + Market + Envanter ----
-const B = CSS.slice(CSS.indexOf('GECE (aşama B)'), CSS.indexOf('HAFIF MOD'));
+const B = CSS.slice(CSS.indexOf('GECE (aşama B)'), CSS.indexOf('GECE (aşama C-1)'));
 dene('B: nadirlik metin tonlari yuzey ustunde >= 7:1; kenar renkleri jetonlardan', () => {
   ['siradan', 'nadir', 'ender', 'efsanevi'].forEach(n => {
     const o = oran(jeton('nadirlik-yazi-' + n), jeton('yuzey'));

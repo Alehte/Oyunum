@@ -94,7 +94,7 @@ async function mod(c, ad, adres, hatalar) {
   await bek.bekle(SECIM_GORUNUR, { ad: 'secim katmani gorunur', zaman: 10000 });
   await bek.bekle(ANIM_BITTI, { ad: 'katman belirme animasyonu bitti' });
   S.katman = await deger(`(function(){ var k = document.getElementById('abIpucu'), cs = getComputedStyle(k), d = [];
-    for (var i = 1; i <= 5; i++) { var b = document.getElementById('abSecB' + i); d.push({ dis: b.disabled, vurgu: b.classList.contains('vurgu'), op: +getComputedStyle(b).opacity }); }
+    for (var i = 1; i <= 5; i++) { var b = document.getElementById('abSecB' + i); d.push({ dis: b.disabled, vurgu: b.classList.contains('vurgu'), op: +getComputedStyle(b).opacity, renk: getComputedStyle(b).color }); }
     return { op: cs.opacity, bf: cs.backdropFilter || cs.webkitBackdropFilter || 'none', f: cs.filter, dugme: d, dom: k.querySelectorAll('*').length + 1,
              tema: document.getElementById('abSecimTema').textContent, bolge: document.getElementById('abAcBolge').textContent, m: __durum.mesafe, t: __durum.t,
              ust: document.elementFromPoint(195, Math.round(k.getBoundingClientRect().bottom - 20)).id }; })()`);
@@ -288,7 +288,8 @@ async function tarayici(chrome, fn) {
       assert.strictEqual(r.katman.op, '1');
       assert.deepStrictEqual(r.katman.dugme.map(x => x.dis), [1, 2, 3, 4, 5].map(i => i > en));
       assert.deepStrictEqual(r.katman.dugme.map(x => x.vurgu), [true, false, false, false, false]);
-      r.katman.dugme.forEach((x, i) => assert.ok(i + 1 > en ? x.op < 0.5 : x.op === 1, 'soluk ' + (i + 1) + ' ' + x.op));
+      // gorsel dil (asama C): pasif dugme opacity ile degil renk jetonuyla okunur sekilde pasif gosterilir
+      r.katman.dugme.forEach((x, i) => assert.ok(x.op === 1 && (i + 1 > en ? x.renk !== r.katman.dugme[0].renk : true), 'pasif ' + (i + 1) + ' ' + x.op + ' ' + x.renk));
       assert.strictEqual(r.katman.m, 0); assert.strictEqual(r.katman.t, 0);
       assert.strictEqual(r.katman.tema, 'Gece ormanı seni bekliyor.');
       assert.strictEqual(r.katman.bolge, 'Bölge 1 · Işığı topla, karanlığa dikkat et.');

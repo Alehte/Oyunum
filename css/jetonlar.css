@@ -32,6 +32,17 @@
   --oyun-sirala:#8FB8FF;     /* mavi */
   --oyun-ates:#FFD36B;       /* sarı */
 
+  /* ---- oyun renkleri: rgb üçlüsü + vurgu üstü yazı (>= 8:1) — oyun ekranları --vurgu olarak alır ---- */
+  --oyun-2048-rgb:196 165 255;  --oyun-2048-yazi:#1A0F33;
+  --oyun-kacis-rgb:94 224 143;  --oyun-kacis-yazi:#04240F;
+  --oyun-tempo-rgb:255 164 92;  --oyun-tempo-yazi:#2A1203;
+  --oyun-sirala-rgb:143 184 255; --oyun-sirala-yazi:#0A1A33;
+  --oyun-ates-rgb:255 211 107;  --oyun-ates-yazi:#1A1204;
+
+  /* ---- örtü (açılır pencere / sonuç arkası) ve pasif durum: opacity yerine renk (okunur, >= 7:1) ---- */
+  --perde:rgb(4 7 16 / .84);
+  --yazi-pasif:#98A4BC; --yuzey-pasif:#0D1526;
+
   /* ---- vurgu (ekran başına tek): varsayılan marka turkuazı; ekranlar kendi değerini verir ---- */
   --vurgu:#7FE6DC; --vurgu-rgb:127 230 220; --vurgu-yazi:#06252A;
 
@@ -87,5 +98,7 @@
   --cam-neon:var(--vurgu); --cam-neon-parla:var(--parilti-2);
   /* ekran vurgusundan türeyen: kart / satır odaklanınca açılan ışık (yalnız opacity) ve odak halkası */
   --odak-halka:2px solid var(--vurgu);
+  /* oyun rengi ışığı: ekranın üstünden tek radial-gradient (yalnız bu ışık; opacity ile açılır / sabit) */
+  --oyun-isik:radial-gradient(ellipse 90% 55% at 50% 0%, rgb(var(--vurgu-rgb) / .16), rgb(var(--vurgu-rgb) / 0) 70%);
   --uyan-isik:radial-gradient(ellipse 90% 140% at 50% 0%, rgb(var(--vurgu-rgb) / .16), rgb(var(--vurgu-rgb) / 0) 70%);
 }
