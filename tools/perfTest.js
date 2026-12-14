@@ -64,9 +64,9 @@ dene('yerlesim ozelligi gecisi (transition) yalniz bilinen istisnalarda: ' + GEC
 
 // Sonsuz animasyonlar transform/opacity disinda bir sey canlandirmasin (her karede yeniden boyama). Istisnalar eski dekor
 // animasyonlaridir ve hafif modda durur (style.css HAFIF MOD).
-const SONSUZ_ISTISNA = { kcCrawl: 'stroke-dashoffset', ssYolAk: 'stroke-dashoffset', wildPulse: 'filter', ssAkisKay: 'background-position (dokum suresince)',
-  ssoBagetKar: 'karistirma suresince', ssoCalkala: 'karistirma suresince', yukleDon: 'yukleme gostergesi',
-  ssoHazir: 'box-shadow (karistir dugmesi hazir nabzi; hafifte durur)' };
+// (gorsel donusum E: kcCrawl, ssYolAk, yukleDon, ssoHazir kaldirildi; kalan istisnalar oyun alaninin kendi cizimi)
+const SONSUZ_ISTISNA = { wildPulse: 'filter', ssAkisKay: 'background-position (dokum suresince)',
+  ssoBagetKar: 'karistirma suresince', ssoCalkala: 'karistirma suresince' };
 dene('sonsuz animasyonlar yalniz transform/opacity (istisnalar: ' + Object.keys(SONSUZ_ISTISNA).join(', ') + ')', () => {
   const css = yorumsuz(CSS), adlar = new Set(), re = /animation\s*:\s*([^;}]+)/g; let m;
   while ((m = re.exec(css))) m[1].split(',').forEach(p => { if (/\binfinite\b/.test(p)) { const a = p.trim().split(/\s+/)[0]; adlar.add(a); } });
@@ -83,9 +83,7 @@ dene('sonsuz animasyonlar yalniz transform/opacity (istisnalar: ' + Object.keys(
   assert.deepStrictEqual(ihlal, []);
 });
 
-dene('hafif modda sonsuz boya animasyonu istisnalari durur (kcCrawl, ssYolAk, wildPulse, ssoHazir)', () => {
-  assert.ok(/html\[data-hafif="1"\] \.sso-karistir\.hazir\{animation:none;\}/.test(CSS), 'sso-karistir nabzi hafifte durmuyor');
-  assert.ok(/html\[data-hafif="1"\] :is\([^)]*\.kc-path-glow[^)]*\.ss-yol-serit[^)]*\)\{animation:none;\}/.test(CSS), 'kc-path-glow / ss-yol-serit hafifte durmuyor');
+dene('hafif modda sonsuz boya animasyonu istisnalari durur (wildPulse)', () => {
   assert.ok(/html\[data-hafif="1"\] \.tile\[data-v="wild"\]\{[^}]*animation:none/.test(CSS), 'wild karo nabzi hafifte durmuyor');
 });
 

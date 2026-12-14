@@ -94,7 +94,6 @@ var OYUNLAR = [
   'js/tempoKup.js',
   'js/atesBocegi.js',
   'js/atesBocegiOyun.js',
-  'img/susirala-bg.webp',
   'img/joker-bastan-basla.webp',
   'img/joker-gerial.webp',
   'img/joker-perde.webp',

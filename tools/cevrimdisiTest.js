@@ -79,6 +79,7 @@ const HARIC = {
   'package.json': 'npm proje tanimi (Capacitor bagimliliklari, npm run hazirla / sync); calisma zamaninda istenmez',
   'package-lock.json': 'npm kilit dosyasi; calisma zamaninda istenmez',
   'img/home-bg.webp': 'ana ekran / market zemin gorseli ARTIK KULLANILMIYOR (gece izgarasi css/jetonlar.css); silme yetkisi yok, gorsel donusum son asamasinda silinecek',
+  'img/susirala-bg.webp': 'Sirala Dur ekran zemin gorseli ARTIK KULLANILMIYOR (gece izgarasi + oyun rengi isigi); sw.js listesinden ve CSS kuralindan cikti, dosya elle silinecek',
   'surum.json': 'yeni surum uyarisi verisi; NETWORK-ONLY (sw.js onbellege almaz), yalniz yerel uygulama okur, cevrimdisiyken sessizce atlanir',
   'capacitor.config.json': 'Capacitor yapilandirmasi (appId, webDir); cap sync android/ icine kopyalar, sayfa istemez'
 };
@@ -282,7 +283,7 @@ function statikDenetim() {
   });
   dene('gercek depo: oyun dosyalari (core.js OYUN_DOSYALARI), manifest ikonlari, yazi tipleri ve gorseller referans olarak bulundu', () => {
     ['js/atesBocegiOyun.js', 'js/efekt.js', 'js/kalite.js', 'js/reklam.js', 'js/reklamAyar.js', 'launchericon-512x512.png',
-     'launchericon-maskable-512x512.png', 'fonts/fredoka-latin-ext.woff2', 'img/susirala-bg.webp', 'img/joker-sise.webp', 'img/jeton.webp']
+     'launchericon-maskable-512x512.png', 'fonts/fredoka-latin-ext.woff2', 'img/joker-sise.webp', 'img/jeton.webp']
       .forEach(y => assert.ok(r.referans.has(y), y + ' referans olarak bulunmadi (tarayici bozuk)'));
   });
   // Denetimin kendisi: bozuk girdiler yakalaniyor mu (ileride eklenen dosya listeye yazilmazsa test basarisiz olmali)
