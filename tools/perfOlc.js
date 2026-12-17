@@ -12,6 +12,7 @@
 //          --gpu (--disable-gpu verilmez; Chrome'un kendi GPU/SwiftShader yolu),
 //          --kalite yuksek|dusuk (adrese ?kalite=... eklenir: js/kalite.js "Efektleri azalt" bayragi zorlanir: dusuk acik, yuksek kapali;
 //          yalniz yerel adreste gecerli; verilmezse kayitli / varsayilan deger),
+//          --bellek 2 (navigator.deviceMemory'yi bu degere sabitler: zayif telefon yolu, ornegin Suzul'un dusuk bellek katmanlari),
 //          --profil 15 (eylem boyunca CPU profili: oz sureye gore en pahali N fonksiyon, dosya:satir; olcumu biraz yavaslatir),
 //          --tekrar 3 (her sahne N kez; tabloda her sayinin ORTANCASI. Sure olculeri kosudan kosuya %30-45 oynar:
 //          once/sonra karsilastirmasi icin >= 3 onerilir; adimlar ve sayimlar (hamle, hat, DOM) tohumla birebir aynidir)
@@ -35,7 +36,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // PARAMETRELER
 // ---------------------------------------------------------------
 function argOku() {
-  const a = process.argv.slice(2), o = { kisma: [4, 6], sahne: null, json: null, tohum: 12345, dpr: 3, port: 9481, liste: false, gorunur: false, gpu: false, tekrar: 1, kalite: null, profil: 0 };
+  const a = process.argv.slice(2), o = { kisma: [4, 6], sahne: null, json: null, tohum: 12345, dpr: 3, port: 9481, liste: false, gorunur: false, gpu: false, tekrar: 1, kalite: null, profil: 0, bellek: 0 };
   for (let i = 0; i < a.length; i++) {
     const k = a[i], v = a[i + 1];
     if (k === '--kisma') { o.kisma = v.split(',').map(Number).filter(n => n >= 1); i++; }
@@ -47,6 +48,7 @@ function argOku() {
     else if (k === '--liste') o.liste = true;
     else if (k === '--gorunur') o.gorunur = true;
     else if (k === '--gpu') o.gpu = true;
+    else if (k === '--bellek') { o.bellek = Number(v); i++; }
     else if (k === '--profil') { o.profil = Math.max(1, Number(v) | 0); i++; }
     else if (k === '--tekrar') { o.tekrar = Math.max(1, Number(v) | 0); i++; }
     else if (k === '--kalite') { if (!/^(yuksek|dusuk)$/.test(v || '')) throw new Error('--kalite yuksek|dusuk'); o.kalite = v; i++; }
@@ -82,8 +84,9 @@ function sunucu() {
 //   - Suzul kancasi (yalniz olcum): AtesBocegi.oyunOlustur sarilir; __bas {mesafe, puan} ve sabit __tohum ile baslar,
 //     durum window.__durum'da (tools/atesBocegiBolgeTest.js ile ayni yontem)
 // ---------------------------------------------------------------
-function enjekte(tohum) {
+function enjekte(tohum, bellek) {
   return `(function(){
+  ${bellek ? "try { Object.defineProperty(Navigator.prototype, 'deviceMemory', { configurable: true, get: function(){ return " + bellek + "; } }); } catch (e) {}" : ''}
   var s = ${tohum} >>> 0;
   Math.random = function(){ s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -628,7 +631,7 @@ function tabloYaz(sonuclar) {
     '--force-color-profile=srgb', '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--window-size=390,844', 'about:blank'].filter(Boolean), { stdio: 'ignore' });
   const sonuclar = [];
-  console.log('perfOlc: 390x844 dpr ' + o.dpr + (o.gpu ? ', gpu' : ', --disable-gpu') + ', kisma ' + o.kisma.map(k => k + 'x').join('/') + ', tohum ' + o.tohum + (o.kalite ? ', kalite ' + o.kalite : '') + ', Chrome ' + path.basename(chrome));
+  console.log('perfOlc: 390x844 dpr ' + o.dpr + (o.gpu ? ', gpu' : ', --disable-gpu') + ', kisma ' + o.kisma.map(k => k + 'x').join('/') + ', tohum ' + o.tohum + (o.kalite ? ', kalite ' + o.kalite : '') + (o.bellek ? ', deviceMemory ' + o.bellek : '') + ', Chrome ' + path.basename(chrome));
   try {
     const cdp = await baglan(o.port), { gonder, deger } = cdp;
     const s = {
@@ -646,7 +649,7 @@ function tabloYaz(sonuclar) {
     await gonder('Runtime.enable');
     await gonder('Page.enable');
     await gonder('Performance.enable', { timeDomain: 'threadTicks' }).catch(() => gonder('Performance.enable'));
-    await gonder('Page.addScriptToEvaluateOnNewDocument', { source: enjekte(o.tohum) });
+    await gonder('Page.addScriptToEvaluateOnNewDocument', { source: enjekte(o.tohum, o.bellek) });
     await gonder('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: o.dpr, mobile: true });
     await gonder('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await gonder('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' }).catch(() => {});

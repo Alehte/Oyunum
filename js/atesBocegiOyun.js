@@ -629,6 +629,11 @@
     var r = alan.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return false;
     var yeniDpr = Math.min(window.devicePixelRatio || 1, window.Kalite ? window.Kalite.dprTavan() : 2);   // normal 2, "Efektleri azalt" (hafif) 1
+    // Dusuk bellekli cihaz (deviceMemory < 4 ya da bilinmiyor): arka plan katmanlari zaten ARKA_DPR'de kurulur (bolgeKur). Tuval DPR'i de
+    // ARKA_DPR'e inerse katman kopyasi olceksiz (1:1) kalir ve her tam ekran gecis ~%44 az piksel boyar; onceki yol (2x tuvale 1,5x
+    // katmani olcekli kopya) zayif telefonda karenin en pahali isiydi (yazilim yolu 4x: ~163 / 90 ms). Yalniz gorunum, oyun ayni.
+    var bel = Number((window.navigator || {}).deviceMemory);
+    if (!(bel >= 4)) yeniDpr = Math.min(yeniDpr, ARKA_DPR);
     kaliteBekliyor = false;                                       // olculen boyut guncel kaliteyle kurulur (ya da zaten kurulu)
     if (cssW && r.width === cssW && r.height === cssH && yeniDpr === dpr && dusukKalite() === kurSade) { sade = kurSade; return true; }   // boyut degismedi: yeniden kurma
     dpr = yeniDpr;

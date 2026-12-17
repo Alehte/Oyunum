@@ -37,6 +37,7 @@ function ortam(se) {
     console, Math, Date, Float32Array, Array, Number, String, JSON, parseInt, isFinite, Object, Promise,
     document: { getElementById: el, createElement: () => { const c = el('c' + Math.random()); o.tuvaller.push(c); return c; }, querySelector: () => null, addEventListener() {}, hidden: false },
     AtesBocegi: AB2, devicePixelRatio: 2, addEventListener() {},
+    navigator: { deviceMemory: se && se.bellek !== undefined ? se.bellek : 8 },   // varsayilan 8 GB; se.bellek: zayif telefon yolu (null = bilinmiyor)
     requestAnimationFrame: f => { o.rafF = f; return 1; }, cancelAnimationFrame() { o.rafF = null; },
     setTimeout: f => { o.zamanlayicilar.push(f); return o.zamanlayicilar.length; },
     matchMedia: () => ({ matches: !!o.azHareket }), CoinSVG: () => '<img>',
@@ -907,6 +908,19 @@ dene('dusuk kalite: sade yol tam ekran ara tuval ayirmaz (kc / ac 1x1), DPR 1; k
   const s = cizimKaydi(o, 80);                         // sonme: R kuculur, sonunda tam karanlik (karanlikSadeCiz iki dal)
   assert.strictEqual(araTuvalCizimi(o, s), 0);
   assert.ok(o.el('abSonuc').cl.has('show'), 'sonuc karti yok');
+});
+dene('dusuk bellek (deviceMemory 2 / bilinmiyor): tuval DPR 1,5 (ARKA_DPR), katman tuvalleri tuval cozunurlugunde (olceksiz kopya)', () => {
+  for (const bellek of [2, null]) {
+    const o = ortam({ kalite: 'yuksek', bellek }); o.yeni();
+    assert.strictEqual(o.el('abTuval').width, 540, 'bellek ' + bellek + ': tuval 1,5x degil');
+    o.durum.dokunulmaz = 100;
+    // katman tuvali (yuksekligi tuval yuksekligi): olceksiz yol 9 argumanli alt dikdortgen kopya; olcekli yol 5 argumanli tam katman
+    const l = cizimKaydi(o, 3), H = o.el('abTuval').height, katman = c => c[0] === 'drawImage' && c[1][0] && c[1][0].height === H;
+    assert.ok(l.filter(c => katman(c) && c[1].length === 9).length > 0, 'bellek ' + bellek + ': olceksiz katman dosemesi yok');
+    assert.strictEqual(l.filter(c => katman(c) && c[1].length === 5).length, 0, 'bellek ' + bellek + ': olcekli katman kopyasi');
+  }
+  const y = ortam({ kalite: 'yuksek', bellek: 8 }); y.yeni();
+  assert.strictEqual(y.el('abTuval').width, 720, '8 GB: DPR 2 kalir');
 });
 dene('kalite dusukten yuksege (duraklatilmisken): hemen yeniden kurulur, tam yol ve tam ekran kc / ac geri gelir', () => {
   const o = ortam({ kalite: 'dusuk' }); o.yeni(); o.kare(5);
