@@ -3076,3 +3076,11 @@ html[data-hafif="1"] .giris-ikon::after, .phone.reduced-motion .giris-ikon::afte
 
 /* giriş kartı kapanırken (220 ms solma) örtü dokunuş yutmaz */
 .giris-ortu:not(.acik){pointer-events:none;}
+/* Aşama 6 mikro hareket: sonuç ekranında eylemler başlıktan sonra gelir (göz önce sonucu okur).
+   Yalnız transform / opacity, tek sefer .3 s; duraklat menüsü anında kalır. Hafif kip / azaltılmış harekette yok. */
+@keyframes geceEylemGir{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+:is(.overlay.show, .tp-over.show, #abSonuc.show) > button, .kc-overlay.show .kc-fail-btns{animation:geceEylemGir .3s cubic-bezier(.2,.8,.2,1) .18s both;}
+:is(.overlay.show, .tp-over.show, #abSonuc.show) > button + button{animation-delay:.24s;}
+html[data-hafif="1"] :is(.overlay.show, .tp-over.show, #abSonuc.show) > button, html[data-hafif="1"] .kc-overlay.show .kc-fail-btns,
+.phone.reduced-motion :is(.overlay.show, .tp-over.show, #abSonuc.show) > button, .phone.reduced-motion .kc-overlay.show .kc-fail-btns{animation:none;}
+@media (prefers-reduced-motion: reduce){ :is(.overlay.show, .tp-over.show, #abSonuc.show) > button, .kc-overlay.show .kc-fail-btns{animation:none;} }

@@ -118,3 +118,29 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - İpucu düğmeleri (Geri Al, Perde Aç, Şişe Ekle, ss/sso alt düğmeleri, kc bastan, hint) kutusuz: zemin/kenar/gölge yok; dokunma alanı ≥ 44 px, odak halkası korunur.
 - Bölüm haritaları: geçilen yol oyun renginde soluk ışık (Kaçış yeşil, Sırala Dur mavi); sıradaki düğüm radial ışık + ateş böceği (`AtesBocegiIsik.haritaIsik`, sıradaki bölüm kilitli Özel kart ışığından önceliklidir); sabit dekor (hafif modda gizli); kesikli yol çok yavaş akar (`kcYolAk` 7 s, `ssYolAk` 8 s; stroke-dashoffset, perfTest'te yalnız bu ikisi için gerekçeli istisna; hafif/reduced-motion'da durur).
 - Oyun içi: `--oyun-isik` alfa .26; Sırala Dur şişe rafı ışığı (`.ss-tahta::after`). Diğer oyunlarda uygun zemin bulunmadığından zorlanmadı.
+
+## 9. Oyun ışığı (tek kaynak, rötuş turu)
+
+- Her oyun ekranı yalnız `--oyun-renk` verir (rgb üçlüsü): 2048 mor, Kaçış yeşil, Tempo turuncu, Sırala mavi, Süzül sarı. `--oyun-isik` (tepeden yumuşak ışık) ve `--zemin-izgara-oyun` bu değerden türer (`css/jetonlar.css`, `.app-screen` üstünde çözülür). Yeni oyun ekranı: C1 `:is(#screen-…)` kuralına `--oyun-renk` ekle, başka ışık yazma.
+- 2048 karoları mor rampa (2 → 2048 koyudan açığa; 256 ve sonrası açık zemin koyu yazı). Her karo yazısı ≥ 7:1. Tema seçiliyse karo ışığı `--tema-glow`, yoksa mor.
+- Seçili / etkin durum oyunun ışığını alır (ör. Süzül bölge düğmesi sarı); temanın ikincil rengi seçim için kullanılmaz.
+
+## 10. Giriş kartı (ilk açılış)
+
+- Her oyun ilk girişte bir kez: ikon, oyun adı, iki cümle gerçek kural, tek düğme. Anahtar `ait_giris` (yeni; ilerleme sıfırlaması silmez). Yeniden: üst çubuktaki "?" (2048, Kaçış, Tempo, Sırala) ya da Süzül duraklat menüsünde "Nasıl oynanır".
+- Ekran oturduktan 480 ms sonra açılır (hafif kipte 60 ms); bu sürede oyun başladıysa (Süzül) açılmaz. Açıkken dokunuş ve tuşlar oyuna geçmez, Tab kartta kalır, Esc / Enter / boşluk / kart dışı kapatır. Otomasyonda kendiliğinden açılmaz (`?giris=1` zorlar).
+- Metin kuralı: kısa, Türkçe, klişe yok ("Hazır mısın?" gibi), hedef + temel kural + bitiş koşulu.
+
+## 11. Başlangıç ve sonuç ekranları
+
+- Süzül başlangıç: karartma alttan yukarı, sahne görünür kalır. Sıra: büyük çağrı ("Dokun ve başla", sıcak ışık) > denetim hapı > bölge satırı > not. Çağrının arkasında tek hale, yalnız opacity ile nefes alır.
+- Sonuç başlıkları iki kelime iki satır: ilk kelime metin rengi, ikincisi oyunun rengi. Satır içi renk yazılmaz.
+- Sonuç ekranında eylem düğmeleri başlıktan sonra gelir (`geceEylemGir`, .3 s, transform / opacity); duraklat menüsü anında açılır.
+- Cümle düzeni: büyük harfli etiket ve "!" ile başlayan metin yok ("Yeşil yılanı kurtar").
+
+## 12. Market
+
+- Altın yalnız eylemde: Aç, fiyat, Kullan. Sekme, sayaç, geri sayım nötr / sessiz.
+- Kutu, hediye, fiyat hapı kenarsız; kenar kalınlığı saydam olarak korunur (kart boyu ve önizleme konumları ölçüm testlerine bağlı, değiştirme).
+- Etiketler cümle düzeninde; nadirlik küçük harf, rengi yeter.
+- Açılış maliyeti ortak geçişteki zorunlu yerleşimde (`slideForward` `void to.offsetWidth`); düzeltme bütün geçişleri etkiler, ayrı işte cihazda ölçerek.
