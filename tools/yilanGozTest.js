@@ -1,10 +1,10 @@
 // yilanGozTest.js — Kacis yilan gozu / govde ayrismasi (Lav, Murekkep zorunlu; digerleri bilgi).
 // Calistirma:  node tools/yilanGozTest.js
 // Olcutler (WCAG goreli parlaklik orani):
-//  1) goz (style.css .kc-eye arka plani) / her govde rengi  >= 3:1   (govde + hedef/kahraman)
-//  2) govde rengi / kendi konturu                            >= 1.6:1 (yilan siluetinde kaybolmasin)
+//  1) goz aki (js/yilanCiz.js stil().kafa.gozAk) / kafa govde rengi >= 3:1   (govde + hedef/kahraman)
+//  2) govdenin kontura degen tonu (stil().yan) / kendi konturu >= 1.6:1 (yilan siluetinde kaybolmasin)
 //  3) KOYU govde rengi (L < 0.1) / Kacis tahta zemini (yesil gradyan + .kc-frame beyaz katmani; en koyu uc) >= 1.6:1
-// Gozbebegi (.kc-eye::after) beyaz diskin icinde oldugundan govdeyle temas etmez, olcume girmez.
+// Renkler cizimin tek kaynagindan (YilanCiz.stil). Gozbebegi / iris gozun akinin icinde, govdeyle temas etmez, olcume girmez.
 'use strict';
 const fs = require('fs'), path = require('path');
 const KOK = path.join(__dirname, '..');
@@ -23,9 +23,12 @@ const lum = c => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
 const oran = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
 // ---- kaynaktan okunanlar ----
-const gozM = /\.kc-eye\{[^}]*background:\s*(#[0-9A-Fa-f]{3,6})/.exec(css);
-if (!gozM) { console.log('HATA style.css .kc-eye arka plani bulunamadi'); process.exit(1); }
-const GOZ = rgb(gozM[1]);
+// goz ve govde renkleri cizimin tek kaynagindan (js/yilanCiz.js YilanCiz.stil): kafa ic dolgusu = kabuk || ana
+const ycKutu = { AppMarketKatalog: kutu.AppMarketKatalog };
+new Function('window', fs.readFileSync(path.join(KOK, 'js', 'yilanCiz.js'), 'utf8'))(ycKutu);
+const YC = ycKutu.YilanCiz;
+if (!YC || !YC.stil) { console.log('HATA js/yilanCiz.js YilanCiz.stil bulunamadi'); process.exit(1); }
+const gozM = [null, YC.gozAk(null, null, false)];
 const ekranM = /#screen-kacis-level1\{[^}]*linear-gradient\(180deg,\s*(#[0-9A-Fa-f]{6})\s*0%,\s*(#[0-9A-Fa-f]{6})\s*100%\)/.exec(css);
 const frameM = /\.kc-frame\{[^}]*background:\s*rgba\(255,255,255,\s*([0-9.]+)\)/.exec(css);
 if (!ekranM || !frameM) { console.log('HATA Kacis tahta zemini style.css icinde bulunamadi'); process.exit(1); }
@@ -34,10 +37,12 @@ const zemin = [ekranM[1], ekranM[2]].map(h => rgb(h).map(v => v * (1 - a) + 255 
 const zeminKoyu = zemin.reduce((p, c) => lum(c) < lum(p) ? c : p);
 
 let hata = 0, bilgi = 0;
-function kontrol(tema, parca, renkler, kontur) {
+function kontrol(tema, parca, renkler) {
   const zorunlu = ZORUNLU.indexOf(tema.id) >= 0;
-  renkler.forEach(h => {
-    const c = rgb(h), g = oran(c, GOZ), k = oran(c, rgb(kontur)), z = oran(c, zeminKoyu), koyu = lum(c) < KOYU_L;
+  renkler.forEach((h0, i) => {
+    const st = YC.stil(tema.id, tema.deri, h0, parca === 'hedef', i), h = st.kabuk || st.ana, kontur = st.kontur, GOZ = rgb(st.kafa.gozAk);
+    // kontur ayrimi: kontura degen ton (yan); goz ayrimi: gozun oturdugu kafa dolgusu (kabuk || ana)
+    const c = rgb(h), g = oran(c, GOZ), k = oran(rgb(st.yan), rgb(kontur)), z = oran(c, zeminKoyu), koyu = lum(c) < KOYU_L;
     const sorunlar = [];
     if (g < ESIK_GOZ) sorunlar.push('goz/govde ' + g.toFixed(2));
     if (k < ESIK_AYRIM) sorunlar.push('govde/kontur ' + k.toFixed(2));
@@ -52,8 +57,8 @@ console.log('goz ' + gozM[1] + ' | zemin (frame+gradyan) ust ' + zemin[0].map(Ma
 TEMALAR.forEach(t => {
   const d = t.deri;
   if (!d || d.yerlesik || !d.govde) return;
-  kontrol(t, 'govde', d.govde.renkler, d.govde.kontur || '#000000');
-  if (d.hedef) kontrol(t, 'hedef', d.hedef.renkler, d.hedef.kontur || '#000000');
+  kontrol(t, 'govde', d.govde.renkler);
+  if (d.hedef) kontrol(t, 'hedef', d.hedef.renkler);
 });
 ZORUNLU.forEach(id => { if (!TEMALAR.some(t => t.id === id)) { hata++; console.log('  HATA tema yok: ' + id); } });
 

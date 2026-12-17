@@ -974,8 +974,7 @@
   /* Yilanin hucre div'leri GORUNMEZ: yalnizca dokunma alani ve goz tasiyicisi.
      Govdeyi .kc-govde (yilan basina tek parca SVG cizgisi) cizer. */
   .kc-snake{position:absolute; pointer-events:auto; background:transparent; cursor:pointer; z-index:2;}
-  .kc-govde{position:absolute; overflow:visible; pointer-events:none; z-index:1;
-    filter:drop-shadow(0 2px 2.5px rgba(0,0,0,.24));}
+  .kc-govde{position:absolute; overflow:visible; pointer-events:none; z-index:1;}   /* zemin golgesi SVG icinde (js/yilanCiz.js); oyunda bulaniklik yok */
   .kc-govde polyline{fill:none; stroke-linecap:round; stroke-linejoin:round;}
   .kc-govde-isaret, .kc-govde-flas{opacity:0;}
   .kc-govde.hint-mark{z-index:7;}
@@ -988,8 +987,6 @@
   .phone.reduced-motion .kc-govde.hint-mark .kc-govde-isaret{animation:none; opacity:.95;}
   .phone.reduced-motion .kc-govde-kor{animation:none; opacity:.35;}
   .kc-snake.kc-glide{z-index:8;}
-  .kc-eye{position:absolute; background:#fff; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.08); display:flex; align-items:center; justify-content:center;}
-  .kc-eye::after{content:''; width:45%; height:45%; background:#1F3A28; border-radius:50%;}
   @keyframes kcBlockedFlash{0%{opacity:0;} 30%{opacity:1;} 100%{opacity:0;}}
   /* yesil yilan: bolum acilisinda buyuyup yerine oturur */
   @keyframes kcHeroIntro{0%{transform:scale(1);} 20%{transform:scale(1.55);} 68%{transform:scale(1.55);} 100%{transform:scale(1);}}
@@ -1903,7 +1900,6 @@
   .mo-board .tile{position:relative; top:auto; left:auto; width:auto; height:auto; aspect-ratio:1/1;
     border-radius:6px; will-change:auto; transition:none;}
   .mo-yilan{position:relative; width:58px; height:58px;}
-  .mo-yilan .kc-eye{z-index:2;}
   .mo-bloklar{display:grid; grid-template-columns:repeat(3,18px); grid-template-rows:repeat(3,18px);
     gap:3px; padding:4px; border-radius:10px; background:rgba(8,12,22,.55);}
   .mo-bloklar .tp-cell{border-radius:4px;}
@@ -3084,3 +3080,21 @@ html[data-hafif="1"] .giris-ikon::after, .phone.reduced-motion .giris-ikon::afte
 html[data-hafif="1"] :is(.overlay.show, .tp-over.show, #abSonuc.show) > button, html[data-hafif="1"] .kc-overlay.show .kc-fail-btns,
 .phone.reduced-motion :is(.overlay.show, .tp-over.show, #abSonuc.show) > button, .phone.reduced-motion .kc-overlay.show .kc-fail-btns{animation:none;}
 @media (prefers-reduced-motion: reduce){ :is(.overlay.show, .tp-over.show, #abSonuc.show) > button, .kc-overlay.show .kc-fail-btns{animation:none;} }
+
+/* @@BLOK:Y */
+/* =======================================================
+   KAÇIŞ YILANI (js/yilanCiz.js; docs/GORSEL-DIL.md bölüm 13)
+   Kafa / göz / kuyruk SVG'de. Mikro hareket: nadir göz kırpma, kahramanda dil — js/kacis.js zamanlayıcısı
+   tek seferlik sınıf ekler (sonsuz animasyon yok). Yalnız transform; hafif kip ve azaltılmış harekette yok.
+   ======================================================= */
+.kc-govde .yc-kor{fill:none;}
+.yc-goz, .yc-dil{transform-box:fill-box;}
+.yc-goz{transform-origin:center;}
+.yc-dil{transform-origin:0 50%; transform:scaleX(0); opacity:0;}
+.yc-kirp .yc-goz{animation:ycKirp .24s ease;}
+.yc-dilcik .yc-dil{animation:ycDil .6s ease;}
+@keyframes ycKirp{0%,100%{transform:none;} 40%,60%{transform:scale(.16,1);}}
+@keyframes ycDil{0%{transform:scaleX(0); opacity:1;} 22%{transform:scaleX(1);} 40%{transform:scaleX(.8);} 58%{transform:scaleX(1); opacity:1;} 100%{transform:scaleX(0); opacity:1;}}
+html[data-hafif="1"] :is(.yc-kirp .yc-goz, .yc-dilcik .yc-dil), .phone.reduced-motion :is(.yc-kirp .yc-goz, .yc-dilcik .yc-dil){animation:none;}
+@media (prefers-reduced-motion: reduce){ :is(.yc-kirp .yc-goz, .yc-dilcik .yc-dil){animation:none;} }
+.mo-yilan-img{position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none;}   /* Kacis onizlemesi: YilanCiz ciktisi (data URL) */

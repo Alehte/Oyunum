@@ -91,40 +91,41 @@ window.MarketEkran = (function () {
     M.karoYaz(tahta, tema.karo);
   }
 
-  // --- Kacis?: iki govde yilani + kahraman. Oyundaki gibi her yilan tek
-  //     parca SVG cizgisi; katmanlari oyunla AYNI fonksiyon kurar. ---
+  // --- Kacis?: iki govde yilani + kahraman. Cizim oyunla AYNI kaynaktan (js/yilanCiz.js):
+  //     ayni govde katmanlari, kafa, gozler, kuyruk ve tema karakteri. Tema basina BIR KEZ cizilir,
+  //     SVG metni data URL olarak saklanir: kartta tek <img> (Market / Envanter listesinde ~100 SVG dugumu yerine 1). ---
+  var YILAN_ONB = {};
+  function yilanOnizlemeUrl(tema) {
+    var YC = window.YilanCiz, NS = 'http://www.w3.org/2000/svg';
+    if (!YC || typeof XMLSerializer === 'undefined') return null;
+    var ADIM = 15, KAL = 12.5;
+    var yilanlar = [
+      { h: [[0, 0], [0, 1], [0, 2]], hedef: false },
+      { h: [[1, 3], [2, 3]], hedef: false },
+      { h: [[3, 0], [3, 1], [3, 2]], hedef: true }
+    ];
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('xmlns', NS);
+    svg.setAttribute('viewBox', '0 0 60 60');
+    svg.setAttribute('width', '60'); svg.setAttribute('height', '60');
+    var v = (tema.deri && !tema.deri.yerlesik) ? tema.deri : null;
+    function merkez(v2) { return v2 * ADIM + 7.5; }
+    yilanlar.forEach(function (y, si) {
+      var g = document.createElementNS(NS, 'g');
+      svg.appendChild(g);
+      var stil = YC.stil(v ? tema.id : null, v, y.hedef ? OZ.hedefRenk : OZ.yilanRenk[si % OZ.yilanRenk.length], y.hedef, si);
+      YC.kur(g, { k: KAL, stil: stil }).guncelle(y.h.map(function (hc) { return [merkez(hc[1]), merkez(hc[0])]; }));
+    });
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  }
   function yilanSahnesi(ana, tema) {
     var sahne = kutu('mo-sahne', ana);
     var alan = kutu('mo-yilan', sahne);
-    var ADIM = 15, KAL = 12.5, NS = 'http://www.w3.org/2000/svg';
-    var yilanlar = [
-      { h: [[0, 0], [0, 1], [0, 2]], yon: 'sag', hedef: false },
-      { h: [[1, 3], [2, 3]], yon: 'asagi', hedef: false },
-      { h: [[3, 0], [3, 1], [3, 2]], yon: 'sag', hedef: true }
-    ];
-    var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'kc-govde');
-    svg.setAttribute('viewBox', '0 0 60 60');
-    svg.style.cssText = 'left:0; top:0; width:100%; height:100%;';
-    alan.appendChild(svg);
-    function merkez(v) { return v * ADIM + 7.5; }
-    yilanlar.forEach(function (y, si) {
-      var noktalar = y.h.map(function (hc) { return merkez(hc[1]) + ',' + merkez(hc[0]); }).join(' ');
-      M.deriCizgileriYaz(svg, tema.deri, y.hedef, KAL, si,
-        y.hedef ? OZ.hedefRenk : OZ.yilanRenk[si % OZ.yilanRenk.length]
-      ).forEach(function (p) { p.setAttribute('points', noktalar); });
-      // kafa: iki goz
-      var kafa = y.h[y.h.length - 1], kx = merkez(kafa[1]), ky = merkez(kafa[0]);
-      for (var g = 0; g < 2; g++) {
-        var goz = document.createElement('span');
-        goz.className = 'kc-eye';
-        goz.style.width = goz.style.height = '3.6px';
-        var yan = (g ? 2.6 : -2.6);
-        goz.style.left = (y.yon === 'sag' ? kx + 2 : kx + yan) - 1.8 + 'px';
-        goz.style.top = (y.yon === 'sag' ? ky + yan : ky + 2) - 1.8 + 'px';
-        alan.appendChild(goz);
-      }
-    });
+    var url = YILAN_ONB[tema.id] || (YILAN_ONB[tema.id] = yilanOnizlemeUrl(tema));
+    if (!url) return;
+    var img = document.createElement('img');
+    img.className = 'mo-yilan-img'; img.alt = ''; img.width = 60; img.height = 60; img.src = url;
+    alan.appendChild(img);
   }
 
   // --- Tempo Kup: 3x3 mini tahta, birkac blok ---

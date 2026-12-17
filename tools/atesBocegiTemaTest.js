@@ -962,7 +962,10 @@ const ESIK_DIGER = 0.05;
 //  - varsayilan karo paleti eski yesil yerine oyunun rengi (mor); tahta halesi tahtada tanimsiz --t-glow yuzunden HER temada yesil
 //    sizdiriyordu, artik temanin kendi rengi (--tema-glow; varsayilanda mor). Fark: Varsayilan ~54, temalarda ~0,05-0,07.
 //  - Yerine: hicbir temanin 2048 minisinde yesil baskin piksel kalmamali (G, R ve B'den 40+ buyuk; eski halenin / paletin izi).
-const PIKSEL_HARIC = ['k2048'];
+// yilan-gorsel (BILINCLI degisiklik): Kacis minisi de cikarildi (boyut denetimi surer). Yilan cizimi js/yilanCiz.js ile
+//  bastan kuruldu (ayri kafa + gozler, incelen kuyruk, tema karakter desenleri); onizleme oyunla ayni kaynaktan cizilir.
+//  Fark: temalara gore ~10-26 (eski duz hap gorunumu referansta). Ayni kaynak, oyun ici goruntulerle dogrulanir (yilan-ekran).
+const PIKSEL_HARIC = ['k2048', 'kacis'];
 const yesilBaskin = d => { let n = 0; for (let j = 0; j < d.a.length; j += 3) if (d.a[j + 1] > d.a[j] + 40 && d.a[j + 1] > d.a[j + 2] + 40) n++; return n; };
 [false, true].forEach((oto, mi) => dene('gercek market karti: diger oyun minileri Asama 1 oncesi (9d29413) ile ayni (boyut + piksel kirpintisi), ' + (oto ? 'otomatik karanlik' : 'normal'), () => {
   const chrome = chromeBul();
@@ -978,7 +981,8 @@ const yesilBaskin = d => { let n = 0; for (let j = 0; j < d.a.length; j += 3) if
     assert(ng.w === eg.w && ng.h === eg.h, o.ad + ' ' + a + ' (gizli) boyut');
     let t = 0; for (let j = 0; j < ng.a.length; j++) t += Math.abs(ng.a[j] - eg.a[j]);
     if (PIKSEL_HARIC.indexOf(a) < 0) sonuc.push({ ad: o.ad, a, f: t / ng.a.length });
-    else { const yb = yesilBaskin(ng); assert.strictEqual(yb, 0, o.ad + ' ' + a + ': yesil baskin piksel ' + yb + ' (referansta ' + yesilBaskin(eg) + ')'); }
+    // Kacis'ta yesil kahraman yilan zaten olmali: yesil baskin piksel denetimi yalniz 2048 minisi icin
+    else if (a === 'k2048') { const yb = yesilBaskin(ng); assert.strictEqual(yb, 0, o.ad + ' ' + a + ': yesil baskin piksel ' + yb + ' (referansta ' + yesilBaskin(eg) + ')'); }
   }));
   if (process.env.ONIZ_OLCUM) { const m = {}; sonuc.forEach(r => { m[r.a] = Math.max(m[r.a] || 0, r.f); }); console.log('       max piksel farki (Suzul gizli) ' + JSON.stringify(m)); }
   const kotu = sonuc.filter(r => !(r.f < ESIK_DIGER));

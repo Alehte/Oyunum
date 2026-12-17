@@ -144,3 +144,13 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - Kutu, hediye, fiyat hapı kenarsız; kenar kalınlığı saydam olarak korunur (kart boyu ve önizleme konumları ölçüm testlerine bağlı, değiştirme).
 - Etiketler cümle düzeninde; nadirlik küçük harf, rengi yeter.
 - Açılış maliyeti ortak geçişteki zorunlu yerleşimde (`slideForward` `void to.offsetWidth`); düzeltme bütün geçişleri etkiler, ayrı işte cihazda ölçerek.
+
+## 13. Yılan ve görünümler (`js/yilanCiz.js`, tek kaynak)
+
+- Oyun, Market önizlemesi ve Envanter aynı çizimi kullanır: `YilanCiz.stil(tema, deri, renk, kahraman, sira)` renk ve karakteri, `YilanCiz.kur(kap, {k, stil})` SVG'yi verir. Başka yerde yılan çizilmez.
+- Yapı (alttan üste): sabit zemin gölgesi, kontur, kuyruk, yan ton (kenar), sırt tonu (orta), desen, sırt çizgisi, kafa, gözler. Gövde genişliği hücrenin 0,8'i; kafa ayrı biçim (yuvarlak / sivri), kuyruk tam hücre boyunca incelir. Dönüşler yuvarlak birleşim.
+- Gözler: göz akı, iris (varsa), göz bebeği (yuvarlak ya da yarık), parıltı. Göz akı / kafa ≥ 3:1, kenar tonu / kontur ≥ 1,6:1, koyu gövdede siluet / tahta ≥ 1,6:1 (`tools/yilanGozTest.js`).
+- Çizim bir kez kurulur. Kayma sırasında yalnız çizgi noktaları ve kafa / kuyruk `transform` özniteliği değişir; doku, gölge, desen yeniden hesaplanmaz.
+- Mikro canlılık: seyrek göz kırpma ve kahramanın dil çıkarması (2–4,4 sn'de bir, tek yılan), yalnız transform. Ekran dışı, sekme gizli, kayma sürerken, hafif kip ve azaltılmış harekette yok.
+- Görünüm karakteri (desen adından gelir; nadir olan daha zengin): toprak benek + yarık göz; buz kırağı halkaları, sivri kafa; kumsal dalga bantları, iri göz; mürekkep mürekkep lekeleri, damla işareti; kiraz bant + parlaklık, kahramanda yaprak; sedef pembe / mavi hare; çini krem kontur, kobalt halka, lale; vitray komşu renkten cam bölmeler, kurşun çizgi; lav koyu kabuk plakaları arasından akkor, kor gözler. Kahraman her görünümde yeşil kalır.
+- Market / Envanter önizlemesi tema başına bir kez çizilir, SVG metni data URL olarak `<img>` ile gösterilir (liste DOM'u küçülür).

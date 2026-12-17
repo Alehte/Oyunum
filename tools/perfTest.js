@@ -179,8 +179,12 @@ dene('2048: tahta secim karesi transform ile konumlaniyor, nefes box-shadow canl
 });
 
 dene('Kacis suzulmesinde kafa transform ile tasiniyor (kare basina left/top yazilmiyor)', () => {
-  const k = oku('js/kacis.js');
-  assert.ok(/head\.style\.transform = 'translate\('/.test(k) && !/head\.style\.left = \(hp/.test(k));
+  // Yilan cizimi js/yilanCiz.js'e tasindi: kafa (gozler dahil) SVG <g>; suzulmede her karede yalniz noktalar +
+  // kafa / kuyruk transform ozniteligi yazilir (hucre div'leri gizli, left/top hic yazilmaz).
+  const k = oku('js/kacis.js'), y = oku('js/yilanCiz.js');
+  assert.ok(/yh\.guncelle\(pts\.map/.test(k), 'suzulme kareleri YilanCiz tutamacindan gecmeli');
+  assert.ok(!/head\.style\.(left|top) = \(hp/.test(k) && !/style\.(left|top)/.test(y), 'kare basina left/top yaziliyor');
+  assert.ok(/ka\.setAttribute\('transform', 'translate\(/.test(y) && /ku\.setAttribute\('transform', 'translate\(/.test(y), 'kafa / kuyruk transform ile yerlesmeli');
 });
 
 // ---------------------------------------------------------------

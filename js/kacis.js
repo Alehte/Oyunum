@@ -57,87 +57,81 @@
     let kcUnlockedLevel = (window.AppProgress && window.AppProgress.unlocked) || 1;let kcMapScroll = {normal:null, ozel:null};   // her modun son kaydirma konumu
     const kcDomEls = new Map(); // id -> array of segment elements (dokunma alani + gozler)
 
-    // ---- GOVDE: her yilan TEK PARCA bir SVG cizgisidir ----
-    // Hucre div'leri artik gorunmez; yalnizca dokunma alani ve goz tasiyicisidir.
-    // Govde, hucre merkezlerinden gecen yuvarlak uclu/koseli bir cizgi olarak
-    // cizilir: hucreler arasi ek yeri ve "boncuk" gorunumu olmaz. Tiklama ve
-    // carpisma eskisi gibi hucre bazlidir.
-    const kcBodyEls = new Map(); // id -> { svg, tum:[polyline], kal, kor }
+    // ---- GOVDE: her yilan TEK PARCA bir SVG; cizimi js/yilanCiz.js (oyun + Market onizlemesi ayni kaynak) ----
+    // Hucre div'leri gorunmez: yalnizca dokunma alanidir. Govde, kafa (gozler dahil) ve kuyruk ucu SVG'dedir;
+    // tiklama ve carpisma eskisi gibi hucre bazlidir. Doku / ton / golge bir kez kurulur.
+    const kcBodyEls = new Map(); // id -> { svg, h (YilanCiz tutamaci), kal, kor }
     const KC_NS = 'http://www.w3.org/2000/svg';
-    function kcPoly(svg, renk, kal, sinif){
-      const p = document.createElementNS(KC_NS, 'polyline');
-      p.setAttribute('stroke', renk);
-      p.setAttribute('stroke-width', kal);
-      if(sinif) p.setAttribute('class', sinif);
-      svg.appendChild(p);
-      return p;
+    // Aktif deri (Market). Ozel bolumlerde UYGULANMAZ: oyunun kendi (bolum) renkleri.
+    function kcDeri(){
+      if(kcMode === 'ozel' || !window.AppMarket || !window.AppMarket.aktif) return null;
+      const v = window.AppMarket.aktif('kacis', 'deri');
+      return (v && !v.yerlesik) ? v : null;
     }
-    function kcAcik(hex, oran){          // rengi beyaza dogru ac
-      if(typeof hex !== 'string' || hex.charAt(0) !== '#' || hex.length !== 7) return '#FFFFFF';
-      const k = i => { const v = parseInt(hex.substr(i, 2), 16); return Math.round(v + (255 - v) * oran); };
-      return 'rgb(' + k(1) + ',' + k(3) + ',' + k(5) + ')';
+    function kcStil(snake){
+      const v = kcDeri();
+      return window.YilanCiz.stil(v ? window.YilanCiz.temaIdBul(v) : null, v, snake.color, !!snake.isHero, snake._sira || 0);
     }
-    // Govdenin katmanlari. Markette bir deri seciliyse o cizer (ozel bolumlerde
-    // UYGULANMAZ); degilse duz govde + kahramanda acik tonlu sirt seridi.
-    function kcCizgiKur(svg, snake, kal){
-      if(kcMode !== 'ozel' && window.AppMarket && window.AppMarket.deriCizgileri){
-        const tema = window.AppMarket.deriCizgileri(svg, !!snake.isHero, kal, snake._sira || 0);
-        if(tema) return tema;
-      }
-      const liste = [kcPoly(svg, snake.color, kal)];
-      if(snake.isHero) liste.push(kcPoly(svg, kcAcik(snake.color, .58), kal * 0.3));
-      return liste;
-    }
-    function kcNoktalar(hucreler, stepX, stepY){
-      const cx = c => c * stepX + (stepX - KC_GAP) / 2, cy = r => r * stepY + (stepY - KC_GAP) / 2;
-      const pts = hucreler.map(([r,c]) => cx(c).toFixed(1) + ',' + cy(r).toFixed(1));
-      if(pts.length === 1) pts.push((cx(hucreler[0][1]) + 0.01).toFixed(2) + ',' + cy(hucreler[0][0]).toFixed(1));
-      return pts.join(' ');
-    }
+    function kcMerkez(c, stepX, stepY){ return [c[1] * stepX + (stepX - KC_GAP) / 2, c[0] * stepY + (stepY - KC_GAP) / 2]; }
     function kcGovdeCiz(s, stepX, stepY){
       const kal = Math.min(stepX, stepY) - KC_GAP;
       let g = kcBodyEls.get(s.id);
       if(!g || Math.abs(g.kal - kal) > 0.05){
-        if(g){ g.svg.remove(); if(g.kor) g.kor.remove(); }
+        if(g){ g.h.kaldir(); g.svg.remove(); if(g.kor) g.kor.remove(); }
         const svg = document.createElementNS(KC_NS, 'svg');
         svg.setAttribute('class', 'kc-govde');
-        const isaret = kcPoly(svg, '#FFE896', kal + 7, 'kc-govde-isaret');     // ipucu halesi (gizli)
-        const cizgiler = kcCizgiKur(svg, s, kal);
-        const flas = kcPoly(svg, 'rgba(226,60,60,.62)', kal, 'kc-govde-flas'); // engel flasi (gizli)
         kcSnakeLayerEl.insertBefore(svg, kcSnakeLayerEl.firstChild);
-        // efsanevi tema: govdenin ustunde nefes alan isik. Ayri bir katman ki
-        // yalnizca opakligi canlansin (govde her karede yeniden boyanmasin).
+        const stil = kcStil(s);
+        // efsanevi tema: govdenin ustunde nefes alan kor. Ayri katman: yalniz opakligi canlanir (govde yeniden boyanmaz)
         let kor = null;
-        const anim = (kcMode !== 'ozel' && window.AppMarket && window.AppMarket.aktif) ? window.AppMarket.aktif('kacis', 'deri').animasyon : null;
-        if(anim && (s._sira || 0) < 48){
+        if(stil.kor && (s._sira || 0) < 48){
           kor = document.createElementNS(KC_NS, 'svg');
           kor.setAttribute('class', 'kc-govde kc-govde-kor');
           kor.style.animationDelay = (((s._sira || 0) % 6) * 0.4) + 's';
-          kcPoly(kor, 'rgba(255,214,150,.75)', kal * 0.5);
           kcSnakeLayerEl.insertBefore(kor, svg.nextSibling);
         }
-        g = { svg, tum: [isaret].concat(cizgiler, [flas]), kal, kor };
+        const h = window.YilanCiz.kur(svg, { k: kal, stil, ekstra: true, korKap: kor });
+        g = { svg, h, kal, kor };
         kcBodyEls.set(s.id, g);
       }
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      s.cells.forEach(([r,c]) => {
-        const x = c * stepX + (stepX - KC_GAP) / 2, y = r * stepY + (stepY - KC_GAP) / 2;
-        minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      const noktalar = s.cells.map(c => {
+        const p = kcMerkez(c, stepX, stepY);
+        minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]);
+        return p;
       });
-      const pay = kal / 2 + 6, noktalar = kcNoktalar(s.cells, stepX, stepY);
+      const pay = kal / 2 + 8;
       [g.svg, g.kor].forEach(svg => {
         if(!svg) return;
         svg.style.left = (minX - pay) + 'px'; svg.style.top = (minY - pay) + 'px';
         svg.style.width = (maxX - minX + pay * 2) + 'px'; svg.style.height = (maxY - minY + pay * 2) + 'px';
         svg.setAttribute('viewBox', (minX - pay) + ' ' + (minY - pay) + ' ' + (maxX - minX + pay * 2) + ' ' + (maxY - minY + pay * 2));
       });
-      g.tum.forEach(p => p.setAttribute('points', noktalar));
-      if(g.kor) g.kor.firstChild.setAttribute('points', noktalar);
+      g.h.guncelle(noktalar, YON_ACI[s.dir]);
+    }
+    const YON_ACI = { right: 0, down: 90, left: 180, up: -90 };
+    // Mikro hareket: ara sira bir yilan goz kirpar, kahraman dil cikarir. Tek zamanlayici, ayni anda en cok bir hareket,
+    // tek seferlik sinif (sonsuz animasyon yok). Ekran disinda durur (kcRenderAll yeniden baslatir); sekme arka plandayken,
+    // suzulme sirasinda, hafif kipte ve azaltilmis harekette hicbir sey yapmaz.
+    let kcCanliT = 0;
+    function kcHareketsiz(){
+      return document.documentElement.getAttribute('data-hafif') === '1' || !!document.querySelector('.phone.reduced-motion') ||
+        !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+    function kcCanliDongu(){
+      kcCanliT = 0;
+      if(!kcEkranda()) return;
+      kcCanliT = setTimeout(kcCanliDongu, 2000 + Math.random() * 2400);
+      if(document.hidden || kcGliding || kcHareketsiz() || !kcBodyEls.size) return;
+      const hero = kcSnakes.find(sn => sn.isHero && !sn.exiting), hg = hero && kcBodyEls.get(hero.id);
+      if(hg && Math.random() < 0.3 && hg.h.dil()) return;
+      const liste = Array.from(kcBodyEls.values());
+      liste[Math.floor(Math.random() * liste.length)].h.kirp();
     }
     function kcGovdeSil(id){
       const g = kcBodyEls.get(id);
       if(!g) return;
-      g.svg.remove(); if(g.kor) g.kor.remove();
+      g.h.kaldir(); g.svg.remove(); if(g.kor) g.kor.remove();
       kcBodyEls.delete(id);
     }
     // bir yilanin gorunen butun parcalari (hucre div'leri + govde cizgisi)
@@ -573,6 +567,7 @@
       kcIpucuHedef = t.id;
       const hg = kcBodyEls.get(t.id);
       if(hg){
+        hg.h.ekstra();
         hg.svg.classList.remove('hint-mark'); void hg.svg.getBoundingClientRect();
         hg.svg.classList.add('hint-mark', 'hint-surekli');
       }
@@ -629,7 +624,7 @@
       renderHintBtn();
       const hg = kcBodyEls.get(target.id);
       if(hg){
-        hg.svg.classList.remove('hint-mark'); void hg.svg.getBoundingClientRect(); hg.svg.classList.add('hint-mark');
+        hg.h.ekstra(); hg.svg.classList.remove('hint-mark'); void hg.svg.getBoundingClientRect(); hg.svg.classList.add('hint-mark');
         // reklam ipucu dizisi ayni yilani surekli isaretliyorsa ona dokunma
         setTimeout(() => { if(!hg.svg.classList.contains('hint-surekli')) hg.svg.classList.remove('hint-mark'); }, 3300);
       }
@@ -781,22 +776,12 @@
       const z = kcZoom || 1;
       return { stepX: (r1.left - r0.left) / z, stepY: (rBelow.top - r0.top) / z };
     }
-    function positionEyes(el, dir, w, h){
-      const eyes = el.querySelectorAll('.kc-eye');
-      if(eyes.length < 2) return;
-      const size = Math.max(5, Math.min(w,h) * 0.16);
-      eyes.forEach(e => { e.style.width = size+'px'; e.style.height = size+'px'; });
-      const pad = Math.min(w,h) * 0.14;
-      if(dir === 'left'){ eyes[0].style.left=pad+'px'; eyes[0].style.top=(h*0.3-size/2)+'px'; eyes[1].style.left=pad+'px'; eyes[1].style.top=(h*0.62-size/2)+'px'; }
-      else if(dir === 'right'){ eyes[0].style.left=(w-pad-size)+'px'; eyes[0].style.top=(h*0.3-size/2)+'px'; eyes[1].style.left=(w-pad-size)+'px'; eyes[1].style.top=(h*0.62-size/2)+'px'; }
-      else if(dir === 'up'){ eyes[0].style.top=pad+'px'; eyes[0].style.left=(w*0.3-size/2)+'px'; eyes[1].style.top=pad+'px'; eyes[1].style.left=(w*0.62-size/2)+'px'; }
-      else if(dir === 'down'){ eyes[0].style.top=(h-pad-size)+'px'; eyes[0].style.left=(w*0.3-size/2)+'px'; eyes[1].style.top=(h-pad-size)+'px'; eyes[1].style.left=(w*0.62-size/2)+'px'; }
-    }
     // Her yılan artık BİRDEN FAZLA hücreden oluşabilir (kırık şekiller).
     // Her hücre kendi bölümünü (segment) render eder; aynı yılana ait komşu
     // hücreler aralarındaki boşluğu (gap) kaplayacak şekilde genişler, böylece
     // kesintisiz tek bir gövde gibi görünürler.
     function kcRenderAll(){
+      if(!kcCanliT) kcCanliT = setTimeout(kcCanliDongu, 2200);
       const {stepX, stepY} = kcMeasure();
       kcSnakes.forEach((s, si) => {
         if(s.exiting) return;
@@ -826,10 +811,6 @@
           }
           el.style.width = width+'px'; el.style.height = height+'px';
           el.style.left = left+'px'; el.style.top = top+'px';
-          if(i === s.cells.length-1){
-            if(!el.querySelector('.kc-eye')){ el.innerHTML = '<span class="kc-eye"></span><span class="kc-eye"></span>'; }
-            positionEyes(el, s.dir, width, height);
-          }
         });
         // Kahramanin her parcasi AYNI mutlak nokta (govde merkezi) etrafinda olceklenmeli,
         // aksi halde buyurken parcalar birbirinden ayrilir.
@@ -863,6 +844,7 @@
     function flashBlocker(blockerId){
       const g = kcBodyEls.get(blockerId); if(!g) return;
       const el = g.svg;
+      g.h.ekstra();
       el.classList.remove('blocked-flash'); void el.getBoundingClientRect(); el.classList.add('blocked-flash');
       setTimeout(() => el.classList.remove('blocked-flash'), 540);
     }
@@ -950,26 +932,17 @@
         const svg = document.createElementNS(KC_NS, 'svg');
         svg.setAttribute('class', 'kc-govde kc-govde-suzulen');
         svg.style.cssText = 'left:0; top:0; width:100%; height:100%; z-index:8;';
-        const cizgiler = kcCizgiKur(svg, snake, TH);
         kcSnakeLayerEl.appendChild(svg);
-
-        // Kafa dışındaki div'ler gizlenir; kafa gözler için görünür kalır.
-        const head = els[L-1];
-        els.forEach((el, i) => { el.classList.add('kc-glide'); if(i !== L-1) el.style.display = 'none'; });
-        head.classList.remove('bump-up', 'bump-down', 'bump-left', 'bump-right');   // transform animasyonu suzulmeyi ezmesin
-        head.style.width  = (stepX - KC_GAP) + 'px';
-        head.style.height = (stepY - KC_GAP) + 'px';
-        head.style.zIndex = '9';
-        // kafa her karede transform ile tasinir (left/top yazmak her karede yerlesim tetikliyordu)
-        head.style.left = '0px'; head.style.top = '0px';
-        positionEyes(head, snake.dir, stepX - KC_GAP, stepY - KC_GAP);
+        const yh = window.YilanCiz.kur(svg, { k: TH, stil: kcStil(snake) });
+        // hucre div'leri (dokunma alanlari) gizlenir: gozler dahil butun yilan SVG'dedir
+        els.forEach(el => { el.classList.add('kc-glide'); el.style.display = 'none'; });
 
         let dur = Math.max(360, (maxProgress / KC_GLIDE_SPEED) * 1000);
         if(!isFinite(dur) || dur <= 0) dur = 600;
         const t0 = performance.now();
         const last = path.length - 1;
         let done = false;
-        const endOnce = () => { if(done) return; done = true; svg.remove(); finish(); };
+        const endOnce = () => { if(done) return; done = true; yh.kaldir(); svg.remove(); finish(); };
         const watchdog = setTimeout(endOnce, dur + 900);     // takılırsa bölüm kilitlenmesin
         const at = f => {
           const g  = isFinite(f) ? Math.max(0, Math.min(last, f)) : 0;   // aralik disi/NaN korumasi
@@ -990,9 +963,7 @@
             const iA = Math.max(0, Math.ceil(tailF)), iB = Math.min(last, Math.floor(headF));
             for(let i = iA; i <= iB; i++) pts.push(path[i]);
             pts.push(hp);
-            const noktalar = pts.map(([r,c]) => cx(c).toFixed(1)+','+cy(r).toFixed(1)).join(' ');
-            for(let q=0;q<cizgiler.length;q++) cizgiler[q].setAttribute('points', noktalar);
-            head.style.transform = 'translate(' + (hp[1] * stepX) + 'px,' + (hp[0] * stepY) + 'px)';
+            yh.guncelle(pts.map(([r,c]) => [cx(c), cy(r)]));
             if(t < 1){ requestAnimationFrame(frame); return; }
           }catch(err){ console.error('kc glide hatasi:', err); }
           clearTimeout(watchdog); endOnce();
