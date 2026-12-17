@@ -27,6 +27,7 @@
 //   AtesBocegiIsik.git(x, y)       Dokunulan yere gider, sonra boslukta dolasir / konar.
 //   AtesBocegiIsik.olc(host, oge, ax, ay)  oge'nin (ax, ay: 0-1) noktasinin host icerik koordinati.
 //   AtesBocegiIsik.yolBoyu(yol, x, y)  SVG yolunda (x, y)'ye en yakin noktanin yol uzunlugu (gecilen yolu isitmak icin).
+//   AtesBocegiIsik.onekBoyu(yol, onekD) yolun basindan, d'si onekD olan onek yolun sonuna kadar boy (tek getTotalLength; haritalar bunu kullanir).
 //   AtesBocegiIsik.haritaIsik(host, nokta, gorunur)  Bolum haritasi: ates bocegi siradaki bolum dugumunun yanina konar
 //        (host = harita ic kabi, nokta = {x, y, yon}; ayni tek ogeyi kullanir: ekran basina tek, oncelik haritadadir).
 //   AtesBocegiIsik.durum()         { host, mod, calisiyor, sabit } (test / gozlem)
@@ -239,6 +240,17 @@
       if (!d.host || sabitMi()) return;
       d.tx = x; d.ty = y; d.mod = 'takip'; d.bitis = simdi() + TAKIP_MS; d.t0 = simdi();
       basla();
+    },
+
+    // Yolun basindan bir noktaya kadar boy, ONEK yolla: onekD, yolun d'sinin ilk parcalari (harita yollarinda dugum basina bir
+    // egri parcasi var: k. dugume kadar onek = ilk k-1 parca). Tek getTotalLength: yolBoyu'nun 320 getPointAtLength ornegi uzun
+    // yolda (250 bolum) 4x kismada ~3,5 sn suruyordu. Sonuc tam (ornekleme yok).
+    onekBoyu: function (yol, onekD) {
+      var d = yol.getAttribute('d');
+      yol.setAttribute('d', onekD);
+      var L = yol.getTotalLength();
+      yol.setAttribute('d', d);
+      return L;
     },
 
     yolBoyu: function (yol, x, y) {

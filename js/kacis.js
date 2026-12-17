@@ -219,9 +219,11 @@
         pts.push({ x: cx + off * amp, y: contentH - spacing * (i + 0.5) });
       }
       let d = 'M' + pts[0].x.toFixed(1) + ',' + pts[0].y.toFixed(1);
+      const kesit = [d.length];   // kesit[k]: k. dugume kadar onek yolun d uzunlugu (gecilen yol boyu, AtesBocegiIsik.onekBoyu)
       for(let i = 1; i < pts.length; i++){
         const a = pts[i-1], b = pts[i], my = (a.y + b.y) / 2;
         d += ' C' + a.x.toFixed(1) + ',' + my.toFixed(1) + ' ' + b.x.toFixed(1) + ',' + my.toFixed(1) + ' ' + b.x.toFixed(1) + ',' + b.y.toFixed(1);
+        kesit.push(d.length);
       }
       let html = '<svg class="kc-path-svg" width="' + W + '" height="' + contentH + '" viewBox="0 0 ' + W + ' ' + contentH + '">' +
                  '<path class="kc-path-base" d="' + d + '"/><path class="kc-path-gecilen" d="' + d + '"/><path class="kc-path-glow" d="' + d + '"/></svg>';
@@ -258,7 +260,7 @@
       try {
         const A = window.AtesBocegiIsik, gec = inner.querySelector('.kc-path-gecilen'), cur = Math.min(KC_UNLOCKED, KC_TOTAL);
         if(A && gec && cur >= 1){
-          const L = gec.getTotalLength(), s = cur > 1 ? A.yolBoyu(gec, pts[cur-1].x, pts[cur-1].y) : 0;
+          const L = gec.getTotalLength(), s = cur > 1 ? A.onekBoyu(gec, d.slice(0, kesit[cur-1])) : 0;
           gec.style.strokeDasharray = s.toFixed(1) + ' ' + (L + 10).toFixed(1);
           gec.style.visibility = cur > 1 ? '' : 'hidden'; // 1. bolumde yol yok: round linecap basta nokta cizmesin
           A.haritaIsik(inner, { x: pts[cur-1].x, y: pts[cur-1].y, yon: pts[cur-1].x > cx ? -1 : 1 }, () => window.AppEkran && window.AppEkran.aktif() === 'kacisLevels');
