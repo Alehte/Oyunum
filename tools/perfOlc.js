@@ -224,7 +224,8 @@ const SUZUL_DENETCI = `window.__suzul = function(mod, ek){
 
 function sahneler(s) {
   const kartAc = async (kart, oyun) => {
-    await s.deger('document.getElementById(' + JSON.stringify(kart) + ').click(), 1');
+    // gercek dokunus gibi: once pointerdown (uygulama ilk dokunusta ses baglamini onceden kurar, core.js), sonra click
+    await s.deger('(function(){ var k = document.getElementById(' + JSON.stringify(kart) + '); k.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, isPrimary: true, pointerType: "touch" })); k.click(); return 1; })()');
     await s.bekle(OYUN_HAZIR[oyun], 15000);
     await sleep(900);
   };
@@ -595,6 +596,19 @@ function profilYaz(baslik, pr, n) {
   const L = [...grup.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
   console.log('  PROFIL ' + baslik + ' (toplam ' + Math.round(top) + ' ms):');
   L.forEach(([ad, ms]) => console.log('    ' + ms.toFixed(0).padStart(6) + ' ms  ' + ad));
+  // Uzun dilimler: art arda bosta olmayan ornekler (idle / program disi) >= 50 ms -> dilimdeki en derin js/ cerceveleri (ilk 4)
+  const ust = new Map(); pr.nodes.forEach(d => (d.children || []).forEach(c => ust.set(c, d.id)));
+  const jsYol = id => { const y = []; for (let k = id; k !== undefined; k = ust.get(k)) { const f = dugum.get(k).callFrame; if (f.url && f.url.indexOf('/js/') >= 0) y.push((f.functionName || '(anonim)') + ' ' + f.url.split('/').pop().split('?')[0] + ':' + (f.lineNumber + 1)); } return y; };
+  const bos = id => { const f = dugum.get(id).callFrame.functionName; return f === '(idle)' || f === '(program)'; };
+  let t = 0, bas = -1, dil = [], dilimler = [];
+  const kapat = son => { if (bas >= 0 && (son - bas) / 1000 >= 50) dilimler.push({ ms: (son - bas) / 1000, dil }); bas = -1; dil = []; };
+  pr.samples.forEach((id, i) => { t += pr.timeDeltas[i]; if (bos(id)) { kapat(t); return; } if (bas < 0) bas = t; dil.push(id); });
+  kapat(t);
+  dilimler.sort((x, y) => y.ms - x.ms).slice(0, 5).forEach(d => {
+    const c = new Map(); d.dil.forEach(id => jsYol(id).slice(0, 3).forEach(ad => c.set(ad, (c.get(ad) || 0) + 1)));
+    const ilk = [...c.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([ad, n]) => ad + ' (' + n + ')').join(', ');
+    console.log('    uzun dilim ' + d.ms.toFixed(0) + ' ms: ' + (ilk || '(js disi)'));
+  });
 }
 
 // ---------------------------------------------------------------
