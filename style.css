@@ -2923,10 +2923,11 @@ html[data-hafif="1"] .ates-isik, .phone.reduced-motion .ates-isik{transition:non
   z-index:-1; pointer-events:none; background:radial-gradient(closest-side, rgb(var(--vurgu-rgb) / .42), rgb(var(--vurgu-rgb) / 0));
   animation:yolNabiz 3.6s ease-in-out infinite;}
 @keyframes yolNabiz{0%, 100%{opacity:.65;} 50%{opacity:1;}}
-/* kesikli çizgi çok yavaş akar (6-8 sn döngü; iki dash periyodu = kesintisiz) */
-.kc-path-glow{stroke:rgb(var(--vurgu-rgb) / .16); animation:kcYolAk 7s linear infinite;}   /* tum yolda soluk; gecilen kisim ustteki dolgu ile parlar, kilitli kisim karanlik kalir */
+/* kesikli çizgi çok yavaş akar (6-8 sn döngü; iki dash periyodu = kesintisiz). steps(): her adım 1 px (saniyede ~9 adım);
+   sürekli akış tüm uzun yolu (250 düğüm) her karede yeniden boyatıyordu. Görünüm aynı. */
+.kc-path-glow{stroke:rgb(var(--vurgu-rgb) / .16); animation:kcYolAk 7s steps(60) infinite;}   /* tum yolda soluk; gecilen kisim ustteki dolgu ile parlar, kilitli kisim karanlik kalir */
 @keyframes kcYolAk{to{stroke-dashoffset:-60;}}
-.ss-yol-serit{stroke:rgb(var(--vurgu-rgb) / .18); animation:ssYolAk 8s linear infinite;}
+.ss-yol-serit{stroke:rgb(var(--vurgu-rgb) / .18); animation:ssYolAk 8s steps(70) infinite;}
 @keyframes ssYolAk{to{stroke-dashoffset:-70;}}
 #kcPathInner, #ssPathInner{position:relative;}
 
