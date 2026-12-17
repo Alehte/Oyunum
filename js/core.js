@@ -25,6 +25,25 @@
   // panelinden herhangi bir ekranin ".offstage" class'i var mi diye bakip
   // gorunur/tiklanabilir mi anlayabilirsin.
   Object.keys(screens).forEach(function(k){ if(k !== 'home') screens[k].classList.add('offstage'); });
+  // Sahne disi ekranda sonsuz animasyon durur: .offstage content-visibility:hidden alt agacin stil hesabini atlar, bu yuzden CSS ile
+  // (ornegin animation-play-state) durdurulamaz; Kacis / Sirala haritasinin yol akisi, siradaki dugum nabzi gibi sonsuz animasyonlar
+  // ekrandan cikildiktan sonra da surup uygulama acik oldukca her ekranda kare urettiriyordu. Ekran sahne disina cikinca alt
+  // agacindaki suren sonsuz animasyonlar Web Animations API ile duraklatilir, ekran geri gelince kaldigi yerden surer (gorunum ayni).
+  // getAnimations({subtree}) yoksa (eski WebView) eskisi gibi.
+  const ekranUyuyan = new WeakMap();
+  function ekranUyut(ekran){
+    if(!ekran.getAnimations) return;
+    let L;
+    try{ L = ekran.getAnimations({ subtree:true }).filter(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations === Infinity); }catch(e){ return; }
+    L.forEach(a => { try{ a.pause(); }catch(e){} });
+    if(L.length) ekranUyuyan.set(ekran, L);
+  }
+  function ekranUyandir(ekran){
+    const L = ekranUyuyan.get(ekran);
+    if(!L) return;
+    ekranUyuyan.delete(ekran);
+    L.forEach(a => { try{ if(a.playState === 'paused') a.play(); }catch(e){} });
+  }
   function armScreenSettle(from, to){
     navBusy = true;
     from.style.willChange = 'transform'; to.style.willChange = 'transform';
@@ -34,7 +53,7 @@
       settleDone = null;
       from.removeEventListener('transitionend', done);
       clearTimeout(settleTimer);
-      from.classList.add('offstage');
+      from.classList.add('offstage'); ekranUyut(from);
       from.style.opacity = ''; to.style.transitionDelay = '';
       from.style.willChange = ''; to.style.willChange = '';
       navBusy = false;
@@ -72,7 +91,7 @@
     const from = screens[fromKey], to = screens[toKey];
     aktifEkran = toKey;
     efektDur(); ekranHaber();
-    to.classList.remove('offstage');
+    to.classList.remove('offstage'); ekranUyandir(to);
     // kayma + solma (yalniz transform / opacity). Hafif modda gecis yok: style.css html[data-hafif="1"] .app-screen
     // (ve ayni bayraktan turen .phone.reduced-motion) transition:none; settleTimer 20 ms.
     to.style.transition = 'none'; to.style.transform = 'translateX(' + GECIS_PX + 'px)'; to.style.opacity = '0'; void to.offsetWidth; to.style.transition = ''; to.style.transitionDelay = GECIS_BEKLE;
@@ -84,7 +103,7 @@
     aktifEkran = toKey;
     efektDur(); ekranHaber();
     if(EKRAN_YENILE[toKey]){ try{ EKRAN_YENILE[toKey](); }catch(e){ console.error(e); } }
-    to.classList.remove('offstage');
+    to.classList.remove('offstage'); ekranUyandir(to);
     to.style.transition = 'none'; to.style.transform = 'translateX(-' + GECIS_PX + 'px)'; to.style.opacity = '0'; void to.offsetWidth; to.style.transition = ''; to.style.transitionDelay = GECIS_BEKLE;
     requestAnimationFrame(() => { from.style.transform = 'translateX(' + GECIS_PX + 'px)'; from.style.opacity = '0'; to.style.transform = 'translateX(0)'; to.style.opacity = ''; });
     armScreenSettle(from, to);

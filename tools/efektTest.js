@@ -1473,7 +1473,7 @@ async function entegrasyon() {
 
     // Ekran disi dongu yok: bir oyuna girip ana ekrana donunce oyunun rAF dongusu durur. Sayac: sayfa icinde requestAnimationFrame
     // sarmalayicisi (oyunlar cagri aninda window.requestAnimationFrame'i okur) ve cagiran dosya:satir; olcum penceresi 90 kare.
-    await deneA('ekran disi dongu yok: oyundan / Market\'ten ana ekrana donunce rAF durur', async () => {
+    await deneA('ekran disi dongu yok: oyundan / Market\'ten ana ekrana donunce rAF durur; sahne disi ekranda sonsuz animasyon yok', async () => {
       const SARMA = '(' + function () {
         if (window.__rafSar) return 1;
         window.__rafSar = 1; window.__rafSay = 0; window.__rafKim = {};
@@ -1484,7 +1484,14 @@ async function entegrasyon() {
         };
         return 1;
       }.toString() + ')()';
-      const say = async () => { await deger(SARMA); await kare(30); await deger('__rafSay = 0, __rafKim = {}, 1'); await kare(90); return deger('({ n: __rafSay, kim: __rafKim })'); };
+      // sahne disi (offstage) ekranlardaki suren sonsuz animasyonlar: gorunmezler ama surekli kare urettirir
+      const OFF = '(function(){ return document.getAnimations().filter(function(a){ var t = a.effect && a.effect.target, s = t && t.closest && t.closest(".app-screen");' +
+        ' return a.playState === "running" && a.effect.getComputedTiming().iterations === Infinity && s && s.classList.contains("offstage"); })' +
+        '.map(function(a){ var t = a.effect.target; return (a.animationName || "waapi") + "@" + (t.id || String(t.className)); }); })()';
+      const offstage = {};
+      const say = async () => { await deger(SARMA); await kare(30); await deger('__rafSay = 0, __rafKim = {}, 1'); await kare(90);
+        const o = await deger(OFF); if (o.length) offstage[(await deger('AppEkran.aktif()')) + '#' + Object.keys(offstage).length] = o;
+        return deger('({ n: __rafSay, kim: __rafKim })'); };
       const eve = async ad => { for (let i = 0; i < 3 && await deger('AppEkran.aktif() !== "home"'); i++) { await deger('history.back(), 1'); await kare(40); }
         await bekle('AppEkran.aktif() === "home"', { ad: ad + ' -> home' }); await kare(20); };
       const sonuc = {};
@@ -1496,6 +1503,8 @@ async function entegrasyon() {
       await ac('yuksek', 'cardAtes', 'window.AtesBocegiOyun', null); await kare(30);
       await deger('document.getElementById("abTuval").dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, bubbles: true })), 1'); await kare(60);
       await eve('suzul'); sonuc.suzul = await say();
+      await ac('yuksek', 'cardAtes', 'window.AtesBocegiOyun', null); await kare(30);   // "Dokun ve basla" bekleyisinden dokunmadan cik (ipucu nefesi)
+      await eve('suzul-bekle'); sonuc.suzulBekle = await say();
       await ac('yuksek', 'cardKacis', 'window.KacisMod', 'AppProgress.unlocked = 12; 1');
       await deger('document.getElementById("kcModeNormal").click(), 1'); await gecis('kacisMode', 'kacisLevels');
       await deger('document.querySelector(".kc-node-active").click(), 1'); await gecis('kacisLevels', 'kacisLevel1'); await kare(60);
@@ -1510,6 +1519,7 @@ async function entegrasyon() {
       const kalan = {};
       Object.keys(sonuc).forEach(k => { const js = Object.keys(sonuc[k].kim).filter(x => x !== '?'); if (js.length) kalan[k] = js.map(x => x + ' x' + sonuc[k].kim[x]); });
       assert.deepStrictEqual(kalan, {}, 'ana ekranda suren oyun rAF dongusu');
+      assert.deepStrictEqual(offstage, {}, 'sahne disi ekranda suren sonsuz animasyon');
       hataYok();
     });
 
@@ -1553,6 +1563,39 @@ async function entegrasyon() {
       await yukle({ sfx: 0, music: 45, haptics: true, lang: 'tr' });
       await deger(DOKUN); await bosta('ses kapali: dokunustan sonra bos zaman');
       assert.strictEqual(await deger('__acSay'), 0, 'ses kapaliyken baglam kuruldu');
+      hataYok();
+    });
+
+    // Sayfa gercekten bosta: oyunlar / haritalar / Suzul bekleyisi gezilip ana ekrana donulunce kare uretilmez (en uzun bos dilim ~50 ms;
+    // surekli kare varken <= 16 ms). Duzeneksiz sayfa: ac()'in sayac enjeksiyonu kendi kare dongusunu kurar, burada kullanilmaz.
+    await deneA('ekran disi: oyunlar, haritalar ve Suzul bekleyisi gezilince ana ekran bosta (kare uretilmiyor)', async () => {
+      const BOS = 'new Promise(function(r){ var en = 0, n = 0; (function f(d){ if (d) en = Math.max(en, d.timeRemaining()); if (++n < 40) requestIdleCallback(f); else r(Math.round(en)); })(); })';
+      await gonder('Storage.clearDataForOrigin', { origin: koken, storageTypes: 'all' });
+      await gonder('Page.navigate', { url: koken + '/index.html?kalite=yuksek' });
+      await bekle('document.readyState === "complete" && !!window.AppProgress', { zaman: 60000, ad: 'sayfa yuklendi' }); await kare(60);
+      const sonuc = { taze: await deger(BOS) };
+      const git = async (ifade, ekran) => { await deger(ifade + ', 1'); await bekle('AppEkran.aktif() === "' + ekran + '"', { zaman: 60000, ad: ekran }); await kare(60); };
+      const eve = async ad => { for (let i = 0; i < 4 && await deger('AppEkran.aktif() !== "home"'); i++) { await deger('history.back(), 1'); await kare(40); }
+        await bekle('AppEkran.aktif() === "home"', { ad: ad + ' -> home' }); await kare(60); sonuc[ad] = await deger(BOS); };
+      await git('document.getElementById("cardKacis").click()', 'kacisMode'); await git('document.getElementById("kcModeNormal").click()', 'kacisLevels'); await eve('kacisHarita');
+      await git('document.getElementById("cardSuSirala").click()', 'ssMod'); await git('document.getElementById("ssModeNormal").click()', 'ssHarita'); await eve('siralaHarita');
+      await git('document.getElementById("cardAtes").click()', 'ates'); await eve('suzulBekleyis');
+      await git('document.getElementById("cardTempo").click()', 'tempo'); await eve('tempo');
+      await git('document.getElementById("cardHedef2048").click()', 'boards2048'); await eve('h2048');
+      const mesgul = Object.keys(sonuc).filter(k => sonuc[k] < 40);
+      assert.deepStrictEqual(mesgul, [], 'bosta degil (en uzun bos dilim, ms): ' + JSON.stringify(sonuc));
+      hataYok();
+    });
+
+    await deneA('ekran disi: Kacis haritasina donunce yol akisi ve dugum nabzi kaldigi yerden surer', async () => {
+      const KC = '(function(){ return document.getAnimations().filter(function(a){ return a.animationName === "kcYolAk" || a.animationName === "yolNabiz"; }).map(function(a){ return a.animationName + ":" + a.playState; }).sort().join(","); })()';
+      await ac('yuksek', 'cardKacis', 'window.KacisMod', 'AppProgress.unlocked = 12; 1');
+      await deger('document.getElementById("kcModeNormal").click(), 1'); await gecis('kacisMode', 'kacisLevels'); await kare(20);
+      assert.strictEqual(await deger(KC), 'kcYolAk:running,yolNabiz:running');
+      await deger('history.back(), 1'); await gecis('kacisLevels', 'kacisMode'); await kare(20);
+      assert.strictEqual(await deger(KC), 'kcYolAk:paused,yolNabiz:paused', 'sahne disinda durmadi');
+      await deger('document.getElementById("kcModeNormal").click(), 1'); await gecis('kacisMode', 'kacisLevels'); await kare(20);
+      assert.strictEqual(await deger(KC), 'kcYolAk:running,yolNabiz:running', 'geri gelince surmedi');
       hataYok();
     });
 
