@@ -3097,4 +3097,37 @@ html[data-hafif="1"] :is(.overlay.show, .tp-over.show, #abSonuc.show) > button, 
 @keyframes ycDil{0%{transform:scaleX(0); opacity:1;} 22%{transform:scaleX(1);} 40%{transform:scaleX(.8);} 58%{transform:scaleX(1); opacity:1;} 100%{transform:scaleX(0); opacity:1;}}
 html[data-hafif="1"] :is(.yc-kirp .yc-goz, .yc-dilcik .yc-dil), .phone.reduced-motion :is(.yc-kirp .yc-goz, .yc-dilcik .yc-dil){animation:none;}
 @media (prefers-reduced-motion: reduce){ :is(.yc-kirp .yc-goz, .yc-dilcik .yc-dil){animation:none;} }
+
+/* ---- KAÇIŞ TAHTASI VE GECE ORMANI (docs/GORSEL-DIL.md bölüm 14) ----
+   Tahta: derin gece zemini (--kc-zemin) + ince statik doku, yumuşak iç gölgeli çerçeve, silik yuvarlak hücreler.
+   Orman (#kcOrman): ekranın en arka katmanı (z-index:-1, tahtanın ve yazıların ARKASI), pointer-events:none, ışık yaymaz.
+   Hareketli öğe 8: 2 dal salınımı (çok yavaş, ±1,3°), 4 süzülen yaprak, 2 polen — yalnız transform / opacity, uzun döngü.
+   Ekran dışında core.js ekranUyut durdurur; hafif kip ve azaltılmış harekette hareket yok, statik süs kalır. */
+#screen-kacis-level1 .kc-frame{--kc-zemin:#14211A;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgb(var(--oyun-kacis-rgb) / .1), transparent 72%),
+    radial-gradient(circle at 70% 70%, rgb(0 0 0 / .25) 0 1px, transparent 1.8px) 0 0 / 13px 13px,
+    var(--kc-zemin);
+  border:1px solid rgb(166 230 180 / .16); border-radius:18px;
+  box-shadow:inset 0 0 0 1px rgb(0 0 0 / .45), inset 0 14px 28px -12px rgb(0 0 0 / .6), inset 0 -12px 26px -16px rgb(0 0 0 / .55),
+    0 16px 34px -18px rgb(0 0 0 / .75);}
+#screen-kacis-level1 .kc-cell-bg{background:rgb(200 240 210 / .045); border-radius:24%;}
+.kc-orman{position:absolute; inset:0; z-index:-1; pointer-events:none; overflow:hidden; contain:strict;}
+.kc-orman svg{position:absolute; display:block; overflow:visible;}
+.kc-dal{width:min(46%, 190px); height:auto; top:2px; opacity:.8;}
+.kc-dal.sol{left:-16px; transform-origin:0 30%; animation:kcDalSol 11s ease-in-out infinite alternate;}
+.kc-dal.sag{right:-16px; transform-origin:100% 30%; animation:kcDalSag 13s ease-in-out -4s infinite alternate;}
+@keyframes kcDalSol{from{transform:rotate(-1.2deg);} to{transform:rotate(1.4deg);}}
+@keyframes kcDalSag{from{transform:rotate(1.3deg);} to{transform:rotate(-1.1deg);}}
+.kc-egrelti{left:-12px; bottom:4px; width:96px; height:auto; opacity:.85;}
+.kc-ot{left:0; right:0; bottom:0; width:100%; height:58px; opacity:.95;}
+.kc-ucan{position:absolute; top:-16px; width:15px; height:9px; opacity:0; animation:kcUcan 20s linear infinite;}
+.kc-ucan svg{position:static; width:100%; height:100%;}
+@keyframes kcUcan{0%{transform:translate(0, 0) rotate(0deg); opacity:0;} 8%{opacity:.75;}
+  50%{transform:translate(26px, 380px) rotate(170deg);} 90%{opacity:.6;} 100%{transform:translate(-14px, 760px) rotate(330deg); opacity:0;}}
+.kc-polen{position:absolute; bottom:70px; width:3px; height:3px; border-radius:50%; background:#CFE3B4; opacity:0; animation:kcPolen 16s ease-in-out infinite;}
+@keyframes kcPolen{0%{transform:translate(0, 0); opacity:0;} 25%{opacity:.45;} 75%{opacity:.3;} 100%{transform:translate(16px, -240px); opacity:0;}}
+html[data-hafif="1"] .kc-orman *, .phone.reduced-motion .kc-orman *{animation:none !important;}
+.kc-orman.dur *{animation-play-state:paused;}   /* sonuc / kayip perdesi: orman durur (kacis.js buildOrman) */
+@media (prefers-reduced-motion: reduce){ .kc-orman *{animation:none !important;} }
 .mo-yilan-img{position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none;}   /* Kacis onizlemesi: YilanCiz ciktisi (data URL) */

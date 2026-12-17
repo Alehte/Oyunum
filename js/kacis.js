@@ -286,6 +286,52 @@
       else { wrap.scrollTop = Math.max(0, Math.min(sc, wrap.scrollHeight - wrap.clientHeight)); }
     }
 
+    // --- Bolum ekrani gece ormani (docs/GORSEL-DIL.md bolum 14). Bir kez kurulur.
+    // Statik: kose dallari, eğrelti, ot seridi (tek SVG katmani). Hareketli: 2 dal salinimi + 4 yaprak + 2 polen = 8 oge,
+    // yalniz transform / opacity (style.css @@BLOK:Y); tahtanin ARKASINDA (z-index), pointer-events:none, isik yaymaz.
+    function buildOrman(){
+      const o = document.getElementById('kcOrman');
+      if(!o || o.dataset.built) return;
+      o.dataset.built = '1';
+      const yaprak = (x, y, a, s, renk) => '<path transform="translate(' + x + ' ' + y + ') rotate(' + a + ') scale(' + s + ')" d="M0 0 C6 -7 18 -8 26 0 C18 8 6 7 0 0Z" fill="' + renk + '"/>' +
+        '<path transform="translate(' + x + ' ' + y + ') rotate(' + a + ') scale(' + s + ')" d="M1 0 L23 0" stroke="#0F1E14" stroke-opacity=".5" stroke-width="1"/>';
+      // kose dali: ana dal + ince filizler + yapraklar (sol ust; sag ust ayna)
+      let dal = '<path d="M-6 22 C34 26 74 38 150 34" stroke="#22382A" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<path d="M58 30 C66 44 70 54 66 70" stroke="#22382A" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+        '<path d="M104 35 C114 48 118 58 116 72" stroke="#22382A" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+      [[20,22,-30,1,'#2B4D36'],[36,25,28,.9,'#24442E'],[62,31,-24,1.05,'#2F5639'],[66,70,96,.8,'#264731'],[84,34,30,.95,'#2B4D36'],
+       [116,72,100,.75,'#24442E'],[126,33,-20,.9,'#2F5639'],[144,34,14,.8,'#264731'],[56,46,140,.7,'#2B4D36']].forEach(y => { dal += yaprak(...y); });
+      // sag dal: ayna SVG icinde (CSS transform yalniz salinim; aynalama transform-origin'i bozmasin)
+      const svgDal = (sinif) => '<svg class="kc-dal ' + sinif + '" viewBox="0 0 160 90">' + (sinif === 'sag' ? '<g transform="matrix(-1 0 0 1 160 0)">' + dal + '</g>' : dal) + '</svg>';
+      // eğrelti (sol alt) ve ot seridi (alt): statik
+      let egrelti = '<path d="M10 150 C20 110 38 74 70 40" stroke="#22382A" stroke-width="3" fill="none" stroke-linecap="round"/>';
+      for(let i = 0; i < 9; i++){
+        const t = i / 9, x = 10 + 60 * t + 6 * t * t, y = 150 - 110 * t + 10 * t * t, s = 1.05 - t * 0.55;
+        egrelti += yaprak(x, y, -150 + t * 30, s, i % 2 ? '#24442E' : '#2B4D36') + yaprak(x, y, -20 - t * 20, s, i % 2 ? '#2B4D36' : '#24442E');
+      }
+      let ot = '';
+      for(let i = 0; i < 46; i++){
+        const x = (i * 8.7 + (i % 5) * 3.1) % 400, h = 18 + ((i * 37) % 30), e = ((i % 7) - 3) * 2.2;
+        ot += 'M' + x.toFixed(1) + ' 70 Q' + (x + e * 0.4).toFixed(1) + ' ' + (70 - h * 0.6).toFixed(1) + ' ' + (x + e).toFixed(1) + ' ' + (70 - h) + ' ';
+      }
+      let html = svgDal('sol') + svgDal('sag') +
+        '<svg class="kc-egrelti" viewBox="0 0 120 160">' + egrelti + '</svg>' +
+        '<svg class="kc-ot" viewBox="0 0 400 70" preserveAspectRatio="none"><path d="' + ot + '" stroke="#1E3326" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+      // suzulen yapraklar ve polen (hareketli; konum / sure / gecikme farkli)
+      [[12, 18, 0], [70, 21, -7], [34, 24, -13], [86, 19, -4]].forEach(([x, d, g], i) => {
+        html += '<i class="kc-ucan" style="left:' + x + '%; animation-duration:' + d + 's; animation-delay:' + g + 's;"><svg viewBox="-2 -9 30 18"><path d="M0 0 C6 -7 18 -8 26 0 C18 8 6 7 0 0Z" fill="' + (i % 2 ? '#2F5639' : '#3A6646') + '"/></svg></i>';
+      });
+      [[24, 15, -3], [62, 17, -9]].forEach(([x, d, g]) => { html += '<i class="kc-polen" style="left:' + x + '%; animation-duration:' + d + 's; animation-delay:' + g + 's;"></i>'; });
+      o.innerHTML = html;
+      // sonuc / kayip perdesi acikken orman durur (sinif; :has() secicisi her yilan sinif degisiminde stil hesabini buyutuyordu)
+      if(window.MutationObserver){
+        const perdeler = [kcOverlayEl, document.getElementById('kcFailOverlay')].filter(Boolean);
+        const bak = () => o.classList.toggle('dur', perdeler.some(p => p.classList.contains('show')));
+        const mo = new MutationObserver(bak);
+        perdeler.forEach(p => mo.observe(p, { attributes:true, attributeFilter:['class'] }));
+      }
+    }
+
     // --- orman dokusu + ince yagmur (bir kez kurulur) ---
     function buildJungleDecor(jungleId, rainId){
       const j = document.getElementById(jungleId || 'kcJungle');
@@ -1507,6 +1553,7 @@
     }
     kcInjectStyles();
     buildJungleDecor('kcJungle','kcRain');
+    buildOrman();
     buildJungleDecor('kcModeJungle','kcModeRain');
     buildJungleDecor('kcOzelJungle','kcOzelRain');
     renderModeScreen();

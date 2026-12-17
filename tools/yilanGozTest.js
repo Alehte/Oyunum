@@ -3,7 +3,7 @@
 // Olcutler (WCAG goreli parlaklik orani):
 //  1) goz aki (js/yilanCiz.js stil().kafa.gozAk) / kafa govde rengi >= 3:1   (govde + hedef/kahraman)
 //  2) govdenin kontura degen tonu (stil().yan) / kendi konturu >= 1.6:1 (yilan siluetinde kaybolmasin)
-//  3) KOYU govde rengi (L < 0.1) / Kacis tahta zemini (yesil gradyan + .kc-frame beyaz katmani; en koyu uc) >= 1.6:1
+//  3) KOYU govdeli yilanin siluet tonu (yan / ana / kontur; en belirgini) / Kacis tahta zemini (--kc-zemin) >= 1.6:1
 // Renkler cizimin tek kaynagindan (YilanCiz.stil). Gozbebegi / iris gozun akinin icinde, govdeyle temas etmez, olcume girmez.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -29,12 +29,12 @@ new Function('window', fs.readFileSync(path.join(KOK, 'js', 'yilanCiz.js'), 'utf
 const YC = ycKutu.YilanCiz;
 if (!YC || !YC.stil) { console.log('HATA js/yilanCiz.js YilanCiz.stil bulunamadi'); process.exit(1); }
 const gozM = [null, YC.gozAk(null, null, false)];
-const ekranM = /#screen-kacis-level1\{[^}]*linear-gradient\(180deg,\s*(#[0-9A-Fa-f]{6})\s*0%,\s*(#[0-9A-Fa-f]{6})\s*100%\)/.exec(css);
-const frameM = /\.kc-frame\{[^}]*background:\s*rgba\(255,255,255,\s*([0-9.]+)\)/.exec(css);
-if (!ekranM || !frameM) { console.log('HATA Kacis tahta zemini style.css icinde bulunamadi'); process.exit(1); }
-const a = +frameM[1];
-const zemin = [ekranM[1], ekranM[2]].map(h => rgb(h).map(v => v * (1 - a) + 255 * a));   // [ust (koyu), alt (acik)]
-const zeminKoyu = zemin.reduce((p, c) => lum(c) < lum(p) ? c : p);
+// tahta zemini: yilan-gorsel'den beri gece zemini --kc-zemin (style.css #screen-kacis-level1 .kc-frame); ustundeki
+// isik / doku katmanlari cok soluk (yesil %10, nokta %3) oldugundan olcumde zemin rengi esas alinir.
+const zeminM = /#screen-kacis-level1 \.kc-frame\{--kc-zemin:\s*(#[0-9A-Fa-f]{6})/.exec(css);
+if (!zeminM) { console.log('HATA Kacis tahta zemini (--kc-zemin) style.css icinde bulunamadi'); process.exit(1); }
+const zemin = [rgb(zeminM[1]), rgb(zeminM[1])];
+const zeminKoyu = zemin[0];
 
 let hata = 0, bilgi = 0;
 function kontrol(tema, parca, renkler) {
@@ -42,7 +42,9 @@ function kontrol(tema, parca, renkler) {
   renkler.forEach((h0, i) => {
     const st = YC.stil(tema.id, tema.deri, h0, parca === 'hedef', i), h = st.kabuk || st.ana, kontur = st.kontur, GOZ = rgb(st.kafa.gozAk);
     // kontur ayrimi: kontura degen ton (yan); goz ayrimi: gozun oturdugu kafa dolgusu (kabuk || ana)
-    const c = rgb(h), g = oran(c, GOZ), k = oran(rgb(st.yan), rgb(kontur)), z = oran(c, zeminKoyu), koyu = lum(c) < KOYU_L;
+    // zemin ayrimi (koyu govdeler): siluet tahtadan ayrilmali; silueti kenardaki yan ton ya da ana ton tasir (lav: akkor kenar)
+    const z = Math.max(oran(rgb(st.yan), zeminKoyu), oran(rgb(st.ana), zeminKoyu), oran(rgb(kontur), zeminKoyu));
+    const c = rgb(h), g = oran(c, GOZ), k = oran(rgb(st.yan), rgb(kontur)), koyu = lum(c) < KOYU_L;
     const sorunlar = [];
     if (g < ESIK_GOZ) sorunlar.push('goz/govde ' + g.toFixed(2));
     if (k < ESIK_AYRIM) sorunlar.push('govde/kontur ' + k.toFixed(2));

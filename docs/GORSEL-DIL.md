@@ -154,3 +154,9 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - Mikro canlılık: seyrek göz kırpma ve kahramanın dil çıkarması (2–4,4 sn'de bir, tek yılan), yalnız transform. Ekran dışı, sekme gizli, kayma sürerken, hafif kip ve azaltılmış harekette yok.
 - Görünüm karakteri (desen adından gelir; nadir olan daha zengin): toprak benek + yarık göz; buz kırağı halkaları, sivri kafa; kumsal dalga bantları, iri göz; mürekkep mürekkep lekeleri, damla işareti; kiraz bant + parlaklık, kahramanda yaprak; sedef pembe / mavi hare; çini krem kontur, kobalt halka, lale; vitray komşu renkten cam bölmeler, kurşun çizgi; lav koyu kabuk plakaları arasından akkor, kor gözler. Kahraman her görünümde yeşil kalır.
 - Market / Envanter önizlemesi tema başına bir kez çizilir, SVG metni data URL olarak `<img>` ile gösterilir (liste DOM'u küçülür).
+
+## 14. Kaçış tahtası ve gece ormanı
+
+- Tahta: derin gece zemini `--kc-zemin` (#14211A), tepeden oyunun yeşili %10, iki katman çok ince nokta dokusu (statik), 1 px açık kenar + iç gölge. Hücreler silik yuvarlak kare; ızgara yılanların altında kalır.
+- Orman (`#kcOrman`, `buildOrman`): ekranın en arka katmanı (z-index −1), `pointer-events:none`, ışık yaymaz, renkleri zeminin koyu yeşilleri. Statik: köşe dalları, eğrelti, ot şeridi. Hareketli en çok 8 öğe: 2 dal salınımı (±1,3°, 11–13 sn), 4 süzülen yaprak, 2 polen; yalnız transform / opacity.
+- Durma: ekran dışı (core.js `ekranUyut`), sonuç / duraklama perdesi (`:has(.kc-overlay.show)`), hafif kip ve azaltılmış hareket (animasyon yok, statik süs kalır).
