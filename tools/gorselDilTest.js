@@ -59,7 +59,7 @@ dene('jetonlar TEK kaynakta: style.css jeton tanimlamaz (yalniz kullanir)', () =
 });
 dene('zemin: .phone izgara + gece; izgara statik (animasyon / filtre yok), hafif kipte kapali', () => {
   assert.ok(/\.phone\{[^}]*background:var\(--zemin-izgara\), var\(--gece\)/.test(CSS.replace(/\n/g, ' ')), '.phone zemini');
-  const izg = /--zemin-izgara:([\s\S]*?);\n/.exec(J)[1];
+  const izg = /--zemin-izgara:([\s\S]*?);\r?\n/.exec(J)[1];   // \r?: Windows (CRLF) kopyasinda da
   assert.ok(/linear-gradient\(to right/.test(izg) && /linear-gradient\(to bottom/.test(izg) && /var\(--izgara-boy\)/.test(izg));
   assert.ok(!/animation|filter|blur/.test(izg), 'izgara animasyonsuz');
   assert.ok(/html\[data-hafif="1"\] \.phone\{background-image:none;\}/.test(CSS), 'hafif kip izgarayi kapatmali');
