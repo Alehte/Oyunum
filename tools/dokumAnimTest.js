@@ -466,6 +466,17 @@ dene('Geri Al: kapatan dokum geri alininca kapak kalkar ve sise yeniden kaynak o
   o.tup(0).tikla();
   assert.ok(o.tup(0)._cls.includes('ss-secili'), 'mavi 5\'lik yeniden secilebilir');
 });
+dene('Geri Al kapali duruma donerse: kapak animasyonsuz oturur, sise secilmez', () => {
+  const o = ortamKur();
+  o.baslat(D([[0, 0, 0], [1, 1], [1, 1, 1], [], []], [5, 3, 3, 3, 3]));
+  o.dok(0, 3); o.zaman.ilerle(5000);      // mavi 3'lukte kapandi
+  o.dok(1, 4); o.zaman.ilerle(5000);      // baska hamle
+  o.jokerTikla(); o.zaman.ilerle(100);    // ikinci hamle geri alindi, mavi hala kapali
+  assert.ok(kapakEl(o, 3)._cls.includes('oturdu'), 'kapak yerinde (oturdu)');
+  o.tup(3).tikla();
+  assert.ok(!o.tup(3)._cls.includes('ss-secili'), 'kapali sise secilmedi');
+  assert.ok(o.tup(3)._cls.includes('ss-hatali'));
+});
 
 console.log('Oyundan cikis: kayit / sunum ayrimi (sahte DOM)');
 const YILDIZ_ODUL = [0, 10, 20, 30];

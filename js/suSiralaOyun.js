@@ -747,6 +747,8 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
       if (!s.ok) { mesajGoster('Bu şişede perde yok'); ses('hata'); }
       else { var t = tupElemani(i); if (t) { sivilariCiz(t, i); t.classList.add('ss-acildi'); } }
       isaretleriYenile();
+      /* Perde kalkinca sise n == K == T olabilir: kapak animasyonla iner */
+      if (s.ok) tamamlanmaKontrol(i);
       barYenile();
       /* Perde acildi: yeni bilgi ilerleme getirebilir, Geri Al da acilir. "Sikistin"
          karti guncel durumla yeniden degerlendirilir (ilerleme varsa kapanir). */

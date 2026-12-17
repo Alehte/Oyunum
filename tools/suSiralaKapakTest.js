@@ -8,7 +8,7 @@
 //
 // OLCUTLER
 // 1) n/K/T birlesimleri, kilit (kaynak / hedef reddi), gorev ornegi, perde, bitis, Geri Al.
-// 2) Esdegerlik: eski kural (main dalindaki suSirala.js, git'ten okunur; yoksa atlanir) ile yeni
+// 2) Esdegerlik: eski kural (ayni cekirdek, acik kilit satiri cikarilmis; git'e bagli degil) ile yeni
 //    kural 250 bolumun baslangicinda ve tohumlu rastgele oyunlarda ulasilan HER durumda ayni gecerli
 //    hamle listesini verir. Kilit acikca yazildi ama hamle kumesi degismedi: hicbir bolumun
 //    cozulebilirligi, en kisa cozumu, yildiz butcesi degismez, kilit yuzunden softlock olusmaz.
@@ -19,7 +19,6 @@
 //    bolumun uretec cozum yolu kilide takilirdi. Bu bolum test olcutu degildir, yalniz rapor eder.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
-const { execSync } = require('child_process');
 const KOK = path.join(__dirname, '..');
 
 let gecti = 0;
@@ -36,10 +35,12 @@ function cekirdek(kaynak) {
   return ctx.window.SuSirala;
 }
 const S = cekirdek(fs.readFileSync(path.join(KOK, 'js', 'suSirala.js'), 'utf8'));
-let ESKI = null;
-try {
-  ESKI = cekirdek(execSync('git show gece-oncesi:js/suSirala.js', { cwd: KOK, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
-} catch (e) { ESKI = null; }
+// Eski kural: ayni cekirdek, yalniz acik kilit satiri cikarilmis (degisiklikten onceki hamleGecerliMi).
+// Git'e bagli degil; satir bulunamazsa test HATA verir (sessizce atlanmaz).
+const KILIT_SATIRI = '    if (renkTamam && kaynak.length === d.kaplar[a]) return false;\n';
+const cekirdekMetin = fs.readFileSync(path.join(KOK, 'js', 'suSirala.js'), 'utf8').replace(/\r\n/g, '\n');
+assert.ok(cekirdekMetin.indexOf(KILIT_SATIRI) >= 0, 'acik kilit satiri bulunamadi: eski kural kurulamiyor');
+const ESKI = cekirdek(cekirdekMetin.replace(KILIT_SATIRI, ''));
 
 const D = (tupler, kaplar, gizli) => ({ tupler, kaplar, gizli: gizli || tupler.map(() => 0) });
 const M = 0, MOR = 1, K = 2, S2 = 3;   // renkler: mavi, mor, kirmizi, sari
@@ -139,7 +140,6 @@ console.log('3) Esdegerlik ve cozucu taramasi (250 bolum)');
 const ozet = { durum: 0, kapaliDurum: 0, fark: 0, cozulmeyen: [], tasan: [], kapaliCozum: 0, kapaliCozumYok: [] };
 function hamleImza(Sx, d) { return Sx.gecerliHamleler(d).map(h => h[0] + '>' + h[1]).join(' '); }
 dene('her bolumde rastgele oyun boyunca eski ve yeni kural ayni hamle listesini verir', () => {
-  if (!ESKI) { console.log('       (gece-oncesi etiketi yok: esdegerlik atlandi)'); return; }
   const rng = S.rngOlustur(20261217);
   const farklar = [];
   for (let n = 1; n <= 250; n++) {
@@ -183,9 +183,9 @@ dene('kapali sise iceren ara durumlar: cozulebilirlik eski kuralla ayni (kilit s
       let kapali = false;
       for (let i = 0; i < d.tupler.length; i++) if (S.kapaliMi(d, i)) kapali = true;
       if (kapali && !S.kazanildiMi(d)) {
-        const cy = S.CozucuOlustur(150000), ce = ESKI ? ESKI.CozucuOlustur(150000) : null;
-        const y = cy.cozulurMu(d), e = ce ? ce.cozulurMu(d) : y;
-        if (!cy.tastiMi() && !(ce && ce.tastiMi())) {
+        const cy = S.CozucuOlustur(150000), ce = ESKI.CozucuOlustur(150000);
+        const y = cy.cozulurMu(d), e = ce.cozulurMu(d);
+        if (!cy.tastiMi() && !ce.tastiMi()) {
           ozet.kapaliCozum++;
           if (y !== e) yanlis.push(n + '@' + adim);
           if (!y) ozet.kapaliCozumYok.push(n + '@' + adim);
