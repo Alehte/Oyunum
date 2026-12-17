@@ -883,10 +883,11 @@
     return document.documentElement.getAttribute('data-hafif') === '1' || !!document.querySelector('.phone.reduced-motion') ||
       !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
-  // Kart açıkken tuşlar oyuna geçmez (Süzül boşlukla koşuya başlar, 2048 oklarla kayar). Tab serbest (tek düğme odakta kalır).
+  // Kart açıkken tuşlar oyuna geçmez (Süzül boşlukla koşuya başlar, 2048 oklarla kayar). Tab kartın tek düğmesinde kalır (odak tuzağı).
   function tus(e){
-    if(!acik || e.key === 'Tab') return;
+    if(!acik) return;
     e.stopPropagation();
+    if(e.key === 'Tab'){ e.preventDefault(); const d = acik.ortu.querySelector('.giris-basla'); if(d) try{ d.focus({ preventScroll:true }); }catch(x){} return; }
     if(e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || e.code === 'Space'){ e.preventDefault(); kapat(); }
   }
   function goster(oyun){
@@ -939,7 +940,10 @@
     if(!oyun || (otomasyon && !zorla) || oturumdaGoruldu[oyun] || gorulen()[oyun]) return;
     bekleId = setTimeout(() => {
       bekleId = 0;
-      if(window.AppEkran && window.AppEkran.aktif() === ekranAdi && !document.hidden) goster(oyun);
+      if(!window.AppEkran || window.AppEkran.aktif() !== ekranAdi || document.hidden) return;
+      // Süzül: oyuncu 480 ms içinde dokunup koşuyu başlattıysa kart koşunun üstüne açılmaz (başlangıç katmanı artık yok); sonraki girişte gelir
+      if(oyun === 'ates'){ const ip = document.getElementById('abIpucu'); if(ip && !ip.classList.contains('show')) return; }
+      goster(oyun);
     }, hareketsiz() ? 60 : 480);
   });
   window.AppGiris = { goster, kapat, acikMi: () => !!acik, KART };

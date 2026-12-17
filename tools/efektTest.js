@@ -1640,12 +1640,25 @@ async function entegrasyon() {
       await kartla('cardAtes', 'window.AtesBocegiOyun', 'ates');
       await bekle('!!document.querySelector("#screen-ates .giris-ortu.acik")', { zaman: 5000, ad: 'Suzul giris karti acildi' });
       assert.deepStrictEqual(await deger('JSON.parse(localStorage.getItem("ait_giris"))'), { ates: 1 });
-      await deger('document.querySelector(".giris-ortu").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })), 1');
+      // Tab odak tuzagi: odak kartin tek dugmesinde kalir
+      await gonder('Input.dispatchKeyEvent', { type: 'keyDown', code: 'Tab', key: 'Tab', windowsVirtualKeyCode: 9 });
+      await gonder('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Tab', key: 'Tab', windowsVirtualKeyCode: 9 });
+      assert.strictEqual(await deger('!!(document.activeElement && document.activeElement.classList.contains("giris-basla"))'), true, 'Tab odagi karttan kacirdi');
       await gonder('Input.dispatchKeyEvent', { type: 'keyDown', code: 'Space', key: ' ', windowsVirtualKeyCode: 32 });
       await gonder('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Space', key: ' ', windowsVirtualKeyCode: 32 });
       await bekle('!document.querySelector(".giris-ortu")', { zaman: 3000, ad: 'bosluk karti kapatti' });
       await kare(20);
       assert.strictEqual(await deger('document.getElementById("abIpucu").classList.contains("show")'), true, 'kart acikken kosu basladi');
+      // gercek dokunus (CDP fare): kart disinda ortuye basmak karti kapatir, dokunus tuvale / oyuna gecmez
+      await deger('AppGiris.goster("ates"), 1'); await bekle(ACIK, { zaman: 3000, ad: 'kart yeniden acildi' });
+      const nokta = await deger('(function(){ var r = document.querySelector("#screen-ates .giris-ortu").getBoundingClientRect(), k = document.querySelector(".giris-kart").getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round((k.bottom + r.bottom) / 2) }; })()');
+      await gonder('Input.dispatchMouseEvent', { type: 'mousePressed', x: nokta.x, y: nokta.y, button: 'left', clickCount: 1 });
+      await kare(6);
+      assert.strictEqual(await deger('document.getElementById("abIpucu").classList.contains("show")'), true, 'kart ortusune basmak kosuyu baslatti');
+      await gonder('Input.dispatchMouseEvent', { type: 'mouseReleased', x: nokta.x, y: nokta.y, button: 'left', clickCount: 1 });
+      await bekle('!document.querySelector(".giris-ortu.acik")', { zaman: 3000, ad: 'kart disi dokunus karti kapatti' });
+      await kare(20);
+      assert.strictEqual(await deger('document.getElementById("abIpucu").classList.contains("show")'), true, 'kart disi dokunus kosuyu baslatti');
       await deger('history.back(), 1'); await gecis('ates', 'home');
       await deger('document.getElementById("cardAtes").click(), 1'); await gecis('home', 'ates'); await kare(50);
       assert.strictEqual(await deger(ACIK), false, 'ikinci giriste yeniden acildi');

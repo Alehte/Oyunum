@@ -159,10 +159,6 @@
       if(hc === pc + 1) return 'right';
       return fallback;
     }
-    function twoTone(text, colorA, colorB){
-      return text.split('').map((ch,i) => ch === ' ' ? ' ' : '<span style="color:'+(i%2===0?colorA:colorB)+'">'+ch+'</span>').join('');
-    }
-
     // ---- level-select nodes ----
     // --- Bolum haritasi: kaydirmali, 7 bolum gorunur, 11. bolum "Yakinda" ---
     const KC_VISIBLE_NODES = 7;
@@ -1245,7 +1241,7 @@
       startHeroAttention(yeniden ? 0 : n);   // yeniden baslatmada intro beklenmez
       if(giris.intro){
         // ozel mod yukarida dondugu icin burasi yalnizca normal 1. bolum
-        kcIntroTitle.innerHTML = twoTone('Bölüm 1', '#7FDB98', '#3FA65C');
+        kcIntroTitle.textContent = 'Bölüm 1';   // harf başına iki yeşil yerine düz metin (style.css .kc-intro-title)
         const introGoal = document.querySelector('.kc-intro-goal');
         if(introGoal) introGoal.textContent = 'Yeşil yılanı kurtar';
         kcIntroSplash.classList.add('show');
