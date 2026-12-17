@@ -151,10 +151,10 @@
     if (!E || !E.his || !E.HIS_OLAY || !el || (el.closest && el.closest('.offstage'))) return;
     E.his(E.HIS_OLAY[ad], el);
   }
+  /* Kapak yalniz kapali (kilitli) siseye iner: n == K == T (SuSirala.kapaliMi) */
   function tamamlanmaKontrol(i) {
     var d = oyun.durum;
-    var bitti = d.tupler[i].length > 0 && d.gizli[i] === 0 &&
-                global.SuSirala.renkTamamlandiMi(d, i);
+    var bitti = global.SuSirala.kapaliMi(d, i);
     if (!bitti) { delete kutlanan[i]; return; }
     if (kutlanan[i]) return;
     kutlanan[i] = true;
@@ -486,8 +486,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
       var t = tupElemani(i);
       if (!t) continue;
       t.classList.toggle('ss-secili', i === secili);
-      var bitti = d.tupler[i].length > 0 && d.gizli[i] === 0 &&
-                  global.SuSirala.renkTamamlandiMi(d, i);
+      var bitti = global.SuSirala.kapaliMi(d, i);
       t.classList.toggle('ss-tamam', bitti);
       kapakYerinde(t, bitti, !!dolan[i]);
     }
@@ -726,6 +725,13 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
 
   /* ---------- Etkilesim ---------- */
 
+  function hataSalla(i) {
+    var e = tupElemani(i);
+    if (!e) return;
+    e.classList.add('ss-hatali');
+    setTimeout(function () { e.classList.remove('ss-hatali'); }, 300);
+  }
+
   function tupTiklandi(i) {
     ogreticiGizle();
     if (!oyun || oyun.kazandiMi()) return;
@@ -750,6 +756,8 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
 
     if (secili === -1) {
       if (oyun.durum.tupler[i].length === 0) return;
+      /* Kapali sise kilitli: secilmez (hedef olarak da hamleGecerliMi reddeder) */
+      if (global.SuSirala.kapaliMi(oyun.durum, i)) { hataSalla(i); ses('hata'); return; }
       secili = i;
       isaretleriYenile();
       return;
@@ -758,11 +766,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
 
     var kaynak = secili;
     if (!global.SuSirala.hamleGecerliMi(oyun.durum, kaynak, i)) {
-      var hedefEl = tupElemani(i);
-      if (hedefEl) {
-        hedefEl.classList.add('ss-hatali');
-        setTimeout(function () { hedefEl.classList.remove('ss-hatali'); }, 300);
-      }
+      hataSalla(i);
       ses('hata');
       secili = -1;
       isaretleriYenile();

@@ -423,6 +423,50 @@ dene('hareket azaltma (sistem tercihi, matchMedia)', () => {
   o.modeleUygunMu();
 });
 
+console.log('Kapak ve kilit (sahte DOM; kural: SuSirala.kapaliMi, n == K == T)');
+const kapakEl = (o, i) => o.tup(i).nextElementSibling;
+const kapakli = (o, i) => { const k = kapakEl(o, i); return !!k && (k._cls.includes('iniyor') || k._cls.includes('oturdu')); };
+dene('n == T < K: kapak inmez, sise secilir ve kucuk bos siseye dokulur; orada kapak iner', () => {
+  const o = ortamKur();
+  // 0: 5'lik 3 mavi, 1: 3'luk 2 mor, 2: 3'luk 3 mor, 3: bos 3'luk  (mavi T 3, mor T 5)
+  o.baslat(D([[0, 0, 0], [1, 1], [1, 1, 1], []], [5, 3, 3, 3]));
+  assert.ok(!kapakli(o, 0) && !o.tup(0)._cls.includes('ss-tamam'), 'mavi 5\'likte: kapak yok');
+  o.dok(0, 3);
+  assert.strictEqual(o.oyun.durum.tupler[3].length, 3, 'mavi 3\'luge dokuldu');
+  o.zaman.ilerle(5000);
+  assert.ok(kapakli(o, 3) && o.tup(3)._cls.includes('ss-tamam'), '3\'lukte n == K == T: kapak indi');
+  assert.ok(kapakEl(o, 3)._cls.includes('iniyor'), 'kapak animasyonu (iniyor) ayni');
+  o.dok(1, 0); o.zaman.ilerle(5000); o.dok(2, 0); o.zaman.ilerle(5000);
+  assert.ok(kapakli(o, 0), '5 mor 5\'likte: kapak indi');
+  assert.ok(o.oyun.kazandiMi());
+});
+dene('kapali sise secilmez (hata sallamasi), hedef olarak da reddedilir; hamle sayisi degismez', () => {
+  const o = ortamKur();
+  o.baslat(D([[0, 0, 0], [1, 1], [1], []], [3, 3, 3, 3]));
+  assert.ok(kapakli(o, 0), 'baslangicta kapali');
+  const hamle = o.oyun.hamleSayisi;
+  o.tup(0).tikla();
+  assert.ok(!o.tup(0)._cls.includes('ss-secili'), 'kapali sise secilmedi');
+  assert.ok(o.tup(0)._cls.includes('ss-hatali'), 'kapali siseye dokununca hata sallamasi');
+  o.zaman.ilerle(400);
+  o.tup(3).tikla();                         // bos: secilmez
+  o.tup(1).tikla(); o.tup(0).tikla();       // 1 secili, 0 kapali hedef: reddedilir
+  assert.ok(o.tup(0)._cls.includes('ss-hatali'), 'kapali hedefte hata sallamasi');
+  assert.strictEqual(o.oyun.hamleSayisi, hamle, 'kapali siseyle hamle olmadi');
+  o.zaman.ilerle(400);
+  assert.ok(kapakli(o, 0), 'kapak yerinde');
+});
+dene('Geri Al: kapatan dokum geri alininca kapak kalkar ve sise yeniden kaynak olur', () => {
+  const o = ortamKur();
+  o.baslat(D([[0, 0, 0], [1, 1], [1, 1, 1], []], [5, 3, 3, 3]));
+  o.dok(0, 3); o.zaman.ilerle(5000);
+  assert.ok(kapakli(o, 3));
+  o.jokerTikla(); o.zaman.ilerle(100);
+  assert.ok(!kapakli(o, 3) && !kapakli(o, 0), 'geri alininca kapak yok');
+  o.tup(0).tikla();
+  assert.ok(o.tup(0)._cls.includes('ss-secili'), 'mavi 5\'lik yeniden secilebilir');
+});
+
 console.log('Oyundan cikis: kayit / sunum ayrimi (sahte DOM)');
 const YILDIZ_ODUL = [0, 10, 20, 30];
 const KAZAN = () => D([[0, 0, 0], [0], [1, 1], []]);   // tek dokumle (1 -> 0) kazanilir

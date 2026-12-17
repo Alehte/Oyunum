@@ -1,7 +1,8 @@
 /* ============================================================
    SU SIRALAMA - ÇEKİRDEK MODÜL (UI yok)
    Kural: her rengin birim sayisi bir sisenin kapasitesine esittir.
-   Kazanma: hicbir sisede karisik renk kalmamasi.
+   Kazanma: hicbir sisede karisik renk kalmamasi ve her rengin tek sisede
+   toplanmasi (kapaga bagli degil). Kapak ve kilit kurali: kapaliMi.
    Bolumler tohum tablosundan (suSiralaBolumler.js) uretilir.
    ============================================================ */
 
@@ -198,16 +199,32 @@
     return true;
   }
 
+  /* Kapak = kilit. Sise yalniz su durumda kapanir: tek renkli, perdesiz,
+     TAM dolu (n == K) ve o rengin bolumdeki TUM birimleri burada (n == T).
+     n == T ama K > T: kapanmaz, icerik baska (daha kucuk) siseye alinabilir.
+     n == K ama T > K: renk baska sisede de var, kapanmaz.
+     Kapali sise ne kaynak ne hedef olur (hamleGecerliMi). Kapak durumdan
+     turetilir; Geri Al durumu geri yukleyince kapak ve kilit de geri gelir.
+     Bolum bitisi (kazanildiMi) kapaga bagli degildir. */
+  function kapaliMi(d, i) {
+    var t = d.tupler[i];
+    return t.length > 0 && t.length === d.kaplar[i] && gizliAdet(d, i) === 0 &&
+           renkTamamlandiMi(d, i);
+  }
+
   function hamleGecerliMi(d, a, b) {
     if (a === b) return false;
     var kaynak = d.tupler[a], hedef = d.tupler[b];
     if (kaynak.length === 0) return false;
+    /* Hedef dolu (kapali sise her zaman doludur: hedef olamaz) */
     if (hedef.length >= d.kaplar[b]) return false;
 
     /* Gizli katmanli tuplerde "olu hamle" kisitlarini uygulamiyoruz:
        aksi halde oyuncunun goremedigi bilgiye gore hamle engellenir. */
     var gizliYok = gizliAdet(d, a) === 0;
     var renkTamam = gizliYok && renkTamamlandiMi(d, a);
+    /* Kapali (kilitli) sise kaynak olamaz: renkTamam + tam dolu = kapaliMi */
+    if (renkTamam && kaynak.length === d.kaplar[a]) return false;
 
     if (hedef.length === 0) {
       /* Tamamlanmis rengi bos tupe tasimak sadece daha KUCUK bir kaba
@@ -628,6 +645,7 @@
     kosuSayisi: kosuSayisi,
     kazanildiMi: kazanildiMi,
     renkTamamlandiMi: renkTamamlandiMi,
+    kapaliMi: kapaliMi,
     klonla: klonla,
     bedavaMi: bedavaMi,
     CozucuOlustur: CozucuOlustur,

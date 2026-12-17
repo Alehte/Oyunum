@@ -1450,7 +1450,7 @@ async function entegrasyon() {
       await animIz('#screen-susirala-oyun .ss-board-wrap');
       // cekirdekle (ayni bolum, ayni baslangic) ilk renk tamamlanmasina giden en kisa hamle dizisi (BFS, en cok 6 hamle)
       const plan = await deger('(function(){ var S = SuSirala, d0 = S.OyunOlustur(1).durum;' +
-        ' function tamam(d, i){ return d.tupler[i].length > 0 && (!d.gizli || d.gizli[i] === 0) && S.renkTamamlandiMi(d, i); }' +
+        ' function tamam(d, i){ return S.kapaliMi(d, i); }' +
         ' var ilk = d0.tupler.map(function(t, i){ return tamam(d0, i); }), kuyruk = [{ d: d0, yol: [] }];' +
         ' while (kuyruk.length) { var q = kuyruk.shift(); if (q.yol.length >= 6) continue; var H = S.gecerliHamleler(q.d);' +
         '  for (var j = 0; j < H.length; j++) { var d = S.klonla(q.d); S.hamleUygula(d, H[j][0], H[j][1]); var yol = q.yol.concat([H[j]]);' +
