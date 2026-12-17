@@ -12,12 +12,13 @@
 //          --gpu (--disable-gpu verilmez; Chrome'un kendi GPU/SwiftShader yolu),
 //          --kalite yuksek|dusuk (adrese ?kalite=... eklenir: js/kalite.js "Efektleri azalt" bayragi zorlanir: dusuk acik, yuksek kapali;
 //          yalniz yerel adreste gecerli; verilmezse kayitli / varsayilan deger),
+//          --profil 15 (eylem boyunca CPU profili: oz sureye gore en pahali N fonksiyon, dosya:satir; olcumu biraz yavaslatir),
 //          --tekrar 3 (her sahne N kez; tabloda her sayinin ORTANCASI. Sure olculeri kosudan kosuya %30-45 oynar:
 //          once/sonra karsilastirmasi icin >= 3 onerilir; adimlar ve sayimlar (hamle, hat, DOM) tohumla birebir aynidir)
 //
 // Her sahne: temiz depolama + sayfanin yeniden yuklenmesi -> hazirlik (kismasiz) -> kisma acilir -> ayni adim dizisi
 // (sabit tohum, sabit bekleme sureleri) -> olcum. Olculenler:
-//   kare medyan / p95 (ms): sayfaya enjekte edilen rAF zaman damgasi toplayicisi (ardisik kare farki)
+//   fps: 1000 / ortalama kare suresi; kare medyan / p95 (ms): sayfaya enjekte edilen rAF zaman damgasi toplayicisi (ardisik kare farki)
 //   >50 kare: 50 ms'den uzun kare sayisi; uzun gorev: PerformanceObserver('longtask') (>50 ms) sayisi ve toplam ms
 //   recalc / layout: Performance.getMetrics farki (RecalcStyleCount/Duration, LayoutCount/Duration); betik: ScriptDuration farki
 //   DOM: belgedeki eleman sayisi (olcum boyunca ornekleyerek en buyugu)
@@ -34,7 +35,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // PARAMETRELER
 // ---------------------------------------------------------------
 function argOku() {
-  const a = process.argv.slice(2), o = { kisma: [4, 6], sahne: null, json: null, tohum: 12345, dpr: 3, port: 9481, liste: false, gorunur: false, gpu: false, tekrar: 1, kalite: null };
+  const a = process.argv.slice(2), o = { kisma: [4, 6], sahne: null, json: null, tohum: 12345, dpr: 3, port: 9481, liste: false, gorunur: false, gpu: false, tekrar: 1, kalite: null, profil: 0 };
   for (let i = 0; i < a.length; i++) {
     const k = a[i], v = a[i + 1];
     if (k === '--kisma') { o.kisma = v.split(',').map(Number).filter(n => n >= 1); i++; }
@@ -46,6 +47,7 @@ function argOku() {
     else if (k === '--liste') o.liste = true;
     else if (k === '--gorunur') o.gorunur = true;
     else if (k === '--gpu') o.gpu = true;
+    else if (k === '--profil') { o.profil = Math.max(1, Number(v) | 0); i++; }
     else if (k === '--tekrar') { o.tekrar = Math.max(1, Number(v) | 0); i++; }
     else if (k === '--kalite') { if (!/^(yuksek|dusuk)$/.test(v || '')) throw new Error('--kalite yuksek|dusuk'); o.kalite = v; i++; }
     else throw new Error('bilinmeyen parametre: ' + k);
@@ -266,6 +268,61 @@ function sahneler(s) {
         await s.gonder('Input.synthesizeScrollGesture', { x: r.x, y: r.y, xDistance: 300, yDistance: 0, gestureSourceType: 'touch', speed: 900 });
         await sleep(1500);
       } },
+    // GECE ISI (FPS): intro, ekran gecisleri, harita + ates bocegi, ayarlar, Suzul giris ekrani. sorgu: ilk yuklemede adrese eklenir
+    // (isik=1: otomasyonda gizli ates bocegini acar; intro=1: introyu zorlar).
+    { ad: 'intro', aciklama: 'acilis animasyonu (intro=1, isik=1): kismali yeniden yukleme + 4 sn (logo ucusu + ates bocegi)',
+      hazirla: async () => {},
+      eylem: async () => {
+        await s.gonder('Page.navigate', { url: s.adres('intro=1&isik=1') });
+        await s.bekle('!!window.__perf && !!document.getElementById("intro")', 20000);
+        await s.deger('__perf.basla()');
+        await sleep(4000);
+        return { intro: await s.deger('!!(window.AppIntro && window.AppIntro.bitti)') };
+      } },
+    { ad: 'gecis', aciklama: 'ekran gecisleri (isik=1): Sirala / Kacis / Suzul / Market / Ayarlar ac-kapa (oyun betikleri onceden yuklu)',
+      sorgu: 'isik=1',
+      hazirla: async () => {
+        for (const [kart, oyun] of [['cardSuSirala', 'susirala'], ['cardKacis', 'kacis'], ['cardAtes', 'ates']]) {
+          await kartAc(kart, oyun); await s.deger('history.back(), 1'); await sleep(700);
+        }
+      },
+      eylem: async () => {
+        for (const kart of ['cardSuSirala', 'cardKacis', 'cardAtes']) {
+          await s.deger('document.getElementById("' + kart + '").click(), 1'); await sleep(900);
+          await s.deger('history.back(), 1'); await sleep(800);
+        }
+        await s.deger('document.getElementById("marketRow").click(), 1'); await sleep(1200);
+        await s.deger('history.back(), 1'); await sleep(800);
+        await s.deger('document.getElementById("settingsRow").click(), 1'); await sleep(1500);
+        await s.deger('document.getElementById("sheetBackdrop").click(), 1'); await sleep(800);
+      } },
+    { ad: 'harita-sirala', aciklama: 'Sirala Dur haritasi (60 bolum acik, isik=1): ates bocegi girisi + dolasma, harita kaydirma',
+      sorgu: 'isik=1',
+      hazirla: async () => { await s.deger('AppProgress.ssAcik = 60; 1'); await kartAc('cardSuSirala', 'susirala'); },
+      eylem: async () => {
+        await s.deger('document.getElementById("ssModeNormal").click(), 1');
+        await sleep(3000);
+        const r = await s.deger('(function(){var e=document.getElementById("ssPathWrap").getBoundingClientRect();return {x:e.left+e.width/2,y:e.top+e.height*0.5};})()');
+        await s.gonder('Input.synthesizeScrollGesture', { x: r.x, y: r.y, yDistance: 500, gestureSourceType: 'touch', speed: 1200 });
+        await s.gonder('Input.synthesizeScrollGesture', { x: r.x, y: r.y, yDistance: -500, gestureSourceType: 'touch', speed: 1200 });
+        await sleep(2500);
+        return { isik: await s.deger('AtesBocegiIsik.durum().mod') };
+      } },
+    { ad: 'harita-kacis', aciklama: 'Kacis haritasi (60 bolum acik, isik=1): ates bocegi girisi + dolasma, harita kaydirma',
+      sorgu: 'isik=1',
+      hazirla: async () => { await s.deger('AppProgress.unlocked = 60; 1'); await kartAc('cardKacis', 'kacis'); },
+      eylem: async () => {
+        await s.deger('document.getElementById("kcModeNormal").click(), 1');
+        await sleep(3000);
+        const r = await s.deger('(function(){var e=document.getElementById("kcPathWrap").getBoundingClientRect();return {x:e.left+e.width/2,y:e.top+e.height*0.5};})()');
+        await s.gonder('Input.synthesizeScrollGesture', { x: r.x, y: r.y, yDistance: 500, gestureSourceType: 'touch', speed: 1200 });
+        await s.gonder('Input.synthesizeScrollGesture', { x: r.x, y: r.y, yDistance: -500, gestureSourceType: 'touch', speed: 1200 });
+        await sleep(2500);
+        return { isik: await s.deger('AtesBocegiIsik.durum().mod') };
+      } },
+    { ad: 'suzul-giris', aciklama: 'Karanlikta Suzul giris ekrani (kosu yok): 4 sn bekleme',
+      hazirla: async () => { await kartAc('cardAtes', 'ates'); },
+      eylem: async () => { await sleep(4000); } },
     { ad: 'market-liste', aciklama: 'Market acilisi (magaza vitrini) + Envanter listesi asagi/yukari kaydirma',
       hazirla: async () => {},
       eylem: async () => {
@@ -522,14 +579,29 @@ async function metrikler(gonder) {
   const o = {}; r.metrics.forEach(m => { o[m.name] = m.value; }); return o;
 }
 
+// CPU profili: oz sure (self) toplami, dugum basina ornek sayisi x ornek araligi
+function profilYaz(baslik, pr, n) {
+  const dugum = new Map(); pr.nodes.forEach(d => dugum.set(d.id, d));
+  const say = new Map(); pr.samples.forEach(id => say.set(id, (say.get(id) || 0) + 1));
+  const top = (pr.endTime - pr.startTime) / 1000, araMs = top / Math.max(1, pr.samples.length);
+  const grup = new Map();
+  say.forEach((c, id) => {
+    const f = dugum.get(id).callFrame, ad = (f.functionName || '(anonim)') + ' ' + (f.url ? f.url.split('/').pop().split('?')[0] + ':' + (f.lineNumber + 1) : '');
+    grup.set(ad, (grup.get(ad) || 0) + c * araMs);
+  });
+  const L = [...grup.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+  console.log('  PROFIL ' + baslik + ' (toplam ' + Math.round(top) + ' ms):');
+  L.forEach(([ad, ms]) => console.log('    ' + ms.toFixed(0).padStart(6) + ' ms  ' + ad));
+}
+
 // ---------------------------------------------------------------
 // TABLO
 // ---------------------------------------------------------------
-const SUTUN = [['sahne', 15], ['kisma', 5], ['kare', 5], ['medyan', 7], ['p95', 7], ['>50', 4], ['uzunG', 5], ['uzunMs', 7],
+const SUTUN = [['sahne', 15], ['kisma', 5], ['kare', 5], ['fps', 5], ['medyan', 7], ['p95', 7], ['>50', 4], ['uzunG', 5], ['uzunMs', 7],
                ['recalc', 6], ['recalcMs', 8], ['layout', 6], ['layoutMs', 8], ['betikMs', 8], ['boyaMs', 7], ['katmanMs', 8], ['rasterMs', 8],
                ['DOM', 6], ['yiginKB', 8]];
 function satir(r) {
-  const v = [r.sahne, r.kisma + 'x', r.kare, r.medyan.toFixed(1), r.p95.toFixed(1), r.uzunKare, r.uzunGorev, Math.round(r.uzunGorevMs),
+  const v = [r.sahne, r.kisma + 'x', r.kare, r.ort ? (1000 / r.ort).toFixed(0) : '-', r.medyan.toFixed(1), r.p95.toFixed(1), r.uzunKare, r.uzunGorev, Math.round(r.uzunGorevMs),
              r.recalc, r.recalcMs.toFixed(0), r.layout, r.layoutMs.toFixed(0), r.betikMs.toFixed(0), r.boyaMs.toFixed(0), r.katmanMs.toFixed(0),
              r.rasterMs.toFixed(0), r.domMax, Math.round(r.yiginKB)];
   return v.map((x, i) => String(x).padStart(SUTUN[i][1])).join(' ');
@@ -561,6 +633,7 @@ function tabloYaz(sonuclar) {
     const cdp = await baglan(o.port), { gonder, deger } = cdp;
     const s = {
       gonder, deger,
+      adres: ek => adres + (ek ? (adres.indexOf('?') >= 0 ? '&' : '?') + ek : ''),
       bekle: async (ifade, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await deger('!!(' + ifade + ')')) return true; await sleep(100); } throw new Error('beklenen olmadi: ' + ifade); },
       // dokunarak surukleme: ilk nokta touchStart, aradakiler touchMove, son noktada touchEnd (her adim arasi `ara` ms)
       surukle: async (noktalar, ara) => {
@@ -596,7 +669,7 @@ function tabloYaz(sonuclar) {
         cdp.hatalar.length = 0;
         await gonder('Emulation.setCPUThrottlingRate', { rate: 1 });
         await gonder('Storage.clearDataForOrigin', { origin: koken, storageTypes: 'all' });
-        await gonder('Page.navigate', { url: adres });
+        await gonder('Page.navigate', { url: s.adres(sahne.sorgu) });
         await s.bekle('document.readyState === "complete" && !!document.getElementById("cardAtes") && !!window.__perf', 20000);
         await sleep(700);
         let ek = null, hata = null, izAcik = false;
@@ -608,8 +681,10 @@ function tabloYaz(sonuclar) {
           const m0 = await metrikler(gonder);
           cdp.iz.toplam = {}; izAcik = true;
           await gonder('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline', transferMode: 'ReportEvents' });
+          if (o.profil) { await gonder('Profiler.enable'); await gonder('Profiler.setSamplingInterval', { interval: 500 }); await gonder('Profiler.start'); }
           await deger('__perf.basla()');
           ek = await sahne.eylem();
+          if (o.profil) { const pr = (await gonder('Profiler.stop')).profile; profilYaz(sahne.ad + ' ' + kisma + 'x', pr, o.profil); }
           await sleep(250);
           const f = await deger('__perf.bitir()');
           const m1 = await metrikler(gonder);
