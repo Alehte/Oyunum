@@ -2,7 +2,7 @@
 // Calistirma:  node tools/odulTest.js
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
-const oku = f => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8');
+const oku = f => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').replace(/\r\n/g, '\n');   // CRLF calisma kopyasi (core.autocrlf) govde aramasini bozmasin
 
 let gecti = 0;
 function dene(ad, fn) {
