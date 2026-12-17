@@ -314,7 +314,9 @@
   gameCards.forEach(card => card.addEventListener('keydown', (e) => {
     if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); card.click(); }
   }));
-  gamesScroll.addEventListener('scroll', () => window.requestAnimationFrame(updateActiveCard), {passive:true});
+  // kaydirma olayi karede birden cok gelebilir: kare basina tek olcum (birikmis rAF yok)
+  let kartRaf = 0;
+  gamesScroll.addEventListener('scroll', () => { if(!kartRaf) kartRaf = window.requestAnimationFrame(() => { kartRaf = 0; updateActiveCard(); }); }, {passive:true});
   updateActiveCard();
   // panel acilip kapanirken kare olcumu (js/kalite.js otomatik koruma) bekler
   function panelGecisi(){ if(window.Kalite && window.Kalite.bekle) window.Kalite.bekle(); }
