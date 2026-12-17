@@ -522,34 +522,50 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     if (!J) return;
     var kutu = $('ssJokerBar');
     if (!kutu) return;
-    kutu.innerHTML = '';
 
-    J.TURLER.forEach(function (tur) {
+    /* Dugmeler (ikon resmi + ad) bir kez kurulur; her hamlede yalniz rozet,
+       kapali durumu ve sinif guncellenir. Eskiden her cagrida (dokum basina 2)
+       uc dugme ve resimleri bastan uretiliyordu. Gorunen sonuc ayni. */
+    var B = kutu.children, kur = B.length !== J.TURLER.length;
+    for (var x = 0; !kur && x < B.length; x++) if (B[x]._ssTur !== J.TURLER[x]) kur = true;
+    if (kur) {
+      kutu.innerHTML = '';
+      J.TURLER.forEach(function (tur) {
+        var b = el('button', 'ss-joker', kutu);
+        b._ssTur = tur;
+        jokerIkonuYerlestir(el('span', 'ss-joker-ikon', b), tur);
+        el('span', 'ss-joker-ad', b).textContent = J.TANIM[tur].ad;
+        b._ssRozet = el('span', 'ss-joker-sayi', b);
+        b._ssRozetAnahtar = null;
+        b.addEventListener('click', function () { jokerTiklandi(tur); });
+      });
+    }
+
+    J.TURLER.forEach(function (tur, x) {
       var t = J.TANIM[tur];
       var sayi = J.adet(tur);
-      var b = el('button', 'ss-joker', kutu);
+      var b = kutu.children[x], rozet = b._ssRozet;
 
-      var ikon = el('span', 'ss-joker-ikon', b);
-      jokerIkonuYerlestir(ikon, tur);
-
-      var ad = el('span', 'ss-joker-ad', b);
-      ad.textContent = t.ad;
-
-      var rozet = el('span', 'ss-joker-sayi', b);
-      if (sayi > 0) {
-        rozet.textContent = sayi;
-      } else {
-        rozet.className += ' ss-joker-fiyat';
-        rozet.innerHTML = (global.CoinSVG ? global.CoinSVG(true) : '') + t.fiyat;
+      var anahtar = sayi > 0 ? 's' + sayi : 'f' + t.fiyat;
+      if (b._ssRozetAnahtar !== anahtar) {
+        b._ssRozetAnahtar = anahtar;
+        if (sayi > 0) {
+          rozet.className = 'ss-joker-sayi';
+          rozet.innerHTML = '';
+          rozet.textContent = sayi;
+        } else {
+          rozet.className = 'ss-joker-sayi ss-joker-fiyat';
+          rozet.innerHTML = (global.CoinSVG ? global.CoinSVG(true) : '') + t.fiyat;
+        }
       }
 
-      if (akanSayisi > 0 || oyun.kazandiMi()) b.disabled = true;
-      if (tur === 'geriAl' && oyun.gecmis.length === 0) b.disabled = true;
-      if (tur === 'perdeAc' && oyun.perdeliTupler().length === 0) b.disabled = true;
-      if (tur === 'siseEkle' && oyun.eklenenSise >= (t.bolumSiniri || 2)) b.disabled = true;
-      if (tur === 'perdeAc' && perdeModu) b.className += ' ss-joker-aktif';
-
-      b.addEventListener('click', function () { jokerTiklandi(tur); });
+      var kapali = akanSayisi > 0 || oyun.kazandiMi() ||
+        (tur === 'geriAl' && oyun.gecmis.length === 0) ||
+        (tur === 'perdeAc' && oyun.perdeliTupler().length === 0) ||
+        (tur === 'siseEkle' && oyun.eklenenSise >= (t.bolumSiniri || 2));
+      if (b.disabled !== kapali) b.disabled = kapali;
+      var sinif = 'ss-joker' + (tur === 'perdeAc' && perdeModu ? ' ss-joker-aktif' : '');
+      if (b.className !== sinif) b.className = sinif;
     });
   }
 
@@ -859,6 +875,13 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     });
     dolumSonu[b] = an + plan.dolumBitis;
 
+    /* Konum olcumu DOM'a yazmadan ONCE: sinif / katman eklendikten sonra okumak
+       her dokumde zorunlu esanli stil + yerlesim hesabi yaptiriyordu (6x kismada
+       ~9 ms). Siselerin yeri bu yazimlardan etkilenmez (transform / z-index / ic katman). */
+    var kaynakEl = tupElemani(a), hedefEl = tupElemani(b), tahta = $('ssTahta');
+    var konumK = (!plan.azalt && kaynakEl && hedefEl) ? yerlesim(kaynakEl) : null;
+    var konumH = konumK ? yerlesim(hedefEl) : null;
+
     doken[a] = true;
     dolan[b] = (dolan[b] || 0) + 1;
     akanSayisi++;
@@ -866,7 +889,6 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     isaretleriYenile();
     barYenile();
 
-    var kaynakEl = tupElemani(a), hedefEl = tupElemani(b), tahta = $('ssTahta');
     if (!kaynakEl || !hedefEl || !tahta) { animasyonBitti(a, b, sonuc); return; }
 
     var renkKodu = RENKLER[renk % RENKLER.length];
@@ -899,7 +921,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
       return;
     }
 
-    var g = dokumGeometri(yerlesim(kaynakEl), yerlesim(hedefEl), katmanYuksekligi, oncekiHedefUzunluk, adet);
+    var g = dokumGeometri(konumK, konumH, katmanYuksekligi, oncekiHedefUzunluk, adet);
 
     /* 1) git: kalkar, dudak hedefin agzina yaklasir, sise egilir */
     kaynakEl.style.transformOrigin = g.origin;

@@ -877,12 +877,8 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     if (hamle) hamle.textContent = oyun.hamleSayisi;
     var hedef = $('ssoHedefHamle');
     if (hedef) hedef.textContent = oyun.bolum.yildizButce.uc;
-
-    var dg = $('ssoDiyagramBtn');
-    if (dg) dg.addEventListener('click', function () {
-      if (!oyun) return;
-      diyagramAc(false, null);
-    });
+    /* diyagram dugmesinin dinleyicisi baglan()'da bir kez baglanir (burada her
+       cagrida bir tane daha ekleniyordu: dokunusta diyagramAc N kez cagriliyordu) */
 
     var geri = $('ssoGeriBtn');
     if (geri) geri.disabled = mesgul() || !oyun.gecmis.length;
