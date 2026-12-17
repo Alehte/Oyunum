@@ -272,7 +272,7 @@
     let best = 0;
     const domTiles = new Map();
     let audioCtx = null;
-    function ensureAudio(){ if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } if(audioCtx.state === 'suspended'){ audioCtx.resume(); } return audioCtx; }
+    function ensureAudio(){ if(!audioCtx){ audioCtx = window.AppFX && window.AppFX.ses ? window.AppFX.ses() : new (window.AudioContext||window.webkitAudioContext)(); }   /* ortak baglam (core.js; onceden kurulur) */ if(audioCtx.state === 'suspended'){ audioCtx.resume(); } return audioCtx; }
     function playTone(freqStart, freqEnd, duration, type, gainPeak){
       const ctx = ensureAudio(); const osc = ctx.createOscillator(); const gain = ctx.createGain();
       osc.type = type; osc.frequency.setValueAtTime(freqStart, ctx.currentTime);

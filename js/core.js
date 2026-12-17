@@ -450,6 +450,8 @@
       osc.connect(gain).connect(ctx.destination);
       osc.start(); osc.stop(ctx.currentTime + dur + 0.03);
     },
+    // ortak ses baglami (tek AudioContext; 2048 de bunu kullanir)
+    ses(){ return ensureUiAudio(); },
     seq(notes, type){   // [[freq, dur, peak, delayMs], ...]
       notes.forEach(n => setTimeout(() => window.AppFX.tone(n[0], n[0], n[1], type, n[2]), n[3]));
     }
@@ -464,6 +466,15 @@
 
   let uiAudioCtx = null;
   function ensureUiAudio(){ if(!uiAudioCtx){ uiAudioCtx = new (window.AudioContext||window.webkitAudioContext)(); } if(uiAudioCtx.state === 'suspended'){ uiAudioCtx.resume(); } return uiAudioCtx; }
+  // Ses baglamini onceden kur: AudioContext olusturmak pahali (ses aygiti acilir; perfOlc suzul-b5 4x: ~150 ms tek uzun gorev) ve ilk
+  // ses cogu zaman oyunun ortasinda (Suzul'de ilk toz) caliyordu: tek seferlik takilma. Ilk kullanici dokunusundan sonra (otomatik
+  // oynatma izni o andan gecerli) tarayici bos kaldiginda kurulur; ses kapaliysa (sfx 0) hic kurulmaz. Ses ve ayarlar ayni.
+  function sesIsit(){ if(uiAudioCtx || settings.sfx <= 0) return; try{ ensureUiAudio(); }catch(e){ /* ses yok: ilk seste yeniden denenir */ } }
+  function ilkDokunus(){
+    window.removeEventListener('pointerdown', ilkDokunus, true); window.removeEventListener('keydown', ilkDokunus, true);
+    if(window.requestIdleCallback) window.requestIdleCallback(sesIsit, { timeout: 4000 }); else setTimeout(sesIsit, 1500);
+  }
+  window.addEventListener('pointerdown', ilkDokunus, true); window.addEventListener('keydown', ilkDokunus, true);
   function playPreviewTone(volumePercent){
     if(volumePercent <= 0) return;
     const ctx = ensureUiAudio();

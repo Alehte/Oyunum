@@ -1513,6 +1513,49 @@ async function entegrasyon() {
       hataYok();
     });
 
+    // Ses baglami onceden: AudioContext olusturmak pahali (perfOlc suzul-b5 4x ~150 ms uzun gorev, oyunda ilk seste). Ilk dokunustan
+    // sonra bosta tek ortak baglam kurulur (core.js); oyun sesleri ve 2048 yeni baglam acmaz; ses kapaliyken (sfx 0) hic kurulmaz.
+    await deneA('ses: ilk dokunustan sonra ortak AudioContext bosta kurulur; oyun sesi / 2048 yeni baglam acmaz; ses kapaliyken kurulmaz', async () => {
+      const SAR = '(' + function () {
+        window.__acSay = 0;
+        var A = window.AudioContext || window.webkitAudioContext, S = function () { window.__acSay++; return new A(); };
+        S.prototype = A.prototype; window.AudioContext = S; return 1;
+      }.toString() + ')()';
+      const DOKUN = 'document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, isPrimary: true })), 1';
+      // sayfanin kendi bos zaman kuyrugu bosaldi: ayni zaman asimiyla sonradan istenen rIC calisti
+      const bosta = async ad => { await deger('window.__ric = 0, requestIdleCallback(function(){ window.__ric = 1; }, { timeout: 4000 }), 1'); await bekle('__ric === 1', { ad }); };
+      const yukle = async ayar => {
+        await gonder('Storage.clearDataForOrigin', { origin: koken, storageTypes: 'all' });
+        await gonder('Page.navigate', { url: koken + '/index.html' });
+        await bekle('document.readyState === "complete" && !!window.AppFX && !!window.AppProgress', { zaman: 60000, ad: 'sayfa yuklendi' });
+        if (ayar) {
+          await deger('localStorage.setItem("ait_settings", ' + JSON.stringify(JSON.stringify(ayar)) + '), 1');
+          await gonder('Page.navigate', { url: koken + '/index.html' });
+          await bekle('document.readyState === "complete" && !!window.AppFX && !!window.AppProgress', { zaman: 60000, ad: 'sayfa yuklendi (ayar)' });
+        }
+        await kare(10); await deger(SAR);
+      };
+      await yukle(null);
+      await bosta('dokunussuz bos zaman');
+      assert.strictEqual(await deger('__acSay'), 0, 'dokunustan once ses baglami kuruldu');
+      await deger(DOKUN);
+      await bekle('__acSay === 1', { ad: 'ilk dokunustan sonra ses baglami bosta kuruldu' });
+      await deger('AppFX.tone(440, 440, 0.05, "sine", 0.01), AppFX.tone(660, 660, 0.05, "sine", 0.01), 1');
+      assert.strictEqual(await deger('__acSay'), 1, 'oyun sesi yeni baglam acti');
+      assert.strictEqual(await deger('AppFX.ses() === AppFX.ses()'), true);
+      await ac('yuksek', 'cardHedef2048', 'window.Game2048', null);   // yeni sayfa: 2048 sesi ortak baglami kullanir
+      await deger(SAR); await deger(DOKUN); await bekle('__acSay === 1', { ad: '2048 sayfasinda ortak baglam' });
+      await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
+      // hedef karo (1024 + 1024 -> 2048, 5x5 hedefi): kutlama sesi playWinSound (3 nota, en gec 180 ms sonra)
+      await deger('Game2048._test.temizle(); Game2048._test.karoKoy(0,0,1024); Game2048._test.karoKoy(0,1,1024); Game2048._test.hamle("left"); 1');
+      await bekle('Game2048._test.durum().kutlamaAcik', { ad: '2048 hedef kutlamasi' }); await kare(30);
+      assert.strictEqual(await deger('__acSay'), 1, '2048 ayri ses baglami acti');
+      await yukle({ sfx: 0, music: 45, haptics: true, lang: 'tr' });
+      await deger(DOKUN); await bosta('ses kapali: dokunustan sonra bos zaman');
+      assert.strictEqual(await deger('__acSay'), 0, 'ses kapaliyken baglam kuruldu');
+      hataYok();
+    });
+
     await deneA('his: Sirala Dur bir sise tek renkle tamamlaninca -> seviye 1 (.ss-board-wrap sallanir) + mevcut konfeti', async () => {
       await ac('yuksek', 'cardSuSirala', 'window.SuSiralaOyun', null);
       await deger('document.getElementById("ssModeNormal").click(), 1'); await gecis('ssMod', 'ssHarita');
