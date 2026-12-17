@@ -1573,10 +1573,12 @@ async function entegrasyon() {
       await gonder('Storage.clearDataForOrigin', { origin: koken, storageTypes: 'all' });
       await gonder('Page.navigate', { url: koken + '/index.html?kalite=yuksek' });
       await bekle('document.readyState === "complete" && !!window.AppProgress', { zaman: 60000, ad: 'sayfa yuklendi' }); await kare(60);
-      const sonuc = { taze: await deger(BOS) };
+      // acilis / gecis isleri bitince bosa duser (en cok 15 sn); suren sonsuz animasyon varken hic dusmez
+      const bosBekle = async ad => { try { await bekle('(' + BOS + ').then(function(v){ window.__bos = v; return v >= 40; })', { zaman: 15000, ad }); } catch (e) { /* asagida raporlanir */ } return deger('window.__bos'); };
+      const sonuc = { taze: await bosBekle('taze') };
       const git = async (ifade, ekran) => { await deger(ifade + ', 1'); await bekle('AppEkran.aktif() === "' + ekran + '"', { zaman: 60000, ad: ekran }); await kare(60); };
       const eve = async ad => { for (let i = 0; i < 4 && await deger('AppEkran.aktif() !== "home"'); i++) { await deger('history.back(), 1'); await kare(40); }
-        await bekle('AppEkran.aktif() === "home"', { ad: ad + ' -> home' }); await kare(60); sonuc[ad] = await deger(BOS); };
+        await bekle('AppEkran.aktif() === "home"', { ad: ad + ' -> home' }); await kare(60); sonuc[ad] = await bosBekle(ad); };
       await git('document.getElementById("cardKacis").click()', 'kacisMode'); await git('document.getElementById("kcModeNormal").click()', 'kacisLevels'); await eve('kacisHarita');
       await git('document.getElementById("cardSuSirala").click()', 'ssMod'); await git('document.getElementById("ssModeNormal").click()', 'ssHarita'); await eve('siralaHarita');
       await git('document.getElementById("cardAtes").click()', 'ates'); await eve('suzulBekleyis');
