@@ -634,12 +634,12 @@ window.MarketEkran = (function () {
     if (M.hediyeHazirMi()) {
       el.hediye.className = 'mk-hediye hazir';
       el.hediye.innerHTML =
-        '<span class="mk-hediye-yazi">GÜNLÜK ÜCRETSİZ HEDİYE</span>' +
-        '<button class="mk-hediye-btn" data-eylem="hediye">AÇ</button>';   // hediye her zaman reklamsiz
+        '<span class="mk-hediye-yazi">Günlük ücretsiz hediye</span>' +
+        '<button class="mk-hediye-btn" data-eylem="hediye">Aç</button>';   // hediye her zaman reklamsiz
     } else {
       el.hediye.className = 'mk-hediye alindi';
       el.hediye.innerHTML =
-        '<span class="mk-hediye-yazi">GÜNLÜK HEDİYE ALINDI</span>' +
+        '<span class="mk-hediye-yazi">Günlük hediye alındı</span>' +
         '<span class="mk-hediye-sayac" id="mkHediyeSayac">--:--:--</span>';
     }
   }
@@ -693,7 +693,7 @@ window.MarketEkran = (function () {
                '<span>' + (f - altin) + ' altın eksik</span></div>' : '') +
            '<button class="mk-sandik-btn' + (yeter ? '' : ' pasif') + '"' +
            (yeter ? ' data-eylem="sandik" data-id="' + k.id + '"' : ' disabled') + '>' +
-           '<b>' + k.ad.toLocaleUpperCase('tr-TR') + '</b>' +
+           '<b>' + k.ad + '</b>' +
            (durum === 'aktif' ? '<span>' + window.CoinSVG(true) +
                (f !== k.fiyat ? '<s>' + k.fiyat + '</s>' : '') + f + '</span>'
              : '<span>' + (durum === 'tamam' ? 'Koleksiyon tamam' : 'Bu kutudan çıkacak tema kalmadı') + '</span>') +

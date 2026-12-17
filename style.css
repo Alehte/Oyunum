@@ -3051,3 +3051,28 @@ html[data-hafif="1"] .giris-ikon::after, .phone.reduced-motion .giris-ikon::afte
 .kc-intro-splash{background:var(--perde);}
 .kc-intro-goal{color:var(--vurgu); font-size:var(--fs-alt);}
 .kc-intro-title{color:var(--yazi-1);}
+
+/* ---- MARKET (Aşama 5): daha az katman / kenarlık / parıltı, net bölüm ayrımı; tek vurgu altın yalnız eylemlerde ----
+   Yerleşim ölçüleri (kart boyu, 1,5 px kenar, önizleme konumları, başlık satırları) bilerek aynı: market önizleme ölçüm testleri.
+   Kenarlıklar kalınlığı korunarak saydamlaşır (geometri değişmez). */
+.mk-ustsekme{border-color:transparent;}
+.mk-ustsekme button{color:var(--yazi-3);}
+.mk-ustsekme button.aktif{background:rgb(255 255 255 / .09); color:var(--yazi-1);}   /* sekme nötr: altın eylemlere kalır */
+.mk-hediye, .mk-hediye.hazir, .mk-noads, .mk-sandik, .mk-sandik.kilitli, .rk-satir{border-color:transparent;}
+.mk-hediye-yazi{font-size:var(--fs-orta); letter-spacing:0;}
+.mk-hediye-btn{min-width:88px; font-size:var(--fs-orta); letter-spacing:0;}
+.mk-hediye.alindi .mk-hediye-sayac{color:var(--yazi-3);}
+.mk-bolum-basligi{color:var(--yazi-1);}
+.mk-bolum-basligi em, .mk-sayac{color:var(--yazi-3);}   /* geri sayım ve sayaç sessiz */
+/* kutu (sandık) kartı: kutu sahnede, fiyat düğmesi tek eylem; içte ikinci kutu / kenar yok */
+.mk-sandik-btn{border-color:transparent;}
+.mk-sandik-btn b{font-size:var(--fs-govde); letter-spacing:0;}
+.mk-sandik-btn.pasif{opacity:1; background:rgb(255 255 255 / .05); color:var(--yazi-2);}
+.mk-sandik-cubuk{opacity:.7;}
+/* tema kartı: fiyat / seçili hapı kenarsız; nadirlik küçük harf (renkli etiket yeter) */
+.mk-btn.fiyat, .mk-btn.secili{border-color:transparent;}
+.mk-btn.secili{background:rgb(255 255 255 / .06); color:var(--yazi-2);}
+.mk-nadirlik{text-transform:none; letter-spacing:.01em;}
+
+/* giriş kartı kapanırken (220 ms solma) örtü dokunuş yutmaz */
+.giris-ortu:not(.acik){pointer-events:none;}

@@ -6,6 +6,7 @@
 //   node tools/ekranYakala.js --cikti <klasor>                       (tum ekranlar, 360x640 ve 390x844)
 //   node tools/ekranYakala.js --cikti <klasor> --ekran ana,market --boyut 390x844 --hafif
 //   Diger: --kok <klasor> (baska bir calisma agaci, ornegin onceki surumun kopyasi), --onek once- (dosya adi oneki),
+//          --olc '<ifade>' (hazirliktan sonra sayfada degerlendirip JSON yazar; goruntu yine alinir),
 //          --sorgu giris=1 (adrese ek sorgu; ornegin giris kartlarini otomasyonda zorla),
 //          --isik 0 (ates bocegini gizle; varsayilan 1: gercek gorunum), --liste (ekran adlari), --dpr 1, --port 9482
 // Dosya adi: <onek><ekran>-<G>x<Y>[-hafif].png. --hafif: adrese ?kalite=dusuk ("Efektleri azalt" acik).
@@ -15,7 +16,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function argOku() {
   const a = process.argv.slice(2), o = { kok: path.join(__dirname, '..'), cikti: null, ekran: null, boyut: ['360x640', '390x844'], hafif: false,
-    onek: '', isik: 1, liste: false, dpr: 1, port: 9482, sorgu: '' };
+    onek: '', isik: 1, liste: false, dpr: 1, port: 9482, sorgu: '', olc: null };
   for (let i = 0; i < a.length; i++) {
     const k = a[i], v = a[i + 1];
     if (k === '--kok') { o.kok = path.resolve(v); i++; }
@@ -29,6 +30,7 @@ function argOku() {
     else if (k === '--port') { o.port = Number(v); i++; }
     else if (k === '--liste') o.liste = true;
     else if (k === '--sorgu') { o.sorgu = v; i++; }
+    else if (k === '--olc') { o.olc = v; i++; }
     else throw new Error('bilinmeyen parametre: ' + k);
   }
   return o;
@@ -127,6 +129,7 @@ function chromeBul() {
         else await deger(ifade);
         await sleep(ms);
       }
+      if (o.olc) console.log('olcum ' + ad + ' ' + b + ': ' + JSON.stringify(await deger(o.olc)));
       const png = await gonder('Page.captureScreenshot', { format: 'png' });
       const dosya = path.join(o.cikti, o.onek + ad + '-' + b + (o.hafif ? '-hafif' : '') + '.png');
       fs.writeFileSync(dosya, Buffer.from(png.result.data, 'base64'));
