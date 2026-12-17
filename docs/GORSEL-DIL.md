@@ -157,6 +157,6 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 
 ## 14. Kaçış tahtası ve gece ormanı
 
-- Tahta: derin gece zemini `--kc-zemin` (#14211A), tepeden oyunun yeşili %10, iki katman çok ince nokta dokusu (statik), 1 px açık kenar + iç gölge. Hücreler silik yuvarlak kare; ızgara yılanların altında kalır.
+- Tahta: derin gece zemini `--kc-zemin` (#14211A), tepeden oyunun yeşili %10, tek katman çok ince statik nokta dokusu, 3 px soluk kenar (çerçeve boyu hesabı 3 px kenara bağlı) + iç gölge. Hücreler silik yuvarlak kare; ızgara yılanların altında kalır.
 - Orman (`#kcOrman`, `buildOrman`): ekranın en arka katmanı (z-index −1), `pointer-events:none`, ışık yaymaz, renkleri zeminin koyu yeşilleri. Statik: köşe dalları, eğrelti, ot şeridi. Hareketli en çok 8 öğe: 2 dal salınımı (±1,3°, 11–13 sn), 4 süzülen yaprak, 2 polen; yalnız transform / opacity.
-- Durma: ekran dışı (core.js `ekranUyut`), sonuç / duraklama perdesi (`:has(.kc-overlay.show)`), hafif kip ve azaltılmış hareket (animasyon yok, statik süs kalır).
+- Durma: ekran dışı (core.js `ekranUyut`), sonuç / kayıp perdesi (MutationObserver, WAAPI duraklatma; `:has()` stil hesabını büyüttüğü için kullanılmadı), hafif kip ve azaltılmış hareket (animasyon yok, statik süs kalır).

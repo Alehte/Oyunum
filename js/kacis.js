@@ -55,7 +55,7 @@
     let kcCurrentLevel = 1;let kcMode = 'normal';                 // 'normal' | 'ozel'
     function kcLevelSet(){ return kcMode === 'ozel' ? (window.OZEL_BOLUMLER || []) : kcLevelsData; }
     let kcUnlockedLevel = (window.AppProgress && window.AppProgress.unlocked) || 1;let kcMapScroll = {normal:null, ozel:null};   // her modun son kaydirma konumu
-    const kcDomEls = new Map(); // id -> array of segment elements (dokunma alani + gozler)
+    const kcDomEls = new Map(); // id -> array of segment elements (dokunma alanlari)
 
     // ---- GOVDE: her yilan TEK PARCA bir SVG; cizimi js/yilanCiz.js (oyun + Market onizlemesi ayni kaynak) ----
     // Hucre div'leri gorunmez: yalnizca dokunma alanidir. Govde, kafa (gozler dahil) ve kuyruk ucu SVG'dedir;
@@ -118,11 +118,13 @@
       return document.documentElement.getAttribute('data-hafif') === '1' || !!document.querySelector('.phone.reduced-motion') ||
         !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
+    document.addEventListener('visibilitychange', () => { if(!document.hidden && !kcCanliT && kcEkranda()) kcCanliT = setTimeout(kcCanliDongu, 2000); });
     function kcCanliDongu(){
       kcCanliT = 0;
       if(!kcEkranda()) return;
+      if(document.hidden) return;   // gizliyken zamanlayici kurulmaz; visibilitychange yeniden baslatir
       kcCanliT = setTimeout(kcCanliDongu, 2000 + Math.random() * 2400);
-      if(document.hidden || kcGliding || kcHareketsiz() || !kcBodyEls.size) return;
+      if(kcGliding || kcHareketsiz() || !kcBodyEls.size) return;
       const hero = kcSnakes.find(sn => sn.isHero && !sn.exiting), hg = hero && kcBodyEls.get(hero.id);
       if(hg && Math.random() < 0.3 && hg.h.dil()) return;
       const liste = Array.from(kcBodyEls.values());
@@ -326,7 +328,23 @@
       // sonuc / kayip perdesi acikken orman durur (sinif; :has() secicisi her yilan sinif degisiminde stil hesabini buyutuyordu)
       if(window.MutationObserver){
         const perdeler = [kcOverlayEl, document.getElementById('kcFailOverlay')].filter(Boolean);
-        const bak = () => o.classList.toggle('dur', perdeler.some(p => p.classList.contains('show')));
+        // core.js ekranUyut WAAPI pause/play kullanir; sonrasinda animation-play-state etkisiz kalir: burada da WAAPI.
+        // Yalniz durum degisince calisir ve yalniz BURADA duraklatilanlari surdurur (sahne disinda ekranUyut'un
+        // duraklattiklarina dokunmaz; classList.remove sinif yokken de kayit urettigi icin durum karsilastirilir).
+        let durdu = false, duraklatilan = [];
+        const bak = () => {
+          const dur = perdeler.some(p => p.classList.contains('show'));
+          if(dur === durdu) return;
+          durdu = dur;
+          o.classList.toggle('dur', dur);
+          if(dur){
+            duraklatilan = o.getAnimations ? o.getAnimations({ subtree:true }).filter(a => a.playState === 'running') : [];
+            duraklatilan.forEach(a => { try{ a.pause(); }catch(e){} });
+          } else {
+            duraklatilan.forEach(a => { try{ if(a.playState === 'paused') a.play(); }catch(e){} });
+            duraklatilan = [];
+          }
+        };
         const mo = new MutationObserver(bak);
         perdeler.forEach(p => mo.observe(p, { attributes:true, attributeFilter:['class'] }));
       }
@@ -1213,6 +1231,7 @@
       kcOturum++;                // gec gelen reklam sonucu eski denemeye uygulanmasin
       kcIpucuDizi = 0; kcIpucuHedef = null;
       kcIkinciSansSoruldu = false; kcIkinciSansAlindi = false; kcKazanildi = false;
+      kcBodyEls.forEach(g => g.h.kaldir());   // goz kirpma / dil zamanlayicilari
       kcSnakeLayerEl.innerHTML = '';
       kcArrowEl = null;          // katman temizlendi, ok elemani da gitti
       kcDomEls.clear();

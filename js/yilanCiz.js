@@ -289,7 +289,7 @@
     // dil (yalniz kahraman; gizli, ara sira cikar)
     var dil = null;
     if (s.hedef) {
-      dil = el('g', ka, { 'class': 'yc-dil' });
+      dil = el('g', ka, { 'class': 'yc-dil', opacity: 0 });
       el('path', dil, { d: 'M' + f(0.44 * k) + ',0 L' + f(0.66 * k) + ',0 L' + f(0.75 * k) + ',' + f(-0.07 * k) + ' M' + f(0.66 * k) + ',0 L' + f(0.75 * k) + ',' + f(0.07 * k),
         fill: 'none', stroke: '#D8434E', 'stroke-width': f(Math.max(1, 0.045 * k)), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
     }
@@ -301,22 +301,28 @@
     bitir();
     cizgiler = cizgiler.map(function (v) { return v.e; });
     ka = ka.e; ku = ku.e; dil = dil && dil.e; kor = kor && kor.e;
-    var sonTam = '', sonNokta = '', tamNokta = cizgiler.map(function (p) { return /kc-govde-isaret|kc-govde-flas|yc-golge/.test(p.getAttribute('class') || ''); });
+    var sonKa = 0, sonKu = 0, sonTam = '', sonNokta = '', tamNokta = cizgiler.map(function (p) { return /kc-govde-isaret|kc-govde-flas|yc-golge/.test(p.getAttribute('class') || ''); });
     function aci(a, b) { return Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; }
     function guncelle(n, yon) {
       var g0 = n, str;
+      // kayma uclarinda ardisik ayni noktalar olabilir: yon ilk sifir olmayan komsu parcadan alinir (atan2(0,0) = 0 sicramasi yok)
+      var iK = 1, iB = n.length - 2;
+      while (iK < n.length - 1 && n[iK][0] === n[0][0] && n[iK][1] === n[0][1]) iK++;
+      while (iB > 0 && n[iB][0] === n[n.length - 1][0] && n[iB][1] === n[n.length - 1][1]) iB--;
       if (n.length > 1) {   // govde kuyruk hucresinin ortasindan degil yarisindan baslar: incelme bir hucreye yayilir
-        var dx = n[1][0] - n[0][0], dy = n[1][1] - n[0][1], u = Math.hypot(dx, dy) || 1, t = Math.min(0.5 * k, u * 0.5) / u;
+        var dx = n[iK][0] - n[0][0], dy = n[iK][1] - n[0][1], u = Math.hypot(dx, dy) || 1, t = Math.min(0.5 * k, u * 0.5) / u;
         g0 = [[n[0][0] + dx * t, n[0][1] + dy * t]].concat(n.slice(1));
       }
       str = g0.map(function (p) { return f(p[0]) + ',' + f(p[1]); }).join(' ');
       if (str !== sonNokta) {
-        var tam = n.map(function (p) { return f(p[0]) + ',' + f(p[1]); }).join(' ');
-        if (n.length === 1) { tam += ' ' + f(n[0][0] + 0.01) + ',' + f(n[0][1]); str = tam; }
-        for (var q = 0; q < cizgiler.length; q++) cizgiler[q].setAttribute('points', tamNokta[q] ? tam : str);
+        var tam = n.map(function (p) { return f(p[0]) + ',' + f(p[1]); }).join(' '), yaz = str;
+        if (n.length === 1) { tam += ' ' + f(n[0][0] + 0.01) + ',' + f(n[0][1]); yaz = tam; }
+        for (var q = 0; q < cizgiler.length; q++) cizgiler[q].setAttribute('points', tamNokta[q] ? tam : yaz);
         sonNokta = str; sonTam = tam;
       }
-      var son = n[n.length - 1], ilk = n[0], ka2 = n.length > 1 ? aci(n[n.length - 2], son) : (yon || 0), ku2 = n.length > 1 ? aci(ilk, n[1]) : ka2;
+      var son = n[n.length - 1], ilk = n[0], hep = n.length > 1 && !(iK === n.length - 1 && n[iK][0] === ilk[0] && n[iK][1] === ilk[1]);
+      var ka2 = hep ? aci(n[iB], son) : (yon !== undefined ? yon : sonKa), ku2 = hep ? aci(ilk, n[iK]) : (n.length > 1 ? sonKu : ka2);
+      sonKa = ka2; sonKu = ku2;
       ka.setAttribute('transform', 'translate(' + f(son[0]) + ',' + f(son[1]) + ') rotate(' + f(ka2) + ')');
       ku.setAttribute('transform', 'translate(' + f(ilk[0]) + ',' + f(ilk[1]) + ') rotate(' + f(ku2) + ')');
     }
@@ -334,7 +340,7 @@
         kap.insertBefore(isaret, kap.firstChild);
         [isaret, flas].forEach(function (p) { cizgiler.push(p); tamNokta.push(true); if (sonTam) p.setAttribute('points', sonTam); });
       },
-      kirp: function () { ka.classList.remove('yc-kirp'); void ka.getBBox; ka.classList.add('yc-kirp'); clearTimeout(kirpT); kirpT = setTimeout(function () { ka.classList.remove('yc-kirp'); }, 260); },
+      kirp: function () { ka.classList.add('yc-kirp'); clearTimeout(kirpT); kirpT = setTimeout(function () { ka.classList.remove('yc-kirp'); }, 260); },
       dil: function () { if (!dil) return false; ka.classList.add('yc-dilcik'); clearTimeout(dilT); dilT = setTimeout(function () { ka.classList.remove('yc-dilcik'); }, 620); return true; },
       kaldir: function () { clearTimeout(kirpT); clearTimeout(dilT); if (kor && kor.parentNode) kor.parentNode.removeChild(kor); }
     };

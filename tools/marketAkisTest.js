@@ -38,6 +38,10 @@ const AKIS = '(async function(){var M=AppMarket,h=[],w=function(ms){return new P
   'ok(M.seciliId()===id,"secili degil");ok(AppGold.get()===g1,"Kullan altini degistirdi");' +
   'var ilk=iz.firstElementChild;ok(ilk&&ilk.classList.contains("secili")&&!!ilk.querySelector(".mk-btn.secili"),"secili kart en ustte degil");' +
   'ok(ilk&&ilk.querySelector(".mk-onizleme")===oz,"onizleme tasinmadi (yeniden kuruldu)");' +
+  // Kacis onizlemesi YilanCiz ciktisi (data URL <img>): bos / bozuk olmamali, kafa ve goz icermeli, resim cozulmeli
+  'var yi=ilk&&ilk.querySelector(".mo-yilan-img"),ys=yi?decodeURIComponent(yi.src):"";' +
+  'ok(ys.indexOf("data:image/svg+xml")===0&&ys.indexOf("yc-kafa")>0&&ys.indexOf("yc-goz")>0,"kacis onizlemesi yok / bos");' +
+  'if(yi){try{await yi.decode();ok(yi.naturalWidth>0,"kacis onizlemesi cozulmedi")}catch(e){h.push("kacis onizlemesi cozulmedi: "+e)}}' +
   'ok(iz.querySelectorAll(".mk-kart.secili").length===1,"tek secili kart yok");' +
   'ok(iz.querySelectorAll(".mk-kart").length===M.temalar().length,"kart sayisi");' +
   'var k=[].slice.call(iz.children),i=k.findIndex(function(x){return x.classList.contains("kilitli")});' +
@@ -77,7 +81,7 @@ const AKIS = '(async function(){var M=AppMarket,h=[],w=function(ms){return new P
     const v = r.result && r.result.result && r.result.result.value;
     if (typeof v !== 'string') { console.log('  HATA akis calismadi: ' + JSON.stringify(r.result && (r.result.exceptionDetails || r.result)).slice(0, 400)); bitir(1); return; }
     const hatalar = JSON.parse(v);
-    const ad = 'satin al -> Kullan: altin, secili, sira, onizleme tasima, degismeyen kart aynen; bos vitrin; gozcu kopuk dugum izlemiyor';
+    const ad = 'satin al -> Kullan: altin, secili, sira, onizleme tasima, Kacis onizleme resmi, degismeyen kart aynen; bos vitrin; gozcu kopuk dugum izlemiyor';
     if (hatalar.length) { console.log('  HATA ' + ad + '\n       ' + hatalar.join('; ')); bitir(1); return; }
     console.log('  ok  ' + ad);
     console.log('1 gecti');
