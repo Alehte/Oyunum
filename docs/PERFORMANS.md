@@ -175,7 +175,10 @@ kaldırıldı (SURUM 43). Yerine **tek merkezi bayrak**: `html[data-hafif="1"]`.
 - `node tools/perfOlc.js` — sahne bazlı ölçüm (headless Chrome + CDP, CPU kısma 4x/6x). Sık kullanılanlar:
   `--liste` (sahneler), `--sahne market-liste,tempo-temizle`, `--kisma 4`, `--tekrar 3` (süreler koşudan koşuya
   %30-45 oynar; karşılaştırmada en az 3), `--gpu` (GPU yolu), `--kalite dusuk` (adrese `?kalite=dusuk`, hafif mod),
-  `--json cikti.json`. Sütunlar dosyanın başında açıklanmıştır.
+  `--json cikti.json`, `--profil 15` (eylem süresince CPU profili; öz süresi en yüksek 15 fonksiyon), `--bellek 2`
+  (`navigator.deviceMemory` sabitlenir: zayıf telefon yolu). Sütunlar dosyanın başında açıklanmıştır; `fps` = 1000 / ortalama kare.
+  Ekran sahneleri: `intro` (açılış), `gecis` (ana ekran ↔ oyun ekranı), `harita-sirala`, `harita-kacis` (60 bölüm açık harita +
+  ateş böceği), `suzul-giris` (Süzül "Dokun ve başla" bekleyişi).
 - Efekt sahneleri (`efekt-2048`, `efekt-tempo`, `efekt-suzul`): ölçüm yalnız efekt süresince (~2,2 sn). Faz 2 sonucu (GPU yolu, 4x,
   3 koşunun ortancası): eski üç kalite seviyesinde üç sahne de medyan 16,7 ms, p95 16,8-17,2 ms. 2048 kutlamasındaki tek uzun görev
   (~55-75 ms) mevcut hamle işidir (efekt çağrıları boşaltılınca da var; efekt çağrıları 4x'te toplam ~2-10 ms).
@@ -186,7 +189,10 @@ kaldırıldı (SURUM 43). Yerine **tek merkezi bayrak**: `html[data-hafif="1"]`.
   sahnelerini headless ölçer (Chrome yoksa ATLANDI).
 - `node tools/kaliteTest.js` — sessiz otomatik korumanın headless denemeleri (CPU kısma 1x / 4x / 6x, salınım yok, elle
   kapatınca oturumda açılmaz, yeni oturumda yeniden açılır; ~2 dk, Chrome yoksa ATLANDI); sonda kare süresi tablosu yazar (bölüm 2).
-- `?fps=1` — uygulama içi canlı FPS / kare süresi göstergesi (sol üst; `js/fpsGosterge.js`). Yalnız yerel adreste
+- Gizli FPS göstergesi (`js/fpsGosterge.js`, sol üst): **Ayarlar → en alttaki sürüm yazısına 700 ms aralıkla 7 hızlı dokunuş**
+  açar / kapatır; yerel uygulamada (Capacitor) da çalışır. Kapalı başlar, hiçbir şey kaydetmez (yeniden açılışta kapalı).
+  Gösterir: anlık FPS, son 3 sn ortalaması, p95 kare süresi, 50 ms'yi aşan kare sayısı, hafif mod açık / kapalı.
+- `?fps=1` — aynı göstergeyi adresle açar; yalnız yerel adreste
   (file://, localhost, 127.0.0.1, 10.x, 192.168.x, 172.16-31.x): telefondan yerel ağla `http://192.168.x.y:port/?fps=1`.
 - `?kalite=dusuk|yuksek` — hafif modu bu oturum için açar / kapatır (kaydedilmez). `?kaliteOlc=1` otomasyon altında da
   otomatik koruma ölçümünü çalıştırır. İkisi de yalnız yerel adreste; yayındaki adreste etkisiz. `?fps=1&kalite=dusuk`
