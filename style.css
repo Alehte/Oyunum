@@ -1157,7 +1157,7 @@
   border:var(--cam-k) solid rgba(226,236,255,.42); border-top:none;
   border-radius:5px 5px var(--cam-r) var(--cam-r);
   box-shadow:inset 0 0 12px rgba(255,255,255,.10), 0 6px 14px -8px rgba(0,0,0,.8);
-  transition:transform .16s ease, box-shadow .16s ease;}
+  transition:transform .16s ease;}   /* box-shadow gecisi yok: secimde / dokumde egilen sisenin bulanik golgesi her karede yeniden boyanmasin */
 .ss-tup.ss-secili{transform:translateY(-14px); box-shadow:0 0 0 2px #7FD8E6, 0 10px 20px -8px rgba(0,0,0,.8);}
 .ss-tup.ss-tamam{border-color:rgba(140,255,190,.8); box-shadow:0 0 12px rgba(140,255,190,.4);}
 .ss-tup.ss-dokuyor{z-index:30; will-change:transform;}
