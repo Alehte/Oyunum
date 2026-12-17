@@ -2,6 +2,7 @@
 // Calistirma:  node tools/efektTest.js                 (birim denemeleri + headless Chrome entegrasyonu; Chrome yoksa ATLANDI)
 //              node tools/efektTest.js --ekran DIZIN   (ek: uc kalite seviyesinde ekran goruntuleri DIZIN'e)
 //              node tools/efektTest.js --birim         (yalniz birim denemeleri; Chrome gerekmez)
+//              node tools/efektTest.js --yalniz "hafif:"  (yalniz adi eslesen headless denemeler)
 // Birim (sahte pencere + gercek js/kalite.js): havuz ust siniri normal 120, "Efektleri azalt" (dusuk) 20 (Kalite.parcacikSayisi),
 //   bitince rAF durur ve tuval gizlenir, dusuk kalitede ve azaltilmis harekette titreme yerine parlama, konfeti kisa/az, sayfa
 //   gizlenince her sey biter, DPR tavani, Kalite yoksa varsayilan, efekt Math.random cagirmaz, kare dongusunde bellek ayirma yok,
@@ -24,6 +25,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ARG = process.argv.slice(2);
 const EKRAN = ARG.indexOf('--ekran') >= 0 ? ARG[ARG.indexOf('--ekran') + 1] : null;
 const YALNIZ_BIRIM = ARG.indexOf('--birim') >= 0;
+const SUZGEC = ARG.indexOf('--yalniz') >= 0 ? new RegExp(ARG[ARG.indexOf('--yalniz') + 1]) : null;   // --yalniz <regex>: yalniz adi eslesen headless denemeler
 
 // ---------------------------------------------------------------
 // BEKLEME YARDIMCILARI (headless entegrasyon testleri icin; yeni efekt testleri de bunlari KULLANMALI)
@@ -68,6 +70,7 @@ function dene(ad, fn) {
   catch (e) { console.log('  HATA ' + ad + '\n       ' + (e && e.stack || e)); process.exitCode = 1; }
 }
 async function deneA(ad, fn) {
+  if (SUZGEC && !SUZGEC.test(ad)) return;
   try { await fn(); gecti++; console.log('  ok  ' + ad); }
   catch (e) { console.log('  HATA ' + ad + '\n       ' + (e && e.stack || e)); process.exitCode = 1; }
 }
@@ -1439,6 +1442,32 @@ async function entegrasyon() {
       await kare(3);
       const d = await deger('({ h: Efekt.hisDurum(), s: __sall2, a: __hisArg })');
       assert.deepStrictEqual([d.a, d.h.son.seviye, d.h.sayac.uygulanan, d.s.length, d.s[0].sure], [[2], 2, 1, 1, 240], JSON.stringify(d));
+      hataYok();
+    });
+
+    // "Efektleri azalt" gercekten efektsiz: hafif modda gorunen ekranda (sahne disi ekranlar haric) suren SONSUZ CSS / Web animasyonu yok.
+    // Sonlu animasyonlar (ekran gecisi, dokum, belirme) serbest; oyun ici bilgi veren sabit vurgular kalir.
+    await deneA('hafif: ana ekran, Market, Kacis / Sirala haritasi, Tempo, 2048, Suzul: gorunen ekranda sonsuz animasyon yok', async () => {
+      const SONSUZ = '(function(){ return document.getAnimations().filter(function(a){ var e = a.effect, t = e && e.target, s = t && t.closest && t.closest(".app-screen");' +
+        ' return a.playState === "running" && e.getComputedTiming().iterations === Infinity && !(s && s.classList.contains("offstage")); })' +
+        '.map(function(a){ var t = a.effect.target; return (a.animationName || "waapi") + "@" + (t.id || t.className || t.tagName); }); })()';
+      const bul = {};
+      const topla = async ad => { await kare(30); const L = await deger(SONSUZ); if (L.length) bul[ad] = L; };
+      await ac('dusuk', 'cardKacis', 'window.KacisMod', 'AppProgress.unlocked = 12; 1');
+      await topla('kacisMode');
+      await deger('document.getElementById("kcModeNormal").click(), 1'); await gecis('kacisMode', 'kacisLevels'); await topla('kacisLevels');
+      await deger('document.querySelector(".kc-node-active").click(), 1'); await gecis('kacisLevels', 'kacisLevel1'); await kare(60); await topla('kacisLevel1');
+      await ac('dusuk', 'cardSuSirala', 'window.SuSiralaOyun', 'AppProgress.ssAcik = 12; 1');
+      await deger('document.getElementById("ssModeNormal").click(), 1'); await gecis('ssMod', 'ssHarita'); await topla('ssHarita');
+      await deger('SuSiralaOyun.bolumBaslat(5), 1'); await gecis('ssHarita', 'ssOyun'); await topla('ssOyun');
+      await ac('dusuk', 'cardTempo', 'window.TempoKup', null); await topla('tempo');
+      await ac('dusuk', 'cardHedef2048', 'window.Game2048', null);
+      await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048'); await topla('game2048');
+      await ac('dusuk', 'cardAtes', 'window.AtesBocegiOyun', null); await topla('ates');
+      await deger('history.back(), 1'); await gecis('ates', 'home'); await topla('home');
+      await deger('MarketEkran.ac(), 1'); await kare(60); await topla('market');
+      await deger('document.querySelector("#mkUstSekme [data-mod=envanter]").click(), 1'); await kare(60); await topla('envanter');
+      assert.deepStrictEqual(bul, {}, 'hafif modda suren sonsuz animasyon');
       hataYok();
     });
 

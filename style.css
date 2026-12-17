@@ -2878,6 +2878,8 @@ html[data-hafif="1"] .ates-isik, .phone.reduced-motion .ates-isik{transition:non
   html[data-hafif="1"] .kc-govde-kor{animation:none; opacity:.35;}
   html[data-hafif="1"] :is(.mk-kart, .mk-sonuc-kart)[data-nadirlik="efsanevi"] .mk-onizleme::after{animation:none; opacity:0;}
   html[data-hafif="1"] #screen-tempo.tempo-on .tp-edge{animation:none; opacity:.6;}
+  html[data-hafif="1"] .tp-cell.tp-patlar::after{animation:none; opacity:.7;}           /* patlayacak hat: nabizsiz, sabit vurgu (bilgi kalir) */
+  html[data-hafif="1"] .kc-arrow.show.blocked{animation:none;}                          /* engelli ok: nabizsiz (renk bilgisi kalir) */
   html[data-hafif="1"] :is(.board.temali, .tp-board.temali)[data-tema-anim]::after{animation:none; opacity:.55;}
   html[data-hafif="1"] .board.temali .tile::after,
   html[data-hafif="1"] .temali[data-tema-anim] .tp-cell.filled:not(.tp-patlar)::after{animation:none !important; opacity:0;}
