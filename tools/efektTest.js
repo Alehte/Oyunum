@@ -1471,6 +1471,48 @@ async function entegrasyon() {
       hataYok();
     });
 
+    // Ekran disi dongu yok: bir oyuna girip ana ekrana donunce oyunun rAF dongusu durur. Sayac: sayfa icinde requestAnimationFrame
+    // sarmalayicisi (oyunlar cagri aninda window.requestAnimationFrame'i okur) ve cagiran dosya:satir; olcum penceresi 90 kare.
+    await deneA('ekran disi dongu yok: oyundan / Market\'ten ana ekrana donunce rAF durur', async () => {
+      const SARMA = '(' + function () {
+        if (window.__rafSar) return 1;
+        window.__rafSar = 1; window.__rafSay = 0; window.__rafKim = {};
+        var o = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = function (f) {
+          var m = (new Error().stack || '').match(/js\/\w+\.js:\d+/), k = m ? m[0] : '?';
+          window.__rafSay++; window.__rafKim[k] = (window.__rafKim[k] || 0) + 1; return o(f);
+        };
+        return 1;
+      }.toString() + ')()';
+      const say = async () => { await deger(SARMA); await kare(30); await deger('__rafSay = 0, __rafKim = {}, 1'); await kare(90); return deger('({ n: __rafSay, kim: __rafKim })'); };
+      const eve = async ad => { for (let i = 0; i < 3 && await deger('AppEkran.aktif() !== "home"'); i++) { await deger('history.back(), 1'); await kare(40); }
+        await bekle('AppEkran.aktif() === "home"', { ad: ad + ' -> home' }); await kare(20); };
+      const sonuc = {};
+      await ac('yuksek', 'cardHedef2048', 'window.Game2048', null);
+      await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048'); await kare(30);
+      await eve('2048'); sonuc.h2048 = await say();
+      await ac('yuksek', 'cardTempo', 'window.TempoKup', null); await kare(30);
+      await eve('tempo'); sonuc.tempo = await say();
+      await ac('yuksek', 'cardAtes', 'window.AtesBocegiOyun', null); await kare(30);
+      await deger('document.getElementById("abTuval").dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, bubbles: true })), 1'); await kare(60);
+      await eve('suzul'); sonuc.suzul = await say();
+      await ac('yuksek', 'cardKacis', 'window.KacisMod', 'AppProgress.unlocked = 12; 1');
+      await deger('document.getElementById("kcModeNormal").click(), 1'); await gecis('kacisMode', 'kacisLevels');
+      await deger('document.querySelector(".kc-node-active").click(), 1'); await gecis('kacisLevels', 'kacisLevel1'); await kare(60);
+      await eve('kacis'); sonuc.kacis = await say();
+      await ac('yuksek', 'cardSuSirala', 'window.SuSiralaOyun', 'AppProgress.ssAcik = 12; 1');
+      await deger('document.getElementById("ssModeNormal").click(), 1'); await gecis('ssMod', 'ssHarita');
+      await deger('SuSiralaOyun.bolumBaslat(5), 1'); await gecis('ssHarita', 'ssOyun'); await kare(30);
+      await eve('sirala'); sonuc.sirala = await say();
+      await deger('MarketEkran.ac(), 1'); await kare(60); await deger('MarketEkran.kapat(), 1'); await kare(60);
+      sonuc.market = await say();
+      // '?': test duzeneginin kendi kare beklemesi (sayfa ici eval, js/ dosyasi yok); js/... cagiran kalmamali
+      const kalan = {};
+      Object.keys(sonuc).forEach(k => { const js = Object.keys(sonuc[k].kim).filter(x => x !== '?'); if (js.length) kalan[k] = js.map(x => x + ' x' + sonuc[k].kim[x]); });
+      assert.deepStrictEqual(kalan, {}, 'ana ekranda suren oyun rAF dongusu');
+      hataYok();
+    });
+
     await deneA('his: Sirala Dur bir sise tek renkle tamamlaninca -> seviye 1 (.ss-board-wrap sallanir) + mevcut konfeti', async () => {
       await ac('yuksek', 'cardSuSirala', 'window.SuSiralaOyun', null);
       await deger('document.getElementById("ssModeNormal").click(), 1'); await gecis('ssMod', 'ssHarita');
