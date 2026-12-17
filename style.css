@@ -3088,6 +3088,7 @@ html[data-hafif="1"] :is(.overlay.show, .tp-over.show, #abSonuc.show) > button, 
    tek seferlik sınıf ekler (sonsuz animasyon yok). Yalnız transform; hafif kip ve azaltılmış harekette yok.
    ======================================================= */
 .kc-govde .yc-kor{fill:none;}
+.kc-yc-tanim{position:absolute; left:0; top:0; width:0; height:0; overflow:hidden; pointer-events:none;}   /* paylasilan yilan tanimlari (js/yilanCiz.js); kendisi cizilmez */
 .yc-goz, .yc-dil{transform-box:fill-box;}
 .yc-goz{transform-origin:center;}
 .yc-dil{transform-origin:0 50%; transform:scaleX(0); opacity:0;}

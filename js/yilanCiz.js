@@ -7,7 +7,9 @@
 //     gozler (ak, iris / bebek, parlama), burun delikleri; kuyruk incelerek biter.
 //   - Doku / golge / ton bir kez kurulur; hareket sirasinda yalniz polyline noktalari ve kafa / kuyruk transform'u yazilir.
 //   - Hitbox degismez: dokunma alani kacis.js'teki hucre div'leridir; cizim hucrenin icinde kalir.
-// Disari: window.YilanCiz = { kur, stil, gozAk, temaIdBul }
+//   - Kafa, goz, kuyruk ucu ve dil paylasilan <defs> tanimlarindan <use> ile cogaltilir; renkler CSS degiskeni (renkDegis).
+//   - Ayrinti seviyesi (tam / orta / sade): buyuk bolumlerde desen, sonra goz ayrintisi duser (AYRINTI bolumu).
+// Disari: window.YilanCiz = { kur, stil, gozAk, temaIdBul, ogeSayisi, AYRINTILAR }
 (function () {
   'use strict';
 
@@ -230,77 +232,162 @@
     return kapali ? d + 'Z' : d;
   }
   function dashYaz(dash, k) { return dash.map(function (v) { return f(v * k); }).join(' '); }
+  // daire / elips tek path parcasi olarak (iki goz ayni path'te: oge sayisi yarıya iner, gorunum ayni)
+  function daire(cx, cy, rx, ry) {
+    return 'M' + f(cx - rx) + ',' + f(cy) + ' a' + f(rx) + ',' + f(ry) + ' 0 1,0 ' + f(2 * rx) + ',0 a' + f(rx) + ',' + f(ry) + ' 0 1,0 ' + f(-2 * rx) + ',0';
+  }
+
+  // ---------------------------------------------------------------
+  // AYRINTI SEVIYESI (docs/GORSEL-DIL.md bolum 13, docs/PERFORMANS.md kural 4)
+  // Ayni cizim; buyuk bolumlerde yalniz katman eksilir:
+  //   tam  : butun desen katmanlari, tam goz (ak + iris + bebek + parlama), lav koru. Market, Envanter, kucuk bolumler.
+  //   orta : yalniz ana desen (ilk katman). Hafif kipte en az bu.
+  //   sade : desen yok, goz = ak + tek bebek (iris rengi varsa onunla), lav koru yok.
+  // Seviyeyi kacis.js bolum basina secer: yilanlarin toplam ogesi butceyi asarsa once desen, sonra goz ayrintisi duser.
+  // ---------------------------------------------------------------
+  var AYRINTI = { tam: 0, orta: 1, sade: 2 };
+  function ayrintiNo(a) { return AYRINTI[a] || 0; }
+  function desenler(s, a) { var n = ayrintiNo(a); return n === 0 ? s.desen : n === 1 ? s.desen.slice(0, 1) : []; }
+  function korVar(s, a) { return !!s.kor && ayrintiNo(a) < 2; }
+  // bir yilanin oyundaki ogeleri (kur ile birebir). Paylasilan tanimlar (paylas) ayrica, bolum basina bir kez sayilir.
+  var ISARET_OGE = { kapak: 1, parilti: 1, damla: 1, parlak: 1, yaprak: 2, lale: 2, kursun: 1, kor: 1 };
+  function ogeSayisi(s, a, korlu, paylas) {
+    var n = ayrintiNo(a), sade = n >= 2, kf = s.kafa;
+    var goz = 2 + (kf.iris && !sade ? 1 : 0) + (sade ? 0 : 1);                  // ak, iris, bebek, parlama
+    if (sade && !s.hedef) return 1 + 3 + 1 + goz;                               // yalin: svg, kontur / ana / sirt, kafa, goz
+    var kafa = 3 + 1 + (s.vurgu ? 1 : 0) + (ISARET_OGE[kf.isaret] || 0) + 1;    // kontur, yan, ana, sirt, vurgu, isaret, burun
+    var t = 1 + 5 + desenler(s, a).length + (s.vurgu ? 1 : 0) + 1;              // svg, golge / kontur / yan / ana / sirt, desen, vurgu, kafa <g>
+    t += paylas ? 1 + 1 + 1 + (s.hedef ? 1 : 0)                                 // kuyruk, kafa, goz, dil: birer <use>
+                : 5 + kafa + 1 + goz + (s.hedef ? 2 : 0);                         // satir ici: kuyruk <g> + 4, kafa, goz <g> + path'ler, dil <g> + path
+    return t + (korlu && korVar(s, a) ? 2 : 0);
+  }
+
+  // ---------------------------------------------------------------
+  // PAYLASILAN TANIMLAR: kafa, goz, kuyruk ucu ve dil her yilanda ayni sekildir; bir kez <defs> icinde kurulur,
+  // yilanlar <use> ile cogaltir. Renkler tanimda sabit degil: CSS degiskeni (--yk kontur, --yy yan, --ya ana, --ys sirt, ...),
+  // degerleri yilanin kabina yazilir. Boylece her bolumde her yilanin rengi farkli olsa da sekil basina TEK tanim yeter.
+  // ---------------------------------------------------------------
+  var tanimSay = 0;
+  function tanim(on, imza, kurucu) {
+    if (on.bellek[imza]) return on.bellek[imza];
+    var id = 'yc' + (++tanimSay), g = el('g', on.kap, { id: id });
+    kurucu(g);
+    return (on.bellek[imza] = id);
+  }
+  function isaretRenk(s) {
+    var kf = s.kafa;
+    return kf.isaret === 'kapak' ? koyu(s.ana, 0.4) : kf.isaret === 'damla' ? koyu(s.ana, 0.6) : (kf.isaretRenk || '#FFFFFF');
+  }
+  function renkDegis(s) {
+    var kf = s.kafa;
+    return '--yk:' + s.kontur + ';--yy:' + s.yan + ';--ya:' + (s.kabuk || s.ana) + ';--ys:' + s.sirt + ';--yso:' + s.sirtOp +
+      ';--yso2:' + f(s.sirtOp * 0.8) + ';--yn:' + koyu(s.kabuk || s.ana, 0.7) + ';--yr:' + isaretRenk(s) + ';--yv:' + (s.vurgu ? s.vurgu.renk : '#000') +
+      ';--yg:' + kf.gozAk + ';--yh:' + koyu(s.yan, 0.5) + ';--yi:' + (kf.iris || kf.bebekRenk) + ';--yb:' + kf.bebekRenk;
+  }
 
   // kap: <svg> ya da <g>. o: { k (hucre govde kalinligi px), stil (stil() sonucu), ekstra (ipucu halesi + engel flasi),
-  //   korKap (lav kor katmani icin ayri <svg>, istege bagli) }
+  //   korKap (lav kor katmani icin ayri <svg>, istege bagli), ayrinti ('tam' | 'orta' | 'sade', varsayilan tam),
+  //   tanim (paylasilan <defs>; yoksa kabin icinde kendi <defs>'i kurulur: Market onizlemesi tek basina serilestirilir) }
   // Donen tutamac: guncelle(noktalar [[x,y],...] kuyruk -> kafa, px), kirp(), dil(), dugumler
   function kur(kap, o) {
-    var k = o.k, s = o.stil, BW = 0.8, B = BW / 2, H = 0.47, bw = k * BW, cizgiler = [], g, i;
+    var k = o.k, s = o.stil, BW = 0.8, B = BW / 2, H = 0.47, bw = k * BW, cizgiler = [], i, ay = ayrintiNo(o.ayrinti);
+    var sade = ay >= 2, yalin = sade && !s.hedef;   // yalin: sade ayrintida kahraman disi yilan (asagida)
     kurulum = { kaplar: [], dugumler: [] };
+    // paylas: kafa / goz / kuyruk <defs> + <use> (o.tanim verilince); yoksa ayni tanim kabin icinde satir ici kurulur
+    var on = o.tanim && o.paylas !== false ? { kap: o.tanim, bellek: o.tanim._ycTanim || (o.tanim._ycTanim = {}), paylas: true } : { paylas: false };
+    kap.style.cssText += ';' + renkDegis(s);
+    function parca(ana, imza, kurucu, nit) {
+      nit = nit || {};
+      if (!on.paylas) { var g = el('g', ana, nit); kurucu(g); return g; }
+      nit.href = '#' + tanim(on, imza, kurucu);
+      return el('use', ana, nit);
+    }
     function cizgi(ana, renk, kal, op, sinif, dash, uc, ofset) {
       var p = el('polyline', ana, { fill: 'none', 'stroke-linejoin': 'round', stroke: renk, 'stroke-width': f(kal), 'stroke-opacity': op === 1 || op === undefined ? null : op, 'class': sinif,
         'stroke-dasharray': dash ? dashYaz(dash, k) : null, 'stroke-dashoffset': ofset ? f(-ofset * k) : null, style: uc ? 'stroke-linecap:' + uc : null });
       cizgiler.push(p);
       return p;
     }
-    var isaret = null;
-    // zemin golgesi: govdenin hemen alti, ayni hucrelerin icinde (bulaniklik yok)
-    var golge = cizgi(kap, '#000000', bw * 0.96, 0.3, 'yc-golge', null, 'round');
-    golge.nit.transform = 'translate(' + f(k * 0.04) + ',' + f(k * 0.09) + ')';
-    cizgi(kap, s.kontur, bw + Math.max(1.4, k * 0.07) * 2, 1, 'yc-govde', null, 'butt');
-    // kuyruk (govdenin ustu, desenin alti: govde katmanlari ucta incelir)
-    var ku = el('g', kap, { 'class': 'yc-kuyruk' }), konturK = Math.max(1.4, k * 0.07) * 2;
-    el('path', ku, { d: kuyrukYolu(k, B, false), fill: 'none', stroke: s.kontur, 'stroke-width': f(konturK), 'stroke-linejoin': 'round' });
-    el('path', ku, { d: kuyrukYolu(k, B, true), fill: s.yan });
-    el('path', ku, { d: kuyrukYolu(k, B, true), fill: s.kabuk || s.ana, transform: 'scale(1,.74)' });
-    cizgi(kap, s.yan, bw, 1, 'yc-govde', null, 'butt');
-    cizgi(kap, s.ana, bw * 0.74, 1, 'yc-govde', null, 'butt');
-    for (i = 0; i < s.desen.length; i++) {
-      var d = s.desen[i];
-      cizgi(kap, d.renk, bw * d.kal, d.op, 'yc-desen', d.dash, d.uc || 'butt', d.ofset || 0);
-    }
-    cizgi(kap, s.sirt, bw * (s.sirtKal || 0.26), s.sirtOp, 'yc-sirt', null, 'butt');
-    if (s.vurgu) cizgi(kap, s.vurgu.renk, bw * s.vurgu.kal, 1, 'yc-vurgu', s.vurgu.dash, s.vurgu.dash ? 'round' : 'butt');
-    el('path', ku, { d: kuyrukYolu(k, B, true), fill: s.sirt, 'fill-opacity': s.sirtOp, transform: 'scale(.9,' + f(s.sirtKal || 0.26) + ')' });
-    // kafa
-    var ka = el('g', kap, { 'class': 'yc-kafa' }), kf = s.kafa;
-    el('path', ka, { d: kafaYolu(kf.sekil, k, B, H, false), fill: 'none', stroke: s.kontur, 'stroke-width': f(konturK), 'stroke-linejoin': 'round' });
-    el('path', ka, { d: kafaYolu(kf.sekil, k, B, H, true), fill: s.yan });
-    el('path', ka, { d: kafaYolu(kf.sekil, k, B, H, true), fill: s.kabuk || s.ana, transform: 'translate(' + f(-0.02 * k) + ',0) scale(.94,.74)' });
-    el('ellipse', ka, { cx: f(0.08 * k), cy: 0, rx: f(0.26 * k), ry: f(0.1 * k), fill: s.sirt, 'fill-opacity': f(s.sirtOp * 0.8) });
-    if (s.vurgu) el('ellipse', ka, { cx: f(-0.08 * k), cy: 0, rx: f(0.2 * k), ry: f(0.06 * k), fill: s.vurgu.renk });
-    kafaIsaret(ka, kf, k, s);
-    // burun delikleri
-    var nr = f(Math.max(0.5, 0.024 * k)), nx = f(0.38 * k);
-    el('path', ka, { d: [-1, 1].map(function (y) { var cy = f(y * 0.09 * k); return 'M' + f(nx - nr) + ',' + cy + ' a' + nr + ',' + nr + ' 0 1,0 ' + f(2 * nr) + ',0 a' + nr + ',' + nr + ' 0 1,0 ' + f(-2 * nr) + ',0'; }).join(' '),
-      fill: koyu(s.kabuk || s.ana, 0.7), 'fill-opacity': 0.7 });
+    var isaret = null, flas = null, kor = null, dil = null, ka, ku = null, tekKafa = false;
+    var konturK = Math.max(1.4, k * 0.07) * 2, kf = s.kafa, sk = s.sirtKal || 0.26, fk = f(k);
+    var gb = kf.gozBuyuk || 1, bb = kf.bebekBuyuk || 1, iris = !!kf.iris && !sade;
     // gozler: ak (+ alttaki halka: konturu paint-order ile once boyanir, ic yarisini ak orter), iris / bebek, parlama.
-    // Iki goz tek <g>: kirpma x ekseninde basar, iki gozun merkezi ayni x'te (transform-box: fill-box)
-    var gb = kf.gozBuyuk || 1, gr = 0.125 * k * gb, gg = el('g', ka, { 'class': 'yc-goz' }), hk = Math.max(0.6, k * 0.02);
-    [-1, 1].forEach(function (y) {
-      var cx = 0.15 * k, cy = y * 0.255 * k;
-      el('circle', gg, { cx: f(cx), cy: f(cy), r: f(gr), fill: kf.gozAk, stroke: koyu(s.yan, 0.5), 'stroke-opacity': 0.55, 'stroke-width': f(hk * 2), 'paint-order': 'stroke' });
-      if (kf.iris) el('circle', gg, { cx: f(cx + 0.02 * k), cy: f(cy), r: f(gr * 0.72), fill: kf.iris });
-      var bb = kf.bebekBuyuk || 1;
-      if (kf.bebek === 'yarik') el('ellipse', gg, { cx: f(cx + 0.025 * k), cy: f(cy), rx: f(gr * 0.2), ry: f(gr * 0.62), fill: kf.bebekRenk });
-      else el('circle', gg, { cx: f(cx + 0.03 * k), cy: f(cy), r: f(gr * 0.5 * bb), fill: kf.bebekRenk });
-      el('circle', gg, { cx: f(cx - 0.02 * k), cy: f(cy - y * 0.035 * k - 0.025 * k), r: f(Math.max(0.5, gr * 0.26)), fill: '#FFFFFF' });
-    });
-    // dil (yalniz kahraman; gizli, ara sira cikar)
-    var dil = null;
-    if (s.hedef) {
-      dil = el('g', ka, { 'class': 'yc-dil', opacity: 0 });
-      el('path', dil, { d: 'M' + f(0.44 * k) + ',0 L' + f(0.66 * k) + ',0 L' + f(0.75 * k) + ',' + f(-0.07 * k) + ' M' + f(0.66 * k) + ',0 L' + f(0.75 * k) + ',' + f(0.07 * k),
-        fill: 'none', stroke: '#D8434E', 'stroke-width': f(Math.max(1, 0.045 * k)), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    // Iki goz ayni path'lerde (renk basina bir path); kirpma x ekseninde basar, iki gozun merkezi ayni x'te (transform-box: fill-box)
+    function gozler(t) {
+      var L = [], ek = function (a, b, c) { var v = el(a, b, c); L.push(v); return v; };
+      var gr = 0.125 * k * gb, hk = Math.max(0.6, k * 0.02), cx = 0.15 * k, Y = [-0.255 * k, 0.255 * k];
+      function iki(fn) { return Y.map(fn).join(' '); }
+      ek('path', t, { d: iki(function (cy) { return daire(cx, cy, gr, gr); }), style: 'fill:var(--yg);stroke:var(--yh)', 'stroke-opacity': 0.55, 'stroke-width': f(hk * 2), 'paint-order': 'stroke' });
+      if (iris) ek('path', t, { d: iki(function (cy) { return daire(cx + 0.02 * k, cy, gr * 0.72, gr * 0.72); }), style: 'fill:var(--yi)' });
+      // sade: tek bebek; temanin iris rengi varsa onunla (kehribar / buz mavisi goz kimligi kalir)
+      var bs = 'fill:var(' + (sade && kf.iris ? '--yi' : '--yb') + ')';
+      if (kf.bebek === 'yarik') ek('path', t, { d: iki(function (cy) { return daire(cx + 0.025 * k, cy, gr * 0.2, gr * 0.62); }), style: bs });
+      else ek('path', t, { d: iki(function (cy) { return daire(cx + 0.03 * k, cy, gr * 0.5 * bb, gr * 0.5 * bb); }), style: bs });
+      if (!sade) ek('path', t, { d: Y.map(function (cy, j) { var r = Math.max(0.5, gr * 0.26); return daire(cx - 0.02 * k, cy - (j ? 1 : -1) * 0.035 * k - 0.025 * k, r, r); }).join(' '), fill: '#FFFFFF' });
+      return L;
     }
-    var flas = null;
-    // lav: nefes alan kor katmani ayri SVG'de (yalniz opakligi canlanir; govde yeniden boyanmaz)
-    var kor = null;
-    if (s.kor && o.korKap) kor = cizgi(o.korKap, s.kor.renk, bw * s.kor.kal, 1, 'yc-kor', s.kor.dash, 'butt', s.kor.ofset || 0);
+
+    if (yalin) {
+      // YALIN (sade, kahraman disi): ayni renk ve bicim, en az oge. Kontur, kafa (kontur + ana tek path), ana govde (yan tonu
+      // kenarda kontur halkasiyla birlesir), sirt, gozler. Golge, kuyruk incelmesi, desen ve kafa susu yok; uclar yuvarlak.
+      // Kafa kontur halkasinin ustunde, ana govdenin altinda: boyun cizgisini govde orter. Kap yok: yerlesim transform'u
+      // kafa ve goz path'lerine ayri yazilir (yilan basina 7 oge).
+      cizgi(kap, s.kontur, bw + konturK, 1, 'yc-govde', null, 'round');
+      ka = el('path', kap, { 'class': 'yc-kafa', d: kafaYolu(kf.sekil, k, B, H, true), style: 'fill:var(--ya);stroke:var(--yk)', 'stroke-width': f(konturK), 'paint-order': 'stroke', 'stroke-linejoin': 'round' });
+      cizgi(kap, s.ana, bw, 1, 'yc-govde', null, 'round');
+      cizgi(kap, s.sirt, bw * sk, s.sirtOp, 'yc-sirt', null, 'round');
+      ka.gz = gozler(kap);
+      tekKafa = true;
+    } else {
+      // zemin golgesi: govdenin hemen alti, ayni hucrelerin icinde (bulaniklik yok)
+      var golge = cizgi(kap, '#000000', bw * 0.96, 0.3, 'yc-golge', null, 'round');
+      golge.nit.transform = 'translate(' + f(k * 0.04) + ',' + f(k * 0.09) + ')';
+      cizgi(kap, s.kontur, bw + konturK, 1, 'yc-govde', null, 'butt');
+      // kuyruk ucu (govdenin ustu, desenin alti: govde katmanlari ucta incelir): kontur, yan, ana, sirt
+      ku = parca(kap, 'ku|' + fk + '|' + sk, function (t) {
+        el('path', t, { d: kuyrukYolu(k, B, false), fill: 'none', style: 'stroke:var(--yk)', 'stroke-width': f(konturK), 'stroke-linejoin': 'round' });
+        el('path', t, { d: kuyrukYolu(k, B, true), style: 'fill:var(--yy)' });
+        el('path', t, { d: kuyrukYolu(k, B, true), style: 'fill:var(--ya)', transform: 'scale(1,.74)' });
+        el('path', t, { d: kuyrukYolu(k, B, true), style: 'fill:var(--ys);fill-opacity:var(--yso)', transform: 'scale(.9,' + f(sk) + ')' });
+      }, { 'class': 'yc-kuyruk' });
+      cizgi(kap, s.yan, bw, 1, 'yc-govde', null, 'butt');
+      cizgi(kap, s.ana, bw * 0.74, 1, 'yc-govde', null, 'butt');
+      var D = desenler(s, o.ayrinti);
+      for (i = 0; i < D.length; i++) {
+        var d = D[i];
+        cizgi(kap, d.renk, bw * d.kal, d.op, 'yc-desen', d.dash, d.uc || 'butt', d.ofset || 0);
+      }
+      cizgi(kap, s.sirt, bw * sk, s.sirtOp, 'yc-sirt', null, 'butt');
+      if (s.vurgu) cizgi(kap, s.vurgu.renk, bw * s.vurgu.kal, 1, 'yc-vurgu', s.vurgu.dash, s.vurgu.dash ? 'round' : 'butt');
+      // kafa: <g> (yerlesim transform'u + kirpma / dil siniflari) icinde govde, goz ve dil
+      ka = el('g', kap, { 'class': 'yc-kafa' });
+      parca(ka, 'ka|' + fk + '|' + kf.sekil + '|' + kf.isaret + '|' + !!s.vurgu, function (t) {
+        el('path', t, { d: kafaYolu(kf.sekil, k, B, H, false), fill: 'none', style: 'stroke:var(--yk)', 'stroke-width': f(konturK), 'stroke-linejoin': 'round' });
+        el('path', t, { d: kafaYolu(kf.sekil, k, B, H, true), style: 'fill:var(--yy)' });
+        el('path', t, { d: kafaYolu(kf.sekil, k, B, H, true), style: 'fill:var(--ya)', transform: 'translate(' + f(-0.02 * k) + ',0) scale(.94,.74)' });
+        el('ellipse', t, { cx: f(0.08 * k), cy: 0, rx: f(0.26 * k), ry: f(0.1 * k), style: 'fill:var(--ys);fill-opacity:var(--yso2)' });
+        if (s.vurgu) el('ellipse', t, { cx: f(-0.08 * k), cy: 0, rx: f(0.2 * k), ry: f(0.06 * k), style: 'fill:var(--yv)' });
+        kafaIsaret(t, kf, k);
+        // burun delikleri
+        var nr = Math.max(0.5, 0.024 * k), nx = 0.38 * k;
+        el('path', t, { d: daire(nx, -0.09 * k, nr, nr) + ' ' + daire(nx, 0.09 * k, nr, nr), style: 'fill:var(--yn)', 'fill-opacity': 0.7 });
+      });
+      parca(ka, 'gz|' + fk + '|' + gb + '|' + bb + '|' + !!kf.iris + '|' + kf.bebek + '|' + sade, gozler, { 'class': 'yc-goz' });
+      // dil (yalniz kahraman; gizli, ara sira cikar)
+      if (s.hedef) {
+        dil = parca(ka, 'dl|' + fk, function (t) {
+          el('path', t, { d: 'M' + f(0.44 * k) + ',0 L' + f(0.66 * k) + ',0 L' + f(0.75 * k) + ',' + f(-0.07 * k) + ' M' + f(0.66 * k) + ',0 L' + f(0.75 * k) + ',' + f(0.07 * k),
+            fill: 'none', stroke: '#D8434E', 'stroke-width': f(Math.max(1, 0.045 * k)), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        }, { 'class': 'yc-dil', opacity: 0 });
+      }
+      // lav: nefes alan kor katmani ayri SVG'de (yalniz opakligi canlanir; govde yeniden boyanmaz). Sade ayrintida yok.
+      if (korVar(s, o.ayrinti) && o.korKap) kor = cizgi(o.korKap, s.kor.renk, bw * s.kor.kal, 1, 'yc-kor', s.kor.dash, 'butt', s.kor.ofset || 0);
+    }
 
     bitir();
     cizgiler = cizgiler.map(function (v) { return v.e; });
-    ka = ka.e; ku = ku.e; dil = dil && dil.e; kor = kor && kor.e;
+    var yerlesen = [ka.e].concat((ka.gz || []).map(function (v) { return v.e; }));   // kafa ile birlikte yerlesen ogeler
+    ka = ka.e; ku = ku && ku.e; dil = dil && dil.e; kor = kor && kor.e;
     var sonKa = 0, sonKu = 0, sonTam = '', sonNokta = '', tamNokta = cizgiler.map(function (p) { return /kc-govde-isaret|kc-govde-flas|yc-golge/.test(p.getAttribute('class') || ''); });
     function aci(a, b) { return Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; }
     function guncelle(n, yon) {
@@ -309,7 +396,7 @@
       var iK = 1, iB = n.length - 2;
       while (iK < n.length - 1 && n[iK][0] === n[0][0] && n[iK][1] === n[0][1]) iK++;
       while (iB > 0 && n[iB][0] === n[n.length - 1][0] && n[iB][1] === n[n.length - 1][1]) iB--;
-      if (n.length > 1) {   // govde kuyruk hucresinin ortasindan degil yarisindan baslar: incelme bir hucreye yayilir
+      if (n.length > 1 && !yalin) {   // govde kuyruk hucresinin ortasindan degil yarisindan baslar: incelme bir hucreye yayilir
         var dx = n[iK][0] - n[0][0], dy = n[iK][1] - n[0][1], u = Math.hypot(dx, dy) || 1, t = Math.min(0.5 * k, u * 0.5) / u;
         g0 = [[n[0][0] + dx * t, n[0][1] + dy * t]].concat(n.slice(1));
       }
@@ -323,8 +410,9 @@
       var son = n[n.length - 1], ilk = n[0], hep = n.length > 1 && !(iK === n.length - 1 && n[iK][0] === ilk[0] && n[iK][1] === ilk[1]);
       var ka2 = hep ? aci(n[iB], son) : (yon !== undefined ? yon : sonKa), ku2 = hep ? aci(ilk, n[iK]) : (n.length > 1 ? sonKu : ka2);
       sonKa = ka2; sonKu = ku2;
-      ka.setAttribute('transform', 'translate(' + f(son[0]) + ',' + f(son[1]) + ') rotate(' + f(ka2) + ')');
-      ku.setAttribute('transform', 'translate(' + f(ilk[0]) + ',' + f(ilk[1]) + ') rotate(' + f(ku2) + ')');
+      var tr = 'translate(' + f(son[0]) + ',' + f(son[1]) + ') rotate(' + f(ka2) + ')';
+      for (var e = 0; e < yerlesen.length; e++) yerlesen[e].setAttribute('transform', tr);
+      if (ku) ku.setAttribute('transform', 'translate(' + f(ilk[0]) + ',' + f(ilk[1]) + ') rotate(' + f(ku2) + ')');
     }
     var kirpT = 0, dilT = 0;
     return {
@@ -340,24 +428,24 @@
         kap.insertBefore(isaret, kap.firstChild);
         [isaret, flas].forEach(function (p) { cizgiler.push(p); tamNokta.push(true); if (sonTam) p.setAttribute('points', sonTam); });
       },
-      kirp: function () { ka.classList.add('yc-kirp'); clearTimeout(kirpT); kirpT = setTimeout(function () { ka.classList.remove('yc-kirp'); }, 260); },
+      kirp: function () { if (tekKafa) return; ka.classList.add('yc-kirp'); clearTimeout(kirpT); kirpT = setTimeout(function () { ka.classList.remove('yc-kirp'); }, 260); },
       dil: function () { if (!dil) return false; ka.classList.add('yc-dilcik'); clearTimeout(dilT); dilT = setTimeout(function () { ka.classList.remove('yc-dilcik'); }, 620); return true; },
       kaldir: function () { clearTimeout(kirpT); clearTimeout(dilT); if (kor && kor.parentNode) kor.parentNode.removeChild(kor); }
     };
   }
 
   // kafa ustu tema isareti (karakter detayi)
-  function kafaIsaret(ka, kf, k, s) {
-    var r = kf.isaretRenk;
+  // renkli isaretler --yr degiskeninden (renkDegis / isaretRenk): tanim paylasilir, renk yilanin kabindan gelir
+  function kafaIsaret(ka, kf, k) {
     switch (kf.isaret) {
       case 'kapak':    // toprak: koyu kafa plakasi
-        el('path', ka, { d: 'M' + f(-0.12 * k) + ',' + f(-0.13 * k) + ' Q' + f(0.18 * k) + ',' + f(-0.2 * k) + ' ' + f(0.34 * k) + ',0 Q' + f(0.18 * k) + ',' + f(0.2 * k) + ' ' + f(-0.12 * k) + ',' + f(0.13 * k) + 'Z', fill: koyu(s.ana, 0.4), 'fill-opacity': 0.55 });
+        el('path', ka, { d: 'M' + f(-0.12 * k) + ',' + f(-0.13 * k) + ' Q' + f(0.18 * k) + ',' + f(-0.2 * k) + ' ' + f(0.34 * k) + ',0 Q' + f(0.18 * k) + ',' + f(0.2 * k) + ' ' + f(-0.12 * k) + ',' + f(0.13 * k) + 'Z', style: 'fill:var(--yr)', 'fill-opacity': 0.55 });
         break;
       case 'parilti':  // buz: kafada dort uclu parilti
         el('path', ka, { d: 'M' + f(0.02 * k) + ',' + f(-0.09 * k) + ' L' + f(0.045 * k) + ',' + f(-0.02 * k) + ' L' + f(0.11 * k) + ',0 L' + f(0.045 * k) + ',' + f(0.02 * k) + ' L' + f(0.02 * k) + ',' + f(0.09 * k) + ' L' + f(-0.005 * k) + ',' + f(0.02 * k) + ' L' + f(-0.07 * k) + ',0 L' + f(-0.005 * k) + ',' + f(-0.02 * k) + 'Z', fill: '#FFFFFF', 'fill-opacity': 0.9 });
         break;
       case 'damla':    // murekkep: kafada murekkep damlasi
-        el('path', ka, { d: 'M' + f(-0.14 * k) + ',0 Q' + f(0.02 * k) + ',' + f(-0.1 * k) + ' ' + f(0.08 * k) + ',0 Q' + f(0.02 * k) + ',' + f(0.1 * k) + ' ' + f(-0.14 * k) + ',0Z', fill: koyu(s.ana, 0.6) });
+        el('path', ka, { d: 'M' + f(-0.14 * k) + ',0 Q' + f(0.02 * k) + ',' + f(-0.1 * k) + ' ' + f(0.08 * k) + ',0 Q' + f(0.02 * k) + ',' + f(0.1 * k) + ' ' + f(-0.14 * k) + ',0Z', style: 'fill:var(--yr)' });
         break;
       case 'parlak':   // kiraz / sedef: tepede parlak hilal
         el('ellipse', ka, { cx: f(0.2 * k), cy: f(-0.12 * k), rx: f(0.12 * k), ry: f(0.045 * k), fill: '#FFFFFF', 'fill-opacity': 0.7, transform: 'rotate(-18 ' + f(0.2 * k) + ' ' + f(-0.12 * k) + ')' });
@@ -367,20 +455,20 @@
         el('path', ka, { d: 'M' + f(-0.2 * k) + ',0 L' + f(0.08 * k) + ',' + f(-0.06 * k), stroke: '#2C8A4E', 'stroke-width': f(Math.max(0.6, 0.02 * k)), fill: 'none' });
         break;
       case 'lale':     // cini: uc yaprakli lale motifi
-        el('path', ka, { d: 'M' + f(-0.16 * k) + ',0 Q' + f(-0.02 * k) + ',' + f(-0.12 * k) + ' ' + f(0.1 * k) + ',' + f(-0.05 * k) + ' Q' + f(0.02 * k) + ',0 ' + f(0.1 * k) + ',' + f(0.05 * k) + ' Q' + f(-0.02 * k) + ',' + f(0.12 * k) + ' ' + f(-0.16 * k) + ',0Z', fill: r, 'fill-opacity': 0.95 });
-        el('circle', ka, { cx: f(0.16 * k), cy: 0, r: f(0.035 * k), fill: r });
+        el('path', ka, { d: 'M' + f(-0.16 * k) + ',0 Q' + f(-0.02 * k) + ',' + f(-0.12 * k) + ' ' + f(0.1 * k) + ',' + f(-0.05 * k) + ' Q' + f(0.02 * k) + ',0 ' + f(0.1 * k) + ',' + f(0.05 * k) + ' Q' + f(-0.02 * k) + ',' + f(0.12 * k) + ' ' + f(-0.16 * k) + ',0Z', style: 'fill:var(--yr)', 'fill-opacity': 0.95 });
+        el('circle', ka, { cx: f(0.16 * k), cy: 0, r: f(0.035 * k), style: 'fill:var(--yr)' });
         break;
       case 'kursun':   // vitray: kafada kursun hatli cam ucgen
-        el('path', ka, { d: 'M' + f(-0.12 * k) + ',' + f(-0.12 * k) + ' L' + f(0.2 * k) + ',0 L' + f(-0.12 * k) + ',' + f(0.12 * k) + 'Z', fill: '#FFFFFF', 'fill-opacity': 0.28, stroke: r, 'stroke-width': f(Math.max(0.8, 0.04 * k)), 'stroke-linejoin': 'round' });
+        el('path', ka, { d: 'M' + f(-0.12 * k) + ',' + f(-0.12 * k) + ' L' + f(0.2 * k) + ',0 L' + f(-0.12 * k) + ',' + f(0.12 * k) + 'Z', fill: '#FFFFFF', 'fill-opacity': 0.28, style: 'stroke:var(--yr)', 'stroke-width': f(Math.max(0.8, 0.04 * k)), 'stroke-linejoin': 'round' });
         break;
       case 'kor':      // lav: kafada akkor catlak
-        el('path', ka, { d: 'M' + f(-0.2 * k) + ',' + f(0.02 * k) + ' L' + f(-0.04 * k) + ',' + f(-0.05 * k) + ' L' + f(0.06 * k) + ',' + f(0.03 * k) + ' L' + f(0.2 * k) + ',' + f(-0.02 * k), stroke: r, 'stroke-width': f(Math.max(0.8, 0.05 * k)), fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        el('path', ka, { d: 'M' + f(-0.2 * k) + ',' + f(0.02 * k) + ' L' + f(-0.04 * k) + ',' + f(-0.05 * k) + ' L' + f(0.06 * k) + ',' + f(0.03 * k) + ' L' + f(0.2 * k) + ',' + f(-0.02 * k), style: 'stroke:var(--yr)', 'stroke-width': f(Math.max(0.8, 0.05 * k)), fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
         break;
     }
   }
 
   window.YilanCiz = {
-    kur: kur, stil: stil, temaIdBul: temaIdBul,
+    kur: kur, stil: stil, temaIdBul: temaIdBul, ogeSayisi: ogeSayisi, AYRINTILAR: ['tam', 'orta', 'sade'],
     gozAk: function (ad, v, hedef) { return stil(ad, v, '#888888', hedef, 0).kafa.gozAk; },
     _renk: { doygun: doygun, koyu: koyu, acik: acik }
   };

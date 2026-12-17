@@ -30,6 +30,17 @@ Liste büyütülmez; yeni kod istisna eklemez.
    `content-visibility:auto` + `contain-intrinsic-size` (`.mk-izgara .mk-kart`). Sahne dışındaki ekranlar
    `content-visibility:hidden` ile stil/yerleşim ağacından çıkar (`.app-screen.offstage`); büyük ve nadir açılan
    yapılar ancak gerektiğinde kurulur (Kaçış özel bölüm ızgarası).
+   **Kaçış yılan bütçesi: yılan katmanı en çok 1200 DOM öğesi** (`kacis.js KC_YILAN_BUTCE`) **ve en çok 600 çizilen öğe**
+   (`KC_CIZIM_BUTCE`, `<use>` gölge ağaçları dahil). İkisinden biri aşılırsa ayrıntı seviyesi bölüm başına otomatik düşer:
+   önce desen (`orta`), sonra göz ayrıntısı (`sade`, yalın çizim); hafif kipte en az `orta`. Kafa / göz / kuyruk
+   paylaşılan `<defs>` + `<use>` (docs/GORSEL-DIL.md bölüm 13).
+   Ölçüm (bölüm girişi, 6x): süre DOM öğesiyle değil **çizilen öğeyle** orantılı. `<use>` DOM'u yarıya indirir ama her örnek
+   gölge ağacında kopyalandığı için giriş süresini kısaltmaz (satır içi çizimle aynı ya da biraz hızlı). Bölüm 40 tam ayrıntı
+   (1244 çizilen öğe) ~190 ms, eski çizim ~100 ms; sade (393) ~140 ms. Çizim bütçesi bu ölçümle 600 seçildi.
+   Doğrulama: `node tools/yilanButceTest.js` (her bölüm x görünüm x hafif kip hesabı + en büyük bölümlerde gerçek DOM).
+   Not: büyük bölümlerde ızgara (35x30 = 1050 `.kc-cell-bg`) ve dokunma alanları (`.kc-snake`, 432) yılan çiziminden
+   bağımsız ~1500 öğe; bu yüzden en büyük bölümlerde görünen ekran 2000'i yılan çiziminden önce de aşıyordu (eski çizimle
+   bölüm 246: 2287). Izgarayı tek öğeye indirmek sonraki iş.
 5. **Kalıtılan değişkeni geniş kapsayıcıya yazma.** Tema değişkeni gibi sık değişen bir CSS özel özelliği `.phone` ya da
    `body`'ye yazılırsa bütün alt ağaç yeniden hesaplanır. Yalnız kullanan öğeye yaz; gerekiyorsa `@property ...
    {inherits:false}` ile kalıtımsız kaydet ve kullanan sözde öğede `--x:inherit` al (`--tema-ton`).

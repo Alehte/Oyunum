@@ -184,7 +184,8 @@ dene('Kacis suzulmesinde kafa transform ile tasiniyor (kare basina left/top yazi
   const k = oku('js/kacis.js'), y = oku('js/yilanCiz.js');
   assert.ok(/yh\.guncelle\(pts\.map/.test(k), 'suzulme kareleri YilanCiz tutamacindan gecmeli');
   assert.ok(!/head\.style\.(left|top) = \(hp/.test(k) && !/style\.(left|top)/.test(y), 'kare basina left/top yaziliyor');
-  assert.ok(/ka\.setAttribute\('transform', 'translate\(/.test(y) && /ku\.setAttribute\('transform', 'translate\(/.test(y), 'kafa / kuyruk transform ile yerlesmeli');
+  // kafa ile birlikte yerlesen ogeler (kafa; yalin ayrintida ayrica goz path'leri) ayni translate+rotate'i alir: yerlesen[]
+  assert.ok(/var tr = 'translate\(/.test(y) && /yerlesen\[e\]\.setAttribute\('transform', tr\)/.test(y) && /ku\.setAttribute\('transform', 'translate\(/.test(y), 'kafa / kuyruk transform ile yerlesmeli');
 });
 
 // ---------------------------------------------------------------

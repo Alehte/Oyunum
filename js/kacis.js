@@ -72,6 +72,40 @@
       const v = kcDeri();
       return window.YilanCiz.stil(v ? window.YilanCiz.temaIdBul(v) : null, v, snake.color, !!snake.isHero, snake._sira || 0);
     }
+    // Ayrinti seviyesi (js/yilanCiz.js AYRINTI): bolum basina bir kez secilir; iki butce de tutmalidir (docs/PERFORMANS.md kural 4):
+    //  - KC_YILAN_BUTCE: yilan katmaninin DOM ogesi (kur'un kurdugu ogelerle birebir; tools/yilanButceTest.js gercek DOM'la dogrular)
+    //  - KC_CIZIM_BUTCE: cizilen oge (<use> golge agaclari dahil; satir ici sayim). Bolum giris suresi bununla orantili:
+    //    olcumle ayarlandi (bolum 40, 6x: tam 1244 cizim ogesi ~190 ms, eski cizim ~100 ms; hedef eskinin en fazla 1,3 kati).
+    // Asilirsa once desen (orta), sonra goz ayrintisi (sade) duser. Hafif kipte en az orta.
+    const KC_YILAN_BUTCE = 1200, KC_TANIM_PAY = 60;   // tanim payi: paylasilan <defs> (olculen: kahraman + yilan tanimlari < 60)
+    const KC_CIZIM_BUTCE = 600;
+    const KC_PAYLAS = true;   // kafa / goz / kuyruk <defs> + <use> (olculen: satir ici cizim daha yavas degilse de hizli degil, DOM 2 kat)
+    let kcAyrinti = 'tam', kcTanimEl = null;
+    function kcAyrintiSec(){
+      const S = window.YilanCiz.AYRINTILAR;
+      let i = document.documentElement.getAttribute('data-hafif') === '1' ? 1 : 0;
+      for(; i < S.length - 1; i++){
+        let n = KC_PAYLAS ? KC_TANIM_PAY : 0, c = 0;
+        kcSnakes.forEach((s, si) => {
+          const st = kcStil(s);
+          n += window.YilanCiz.ogeSayisi(st, S[i], si < 48, KC_PAYLAS);
+          c += window.YilanCiz.ogeSayisi(st, S[i], si < 48, false);
+        });
+        if(n <= KC_YILAN_BUTCE && c <= KC_CIZIM_BUTCE) break;
+      }
+      return S[i];
+    }
+    // paylasilan tanimlar (kafa, goz, kuyruk, dil): yilan katmaninda tek gizli <svg> icinde; katman temizlenince yeniden kurulur
+    function kcTanim(){
+      if(!kcTanimEl || !kcTanimEl.isConnected){
+        const svg = document.createElementNS(KC_NS, 'svg');
+        svg.setAttribute('class', 'kc-yc-tanim'); svg.setAttribute('aria-hidden', 'true');
+        kcTanimEl = document.createElementNS(KC_NS, 'defs');
+        svg.appendChild(kcTanimEl);
+        kcSnakeLayerEl.insertBefore(svg, kcSnakeLayerEl.firstChild);
+      }
+      return kcTanimEl;
+    }
     function kcMerkez(c, stepX, stepY){ return [c[1] * stepX + (stepX - KC_GAP) / 2, c[0] * stepY + (stepY - KC_GAP) / 2]; }
     function kcGovdeCiz(s, stepX, stepY){
       const kal = Math.min(stepX, stepY) - KC_GAP;
@@ -80,17 +114,17 @@
         if(g){ g.h.kaldir(); g.svg.remove(); if(g.kor) g.kor.remove(); }
         const svg = document.createElementNS(KC_NS, 'svg');
         svg.setAttribute('class', 'kc-govde');
-        kcSnakeLayerEl.insertBefore(svg, kcSnakeLayerEl.firstChild);
+        kcSnakeLayerEl.insertBefore(svg, kcTanim().parentNode.nextSibling);
         const stil = kcStil(s);
         // efsanevi tema: govdenin ustunde nefes alan kor. Ayri katman: yalniz opakligi canlanir (govde yeniden boyanmaz)
         let kor = null;
-        if(stil.kor && (s._sira || 0) < 48){
+        if(stil.kor && kcAyrinti !== 'sade' && (s._sira || 0) < 48){
           kor = document.createElementNS(KC_NS, 'svg');
           kor.setAttribute('class', 'kc-govde kc-govde-kor');
           kor.style.animationDelay = (((s._sira || 0) % 6) * 0.4) + 's';
           kcSnakeLayerEl.insertBefore(kor, svg.nextSibling);
         }
-        const h = window.YilanCiz.kur(svg, { k: kal, stil, ekstra: true, korKap: kor });
+        const h = window.YilanCiz.kur(svg, { k: kal, stil, ekstra: true, korKap: kor, tanim: kcTanim(), paylas: KC_PAYLAS, ayrinti: kcAyrinti });
         g = { svg, h, kal, kor };
         kcBodyEls.set(s.id, g);
       }
@@ -997,7 +1031,7 @@
         svg.setAttribute('class', 'kc-govde kc-govde-suzulen');
         svg.style.cssText = 'left:0; top:0; width:100%; height:100%; z-index:8;';
         kcSnakeLayerEl.appendChild(svg);
-        const yh = window.YilanCiz.kur(svg, { k: TH, stil: kcStil(snake) });
+        const yh = window.YilanCiz.kur(svg, { k: TH, stil: kcStil(snake), tanim: kcTanim(), paylas: KC_PAYLAS, ayrinti: kcAyrinti });
         // hucre div'leri (dokunma alanlari) gizlenir: gozler dahil butun yilan SVG'dedir
         els.forEach(el => { el.classList.add('kc-glide'); el.style.display = 'none'; });
 
@@ -1255,6 +1289,8 @@
         const cells = s.cells.map(([r,c]) => [r + offR, c + offC]);
         return {...s, cells, dir: deriveDir(cells, s.dir)};
       });
+      kcAyrinti = kcAyrintiSec();
+      kcSnakeLayerEl.dataset.ayrinti = kcAyrinti;
       kcOverlayEl.classList.remove('show');
       clearTimeout(kcOtoZ); kcOtoZ = null; kcOtoSinifKaldir();
       const kcGoalEl = document.getElementById('kcGoalSub');
