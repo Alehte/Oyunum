@@ -6,6 +6,7 @@
 //   node tools/ekranYakala.js --cikti <klasor>                       (tum ekranlar, 360x640 ve 390x844)
 //   node tools/ekranYakala.js --cikti <klasor> --ekran ana,market --boyut 390x844 --hafif
 //   Diger: --kok <klasor> (baska bir calisma agaci, ornegin onceki surumun kopyasi), --onek once- (dosya adi oneki),
+//          --sorgu giris=1 (adrese ek sorgu; ornegin giris kartlarini otomasyonda zorla),
 //          --isik 0 (ates bocegini gizle; varsayilan 1: gercek gorunum), --liste (ekran adlari), --dpr 1, --port 9482
 // Dosya adi: <onek><ekran>-<G>x<Y>[-hafif].png. --hafif: adrese ?kalite=dusuk ("Efektleri azalt" acik).
 'use strict';
@@ -14,7 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function argOku() {
   const a = process.argv.slice(2), o = { kok: path.join(__dirname, '..'), cikti: null, ekran: null, boyut: ['360x640', '390x844'], hafif: false,
-    onek: '', isik: 1, liste: false, dpr: 1, port: 9482 };
+    onek: '', isik: 1, liste: false, dpr: 1, port: 9482, sorgu: '' };
   for (let i = 0; i < a.length; i++) {
     const k = a[i], v = a[i + 1];
     if (k === '--kok') { o.kok = path.resolve(v); i++; }
@@ -27,6 +28,7 @@ function argOku() {
     else if (k === '--dpr') { o.dpr = Number(v) || 1; i++; }
     else if (k === '--port') { o.port = Number(v); i++; }
     else if (k === '--liste') o.liste = true;
+    else if (k === '--sorgu') { o.sorgu = v; i++; }
     else throw new Error('bilinmeyen parametre: ' + k);
   }
   return o;
@@ -78,7 +80,7 @@ function chromeBul() {
   const chrome = chromeBul(); if (!chrome) { console.log('ATLANDI (Chrome yok)'); return; }
   fs.mkdirSync(o.cikti, { recursive: true });
   const srv = sunucu(o.kok); await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  const sorgu = [o.hafif ? 'kalite=dusuk' : '', o.isik ? 'isik=1' : ''].filter(Boolean).join('&');
+  const sorgu = [o.hafif ? 'kalite=dusuk' : '', o.isik ? 'isik=1' : '', o.sorgu].filter(Boolean).join('&');
   const adres = 'http://127.0.0.1:' + srv.address().port + '/index.html' + (sorgu ? '?' + sorgu : '');
   const dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'ekran-yakala-'));
   const c = cp.spawn(chrome, ['--headless=new', '--disable-gpu', '--remote-debugging-port=' + o.port, '--user-data-dir=' + path.join(dizin, 'profil'),

@@ -2973,3 +2973,53 @@ html[data-hafif="1"] #screen-susirala-harita::before, html[data-hafif="1"] #scre
   .kc-path-glow, .ss-yol-serit, .kc-node-siradaki::before, .ss-node-siradaki::before{animation:none;}
   #screen-susirala-harita::before, #screen-kacis-levels::before{display:none;}
 }
+
+/* @@BLOK:G */
+/* =======================================================
+   RÖTUŞ (gorsel-rotus): oyun ışığı kalıntıları, giriş kartı, kabuk ekranları, market, mikro animasyonlar.
+   Kurallar docs/GORSEL-DIL.md bölüm 9-12. Animasyon yalnız transform / opacity; hafif kip ve azaltılmış harekette yok / anında.
+   ======================================================= */
+/* 2048 rekor rozeti: eski yeşil degrade + parıltı yerine oyunun rengi (tek vurgu) */
+.rekor-rozet{color:var(--vurgu-yazi); background:var(--vurgu); box-shadow:none;}
+
+/* ---- giriş kartı (js/core.js AppGiris): oyunun ekranında, oyunun renginde tek ışık ---- */
+.giris-ortu{position:absolute; inset:0; z-index:70; display:flex; align-items:center; justify-content:center; padding:var(--s-5);
+  background:var(--perde); opacity:0; transition:opacity .22s ease;}
+.giris-ortu.acik{opacity:1;}
+.giris-kart{position:relative; width:100%; max-width:320px; box-sizing:border-box; overflow:hidden; text-align:center;
+  padding:var(--s-6) var(--s-5) var(--s-5); background:var(--yuzey); border:1px solid var(--cizgi); border-radius:var(--r-xl);
+  box-shadow:var(--golge-3); transform:translateY(14px) scale(.98); transition:transform .34s cubic-bezier(.2,.8,.2,1);}
+.giris-ortu.acik .giris-kart{transform:none;}
+/* kartın tek ışığı: üstten, oyunun renginde, yumuşak sönen (statik) */
+.giris-kart::before{content:''; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse 120% 70% at 50% 0%, rgb(var(--vurgu-rgb) / .2) 0%, rgb(var(--vurgu-rgb) / .1) 30%, rgb(var(--vurgu-rgb) / .03) 60%, rgb(var(--vurgu-rgb) / 0) 85%);}
+.giris-kart > *{position:relative;}
+.giris-ikon{width:64px; height:64px; margin:0 auto var(--s-4); display:grid; place-items:center; border-radius:50%; color:var(--vurgu);
+  background:rgb(var(--vurgu-rgb) / .1); box-shadow:inset 0 0 0 1px rgb(var(--vurgu-rgb) / .32);
+  opacity:0; transform:translateY(8px) scale(.9); transition:opacity .3s ease .08s, transform .42s cubic-bezier(.34,1.4,.64,1) .08s;}
+.giris-ortu.acik .giris-ikon{opacity:1; transform:none;}
+.giris-ikon svg{width:32px; height:32px;}
+/* mini animasyon: ikonun arkasındaki ışık iki kez nefes alır (yalnız opacity), sonra durur */
+.giris-ikon::after{content:''; position:absolute; inset:-14px; border-radius:50%; pointer-events:none; opacity:.35;
+  background:radial-gradient(closest-side, rgb(var(--vurgu-rgb) / .35), rgb(var(--vurgu-rgb) / 0));}
+.giris-ortu.acik .giris-ikon::after{animation:girisNefes 2.2s ease-in-out .45s 2;}
+@keyframes girisNefes{0%,100%{opacity:.35;} 50%{opacity:.9;}}
+.giris-ust{font-size:var(--fs-govde); font-weight:500; color:var(--vurgu); letter-spacing:.02em;}
+.giris-baslik{margin:var(--s-1) 0 var(--s-3); font-family:var(--font); font-weight:600; font-size:var(--fs-buyuk); line-height:1.05;
+  letter-spacing:-.015em; color:var(--yazi-1); text-wrap:balance;}
+.giris-metin{margin:0 0 var(--s-5); font-size:var(--fs-orta); line-height:1.45; color:var(--yazi-2); text-wrap:pretty;}
+.giris-basla{width:100%; min-height:48px; border:none; border-radius:var(--r-md); background:var(--vurgu); color:var(--vurgu-yazi);
+  font-family:var(--font); font-weight:600; font-size:var(--fs-orta); cursor:pointer; transition:transform var(--gecis-hizli) ease;}
+.giris-basla:active{transform:scale(.97);}
+.giris-basla:focus-visible{outline:var(--odak-halka); outline-offset:var(--s-1);}
+/* "?" düğmesi: geri düğmesinin yanında, aynı bileşen */
+.kc-topbar .giris-yardim{left:calc(16px + var(--dokunma) + var(--s-2));}
+.giris-yardim:focus-visible{outline:var(--odak-halka); outline-offset:var(--s-1);}
+#screen-2048-boards.focused .kc-topbar .giris-yardim{display:none;}
+html[data-hafif="1"] :is(.giris-ortu, .giris-kart, .giris-ikon, .giris-basla),
+.phone.reduced-motion :is(.giris-ortu, .giris-kart, .giris-ikon, .giris-basla){transition:none;}
+html[data-hafif="1"] .giris-ikon::after, .phone.reduced-motion .giris-ikon::after{animation:none !important;}
+@media (prefers-reduced-motion: reduce){
+  :is(.giris-ortu, .giris-kart, .giris-ikon, .giris-basla){transition:none;}
+  .giris-ikon::after{animation:none !important;}
+}

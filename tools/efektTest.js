@@ -1614,6 +1614,48 @@ async function entegrasyon() {
       hataYok();
     });
 
+    // Giris karti (js/core.js AppGiris): otomasyonda kendiliginden acilmaz (testler belirlenimci), "?" acar; ?giris=1 ile ilk giriste
+    // bir kez acilir ve YENI anahtar ait_giris'e yazilir; acikken tuslar oyuna gecmez (Suzul bosluk ile kosuya baslamaz).
+    await deneA('giris karti: ilk giriste bir kez, "?" / duraklat menusu yeniden acar; acikken dokunus ve tus oyuna gecmez', async () => {
+      const git = async ek => {
+        cdp.hatalar.length = 0;
+        await gonder('Storage.clearDataForOrigin', { origin: koken, storageTypes: 'all' });
+        await gonder('Page.navigate', { url: koken + '/index.html?kalite=yuksek' + ek });
+        await bekle('document.readyState === "complete" && !!window.AppGiris && !!document.getElementById("cardAtes")', { zaman: 60000, ad: 'sayfa yuklendi (giris)' });
+        await kare(10);
+      };
+      const kartla = async (kart, hazir, ekran) => { await deger('document.getElementById("' + kart + '").click(), 1'); await bekle(hazir, { zaman: 60000, ad: hazir }); await gecis('home', ekran); };
+      const ACIK = '!!document.querySelector(".giris-ortu.acik")';
+      // otomasyon: kendiliginden yok; "?" acar, Basla kapatir, kayit yazilmaz degil (gosterilen kart goruldu sayilir)
+      await git('');
+      await kartla('cardSuSirala', 'window.SuSiralaOyun', 'ssMod'); await kare(50);
+      assert.strictEqual(await deger(ACIK), false, 'otomasyonda kendiliginden acildi');
+      assert.strictEqual(await deger('document.querySelectorAll(".giris-yardim").length'), 4, '"?" dugmesi (Suzul haric 4 giris ekrani)');
+      await deger('document.querySelector("#screen-susirala-mode .giris-yardim").click(), 1'); await kare(3);
+      assert.deepStrictEqual(await deger('[document.querySelector("#screen-susirala-mode .giris-ortu .giris-baslik").textContent, document.activeElement.className]'), ['Sırala Dur', 'giris-basla birincil']);
+      await deger('document.querySelector(".giris-basla").click(), 1');
+      await bekle('!document.querySelector(".giris-ortu")', { zaman: 3000, ad: 'kart kapandi' });
+      // ?giris=1: Suzul'e ilk giriste acilir; bosluk kosuyu baslatmaz, karti kapatir; ikinci giriste acilmaz; duraklat menusu acar
+      await git('&giris=1');
+      await kartla('cardAtes', 'window.AtesBocegiOyun', 'ates');
+      await bekle('!!document.querySelector("#screen-ates .giris-ortu.acik")', { zaman: 5000, ad: 'Suzul giris karti acildi' });
+      assert.deepStrictEqual(await deger('JSON.parse(localStorage.getItem("ait_giris"))'), { ates: 1 });
+      await deger('document.querySelector(".giris-ortu").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })), 1');
+      await gonder('Input.dispatchKeyEvent', { type: 'keyDown', code: 'Space', key: ' ', windowsVirtualKeyCode: 32 });
+      await gonder('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Space', key: ' ', windowsVirtualKeyCode: 32 });
+      await bekle('!document.querySelector(".giris-ortu")', { zaman: 3000, ad: 'bosluk karti kapatti' });
+      await kare(20);
+      assert.strictEqual(await deger('document.getElementById("abIpucu").classList.contains("show")'), true, 'kart acikken kosu basladi');
+      await deger('history.back(), 1'); await gecis('ates', 'home');
+      await deger('document.getElementById("cardAtes").click(), 1'); await gecis('home', 'ates'); await kare(50);
+      assert.strictEqual(await deger(ACIK), false, 'ikinci giriste yeniden acildi');
+      await deger('document.getElementById("abNasil").click(), 1'); await kare(3);
+      assert.strictEqual(await deger(ACIK), true, 'duraklat menusundeki Nasil oynanir');
+      await deger('history.back(), 1'); await gecis('ates', 'home');
+      assert.strictEqual(await deger('!!document.querySelector(".giris-ortu")'), false, 'ekrandan cikinca kart kapanir');
+      hataYok();
+    });
+
     await deneA('his: Sirala Dur bir sise tek renkle tamamlaninca -> seviye 1 (.ss-board-wrap sallanir) + mevcut konfeti', async () => {
       await ac('yuksek', 'cardSuSirala', 'window.SuSiralaOyun', null);
       await deger('document.getElementById("ssModeNormal").click(), 1'); await gecis('ssMod', 'ssHarita');

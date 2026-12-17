@@ -835,3 +835,112 @@
     if (e.key === 'ArrowLeft')  kaydir.scrollBy({ left: -adim(), behavior: 'smooth' });
   });
 })();
+
+// --- GİRİŞ KARTI: her oyun ilk açıldığında amaç + temel kural (docs/GORSEL-DIL.md bölüm 10) ---
+// Oyunun giriş ekranına (tahta / mod seçimi, Tempo, Süzül) İLK girişte bir kez kendiliğinden açılır; "Başla", kartın dışına dokunuş,
+// Esc / Enter / boşluk kapatır. Tekrar: üst çubuktaki "?" düğmesi (Süzül'de ayrıca duraklat menüsündeki "Nasıl oynanır").
+// Görülen kartlar YENİ anahtar 'ait_giris' ({ "2048": 1, ... }); mevcut kayıtlara dokunmaz. Kart oyunun ekranına eklenir: rengi
+// ekranın --vurgu'su. Yalnız transform / opacity; hafif kip ve azaltılmış harekette anında. Otomasyon altında (webdriver /
+// HeadlessChrome) kendiliğinden açılmaz (testler belirlenimci); ?giris=1 zorlar. Oyun yüklemesini / geçişi beklemez, onlarla yarışmaz:
+// ekran yerine oturduktan sonra (geçiş süresi kadar) ve hâlâ o ekrandaysa açılır.
+(() => {
+  const ANAHTAR = 'ait_giris';
+  const IKON = {
+    '2048': '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor" fill-opacity=".35"/>',
+    kacis: '<path d="M4 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 0 4-4V3"/><circle cx="20" cy="3" r=".6" fill="currentColor"/>',
+    tempo: '<rect x="3" y="13" width="6" height="6" rx="1.4"/><rect x="9" y="13" width="6" height="6" rx="1.4"/><rect x="9" y="7" width="6" height="6" rx="1.4"/><rect x="15" y="13" width="6" height="6" rx="1.4" fill="currentColor" fill-opacity=".35"/>',
+    sirala: '<path d="M9 3h6"/><path d="M10 3v4.5L7.5 11v8.5A1.5 1.5 0 0 0 9 21h6a1.5 1.5 0 0 0 1.5-1.5V11L14 7.5V3"/><path d="M7.5 15h9" /><path d="M7.5 15h9v4.5A1.5 1.5 0 0 1 15 21H9a1.5 1.5 0 0 1-1.5-1.5z" fill="currentColor" fill-opacity=".35" stroke="none"/>',
+    ates: '<circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6" stroke-opacity=".55"/>'
+  };
+  // Metinler oyunların gerçek kuralından (kaynak satırları docs/GORSEL-DIL.md bölüm 10'da).
+  const KART = {
+    '2048':  { ekran: 'boards2048', ad: 'Hedef 2048', metin: 'Kaydır, aynı sayılar birleşsin. Tahtanın hedef karosuna ulaşınca sıradaki tahta açılır; hamle kalmayınca oyun biter.' },
+    kacis:   { ekran: 'kacisMode', ad: 'Kaçış?', metin: 'Bir yılana dokun, baktığı yöne kayar. Yeşil yılanı tahtadan çıkar; önü kapalı yılana dokunmak kalp götürür.' },
+    tempo:   { ekran: 'tempo', ad: 'Tempo Küp', metin: 'Parçaları tahtaya sürükle; dolan satır ve sütunlar silinir. Üst üste sildikçe çarpan büyür, parça sığmayınca oyun biter.' },
+    sirala:  { ekran: 'ssMod', ad: 'Sırala Dur', metin: 'Bir şişeye, sonra dökeceğin şişeye dokun. Renk yalnız aynı renge ya da boş şişeye akar; her rengi tek şişede topla.' },
+    ates:    { ekran: 'ates', ad: 'Karanlıkta Süzül', metin: 'Basılı tut, yüksel; bırak, süzül. Yoldaki ışıkları topla; ışığın biterse ya da yere değersen koşu biter.' }
+  };
+  const EKRAN_ID = { boards2048: 'screen-2048-boards', kacisMode: 'screen-kacis-mode', tempo: 'screen-tempo', ssMod: 'screen-susirala-mode', ates: 'screen-ates' };
+  const ekranOyun = {}; Object.keys(KART).forEach(k => { ekranOyun[KART[k].ekran] = k; });
+  const nav = navigator;
+  const otomasyon = !!nav.webdriver || /HeadlessChrome/.test(String(nav.userAgent || ''));
+  const zorla = /[?&]giris=1(&|$)/.test(String(location.search || ''));
+  function gorulen(){ try{ return JSON.parse(localStorage.getItem(ANAHTAR)) || {}; }catch(e){ return {}; } }
+  function gorulduYap(oyun){ try{ const g = gorulen(); g[oyun] = 1; localStorage.setItem(ANAHTAR, JSON.stringify(g)); }catch(e){ /* depolama kapali: her girişte açılmaz, oturumda bir */ } }
+  const oturumdaGoruldu = {};
+  let acik = null;   // { ortu, oyun, onceOdak }
+
+  function kapat(){
+    if(!acik) return;
+    const a = acik; acik = null;
+    window.removeEventListener('keydown', tus, true);
+    a.ortu.classList.remove('acik');
+    const kaldir = () => { if(a.ortu.parentNode) a.ortu.parentNode.removeChild(a.ortu); };
+    if(hareketsiz()) kaldir(); else setTimeout(kaldir, 220);
+    if(a.onceOdak && a.onceOdak.focus && document.contains(a.onceOdak)) try{ a.onceOdak.focus({ preventScroll:true }); }catch(e){}
+  }
+  function hareketsiz(){
+    return document.documentElement.getAttribute('data-hafif') === '1' || !!document.querySelector('.phone.reduced-motion') ||
+      !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  // Kart açıkken tuşlar oyuna geçmez (Süzül boşlukla koşuya başlar, 2048 oklarla kayar). Tab serbest (tek düğme odakta kalır).
+  function tus(e){
+    if(!acik || e.key === 'Tab') return;
+    e.stopPropagation();
+    if(e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || e.code === 'Space'){ e.preventDefault(); kapat(); }
+  }
+  function goster(oyun){
+    const k = KART[oyun], ekran = k && document.getElementById(EKRAN_ID[k.ekran]);
+    if(!ekran) return false;
+    kapat();
+    const ortu = document.createElement('div');
+    ortu.className = 'giris-ortu';
+    ortu.setAttribute('role', 'dialog'); ortu.setAttribute('aria-modal', 'true'); ortu.setAttribute('aria-labelledby', 'girisBaslik');
+    ortu.innerHTML = '<div class="giris-kart">' +
+      '<div class="giris-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + IKON[oyun] + '</svg></div>' +
+      '<div class="giris-ust">Nasıl oynanır</div>' +
+      '<h3 class="giris-baslik" id="girisBaslik"></h3>' +
+      '<p class="giris-metin"></p>' +
+      '<button type="button" class="giris-basla birincil">Başla</button></div>';
+    ortu.querySelector('.giris-baslik').textContent = k.ad;
+    ortu.querySelector('.giris-metin').textContent = k.metin;
+    // dokunuş kartın altına (oyun alanına) geçmez; kartın dışına dokunmak da kapatır
+    ortu.addEventListener('pointerdown', e => { e.stopPropagation(); });
+    ortu.addEventListener('click', e => { e.stopPropagation(); if(e.target === ortu || e.target.closest('.giris-basla')) kapat(); });
+    ekran.appendChild(ortu);
+    acik = { ortu, oyun, onceOdak: document.activeElement };
+    window.addEventListener('keydown', tus, true);
+    gorulduYap(oyun); oturumdaGoruldu[oyun] = 1;
+    void ortu.offsetWidth;   // açılış geçişi (opacity / transform) ilk karede başlasın
+    ortu.classList.add('acik');
+    try{ ortu.querySelector('.giris-basla').focus({ preventScroll:true }); }catch(e){}
+    return true;
+  }
+  // "?" düğmesi: giriş ekranının üst çubuğunda, geri düğmesinin yanında (44 px, ortak geri düğmesi bileşeni). Süzül'de yok:
+  // ortadaki uzun başlıkla 360 px'te çakışır; orada duraklat menüsündeki "Nasıl oynanır" kullanılır.
+  Object.keys(KART).filter(oyun => oyun !== 'ates').forEach(oyun => {
+    const ekran = document.getElementById(EKRAN_ID[KART[oyun].ekran]), bar = ekran && ekran.querySelector('.kc-topbar');
+    if(!bar) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'back-btn giris-yardim'; b.setAttribute('aria-label', 'Nasıl oynanır');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 9a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.4-2.8 4"/><circle cx="12" cy="18" r=".7" fill="currentColor"/></svg>';
+    b.addEventListener('click', () => goster(oyun));
+    bar.appendChild(b);
+  });
+  // Süzül duraklat menüsü: "Nasıl oynanır" (kart menünün üstünde açılır; kapanınca oyun duraklatılmış kalır)
+  const nasil = document.getElementById('abNasil');
+  if(nasil) nasil.addEventListener('click', () => goster('ates'));
+  let bekleId = 0;
+  window.addEventListener('appekran', (e) => {
+    clearTimeout(bekleId); bekleId = 0;
+    const ekranAdi = e && e.detail && e.detail.ekran;
+    if(acik && KART[acik.oyun].ekran !== ekranAdi) kapat();   // geri tuşu / başka ekran: kart onunla gider
+    const oyun = ekranOyun[ekranAdi];
+    if(!oyun || (otomasyon && !zorla) || oturumdaGoruldu[oyun] || gorulen()[oyun]) return;
+    bekleId = setTimeout(() => {
+      bekleId = 0;
+      if(window.AppEkran && window.AppEkran.aktif() === ekranAdi && !document.hidden) goster(oyun);
+    }, hareketsiz() ? 60 : 480);
+  });
+  window.AppGiris = { goster, kapat, acikMi: () => !!acik, KART };
+})();
