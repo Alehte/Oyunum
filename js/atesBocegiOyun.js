@@ -1550,8 +1550,8 @@
     var s = sonSonuc, E = AYAR.ekonomi, alt;
     if (!s) return;
     sonBaslik.innerHTML = s.yeniRekor
-      ? '<span style="color:#FFE08A">Yeni</span> <span style="color:#8FF0B4">Rekor!</span>'
-      : '<span style="color:#FFC97A">Işık</span> <span style="color:#FF9A8A">Söndü</span>';
+      ? '<span>Yeni</span> <span>Rekor!</span>'
+      : '<span>Işık</span> <span>Söndü</span>';
     alt = '<div class="ab-sonpuan">' + yaz(s.puan) + '</div><div class="ab-sonsatir">Rekor: ' + yaz(Math.max(s.eskiRekor, s.puan)) +
       (s.yeniRekor && s.eskiRekor > 0 ? '  ·  Önceki: ' + yaz(s.eskiRekor) : '') + '  ·  Toz: ' + s.toz + '</div>';
     alt += '<div class="ab-kazanc">';

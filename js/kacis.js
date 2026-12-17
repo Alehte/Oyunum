@@ -1226,7 +1226,7 @@
       kcOverlayEl.classList.remove('show');
       clearTimeout(kcOtoZ); kcOtoZ = null; kcOtoSinifKaldir();
       const kcGoalEl = document.getElementById('kcGoalSub');
-      if(kcGoalEl) kcGoalEl.textContent = kcMode === 'ozel' ? 'Tüm Yılanları Çıkar' : 'Yeşil Yılanı Kurtar';
+      if(kcGoalEl) kcGoalEl.textContent = kcMode === 'ozel' ? 'Tüm yılanları çıkar' : 'Yeşil yılanı kurtar';
       if(kcLevelTitleEl) kcLevelTitleEl.textContent = (kcMode === 'ozel' ? 'Özel ' : 'Bölüm ') + n;
       kcResetZoom();
       kcRenderAll();
@@ -1247,7 +1247,7 @@
         // ozel mod yukarida dondugu icin burasi yalnizca normal 1. bolum
         kcIntroTitle.innerHTML = twoTone('Bölüm 1', '#7FDB98', '#3FA65C');
         const introGoal = document.querySelector('.kc-intro-goal');
-        if(introGoal) introGoal.textContent = '!Yeşil Yılanı Kurtar!';
+        if(introGoal) introGoal.textContent = 'Yeşil yılanı kurtar';
         kcIntroSplash.classList.add('show');
         kcIntroTimer = setTimeout(() => kcIntroSplash.classList.remove('show'), 2000);
       }

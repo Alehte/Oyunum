@@ -52,7 +52,21 @@ const EKRANLAR = {
   'sirala-mod':     { ac: 'Sirala Dur mod secimi', adim: kart('cardSuSirala', 'window.SuSiralaOyun') },
   'sirala-harita':  { ac: 'Sirala Dur bolum haritasi', adim: kart('cardSuSirala', 'window.SuSiralaOyun').concat([tikla('#ssModeNormal', 1300)]) },
   'sirala-oyun':    { ac: 'Sirala Dur bolum 1', adim: kart('cardSuSirala', 'window.SuSiralaOyun').concat([tikla('#ssModeNormal', 1000), ['SuSiralaOyun.bolumBaslat(1), 1', 1600]]) },
-  'suzul':          { ac: 'Karanlikta Suzul giris ("Dokun ve basla")', adim: kart('cardAtes', 'window.AtesBocegiOyun').concat([['1', 800]]) }
+  'suzul':          { ac: 'Karanlikta Suzul giris ("Dokun ve basla")', adim: kart('cardAtes', 'window.AtesBocegiOyun').concat([['1', 800]]) },
+  // sonuc / kutlama ekranlari: gorsel inceleme icin ornek icerikle acilir (oyun oynanmaz; metin bicimi oyunun kendi kodundaki gibi)
+  '2048-sonuc':     { ac: '2048 oyun sonu (ornek icerik)', adim: kart('cardHedef2048', 'window.Game2048').concat([tikla('.bd-tile[data-size="5"]', 900), tikla('.bd-tile[data-size="5"]', 1400),
+                      ['(function(){ document.getElementById("overlayRekor").hidden = false; document.getElementById("overlayMsg").textContent = "Hamle kalmadı"; document.getElementById("overlaySub").textContent = "Skorun: 1.240"; document.getElementById("overlay").classList.add("show"); return 1; })()', 900]]) },
+  'tempo-sonuc':    { ac: 'Tempo Kup oyun sonu (ornek icerik)', adim: kart('cardTempo', 'window.TempoKup').concat([
+                      ['(function(){ document.getElementById("tpOverBig").innerHTML = "<span>Yer</span> <span>Kalmadı</span>"; document.getElementById("tpOverSub").innerHTML = "Skorun: 1.240"; document.getElementById("tpOver").classList.add("show"); return 1; })()', 900]]) },
+  'suzul-sonuc':    { ac: 'Suzul kosu sonu (ornek icerik)', adim: kart('cardAtes', 'window.AtesBocegiOyun').concat([
+                      ['(function(){ document.getElementById("abSonBaslik").innerHTML = "<span>Işık</span> <span>Söndü</span>"; document.getElementById("abSonAlt").innerHTML = "<div class=\\"ab-sonpuan\\">1.240</div><div class=\\"ab-sonsatir\\">Rekor: 2.310  ·  Toz: 84</div>"; document.getElementById("abSonuc").classList.add("show"); return 1; })()', 900]]) },
+  'sirala-sonuc':   { ac: 'Sirala Dur bolum sonu (ornek icerik)', adim: kart('cardSuSirala', 'window.SuSiralaOyun').concat([tikla('#ssModeNormal', 1000), ['SuSiralaOyun.bolumBaslat(1), 1', 1600],
+                      ['(function(){ document.getElementById("ssSonucYildiz").innerHTML = "<span class=\\"dolu\\">★</span><span class=\\"dolu\\">★</span><span>★</span>"; document.getElementById("ssSonucMetin").textContent = "12 hamlede bitirdin"; document.getElementById("ssSonuc").classList.add("show"); return 1; })()', 900]]) },
+  'kacis-sonuc':    { ac: 'Kacis? kalpler bitti (ornek icerik)', adim: kart('cardKacis', 'window.KacisMod').concat([tikla('#kcModeNormal', 1100), tikla('.kc-node-active', 3500),
+                      ['(function(){ document.getElementById("kcFailText").textContent = "Kalplerin bitti"; document.getElementById("kcFailOverlay").classList.add("show"); return 1; })()', 900]]) },
+  'suzul-duraklat': { ac: 'Suzul duraklat menusu', adim: kart('cardAtes', 'window.AtesBocegiOyun').concat([['(function(){  document.getElementById("abDuraklat").classList.add("show"); return 1; })()', 900]]) },
+  'suzul-secim':    { ac: 'Karanlikta Suzul giris, bolge secimli (Bolge 3e ulasilmis)', adim: [['localStorage.setItem("ait_suzul_bolge", JSON.stringify({ v: 1, enYuksek: 3, son: 2 })), location.reload(), 1', 2500],
+                      ['bekle:document.readyState === "complete" && !!document.getElementById("cardAtes")', 1200]].concat(kart('cardAtes', 'window.AtesBocegiOyun'), [['1', 800]]) }
 };
 
 const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp',

@@ -592,8 +592,8 @@
     if (!oyun || !oyun.bitti || !sonKazanc) return;
     var kz = sonKazanc, rekorKirildi = kz.rekorKirildi;
     bittiBaslik.innerHTML = rekorKirildi
-      ? '<span style="color:#FFE08A">Yeni</span> <span style="color:#8FF0B4">Rekor!</span>'
-      : '<span style="color:#FF9A8A">Yer</span> <span style="color:#FFC97A">Kalmadı</span>';
+      ? '<span>Yeni</span> <span>Rekor!</span>'
+      : '<span>Yer</span> <span>Kalmadı</span>';
     var alt = 'Skorun: ' + (rekorKirildi ? '<span class="tp-over-skor">' + yaz(oyun.skor) + '</span>' : yaz(oyun.skor));
     if (oyun.tamSayisi) alt += '  ·  Tam temizlik: ' + oyun.tamSayisi;
     if (rekorKirildi) alt += '<div class="tp-over-eski">Önceki rekor: ' + yaz(kz.eskiRekor) + '</div>';
