@@ -66,7 +66,7 @@ dene('yerlesim ozelligi gecisi (transition) yalniz bilinen istisnalarda: ' + GEC
 // animasyonlaridir ve hafif modda durur (style.css HAFIF MOD).
 // (gorsel donusum E: kcCrawl, ssYolAk, yukleDon, ssoHazir kaldirildi; kalan istisnalar oyun alaninin kendi cizimi)
 // Gerekceli istisna (gorsel ince ayar): yalniz iki bolum haritasinin yolu 7-8 sn'de bir kez akar (stroke-dashoffset; SVG kesikli cizgi
-// transform ile akitilamaz). Yalniz harita ekranlari gorunurken kosar (offstage'de animation-play-state:paused), hafif / reduced-motion'da durur.
+// transform ile akitilamaz). Yalniz harita ekranlari gorunurken kosar (offstage'de js/core.js ekranUyut duraklatir; steps(): saniyede ~9 boyama), hafif / reduced-motion'da durur.
 const SONSUZ_ISTISNA = { kcYolAk: 'stroke-dashoffset (Kacis? haritasi yolu, 7 sn)', ssYolAk: 'stroke-dashoffset (Sirala Dur haritasi yolu, 8 sn)', wildPulse: 'filter', ssAkisKay: 'background-position (dokum suresince)',
   ssoBagetKar: 'karistirma suresince', ssoCalkala: 'karistirma suresince' };
 dene('sonsuz animasyonlar yalniz transform/opacity (istisnalar: ' + Object.keys(SONSUZ_ISTISNA).join(', ') + ')', () => {

@@ -48,6 +48,9 @@ Liste büyütülmez; yeni kod istisna eklemez.
    `tools/perfTest.js` tarafından buna göre denetlenir.
 9. **Tek rAF döngüsü (oyun başına), ekran dışında ve arka planda durur.** Oyun ekranı `offstage` olunca ve
    `visibilitychange` (gizli) olunca döngü durur; `setInterval` yalnız ekran açıkken (market sayacı).
+   Sahne dışı ekranın sonsuz CSS animasyonları `js/core.js` `ekranUyut` ile duraklatılır (content-visibility:hidden altında CSS
+   `animation-play-state` işlenmez), ekran geri gelince sürer. İstisna: gizli FPS göstergesi (`js/fpsGosterge.js`) yalnız açıkken
+   kendi rAF döngüsünü çalıştırır.
    İstisna: `js/kalite.js` sessiz otomatik koruma için tek kısa rAF döngüsü çalıştırabilir (bölüm 2): yalnız oyuncu etkinken
    (dokunma / tuş, `Kalite.olc()`, Süzül'ün `Kalite.nabiz()`'i) başlar, 4 sn etkinlik yoksa ve sayfa gizlenince durur; kare başına
    yalnız birkaç sayı günceller (bellek ayırmaz, DOM'a dokunmaz). Bayrak açıksa, kullanıcı anahtarı bu oturumda kapattıysa ya da

@@ -493,12 +493,12 @@
   const SES_BOS_MS = 30;
   function sesIsit(d){
     if(uiAudioCtx || settings.sfx <= 0) return;
-    if(d && d.timeRemaining() < SES_BOS_MS){ window.requestIdleCallback(sesIsit); return; }
+    if(document.hidden || d.timeRemaining() < SES_BOS_MS){ window.requestIdleCallback(sesIsit); return; }   // gizliyken de beklenir
     try{ ensureUiAudio(); }catch(e){ /* ses yok: ilk seste yeniden denenir */ }
   }
   function ilkDokunus(){
     window.removeEventListener('pointerdown', ilkDokunus, true); window.removeEventListener('keydown', ilkDokunus, true);
-    if(window.requestIdleCallback) window.requestIdleCallback(sesIsit); else setTimeout(sesIsit, 1500);
+    if(window.requestIdleCallback) window.requestIdleCallback(sesIsit);   // yoksa (Safari) on isitma yok: eskisi gibi ilk seste
   }
   window.addEventListener('pointerdown', ilkDokunus, true); window.addEventListener('keydown', ilkDokunus, true);
   function playPreviewTone(volumePercent){

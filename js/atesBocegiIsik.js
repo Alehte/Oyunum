@@ -248,9 +248,7 @@
     onekBoyu: function (yol, onekD) {
       var d = yol.getAttribute('d');
       yol.setAttribute('d', onekD);
-      var L = yol.getTotalLength();
-      yol.setAttribute('d', d);
-      return L;
+      try { return yol.getTotalLength(); } finally { yol.setAttribute('d', d); }
     },
 
     yolBoyu: function (yol, x, y) {
