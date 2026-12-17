@@ -468,11 +468,18 @@
   function ensureUiAudio(){ if(!uiAudioCtx){ uiAudioCtx = new (window.AudioContext||window.webkitAudioContext)(); } if(uiAudioCtx.state === 'suspended'){ uiAudioCtx.resume(); } return uiAudioCtx; }
   // Ses baglamini onceden kur: AudioContext olusturmak pahali (ses aygiti acilir; perfOlc suzul-b5 4x: ~150 ms tek uzun gorev) ve ilk
   // ses cogu zaman oyunun ortasinda (Suzul'de ilk toz) caliyordu: tek seferlik takilma. Ilk kullanici dokunusundan sonra (otomatik
-  // oynatma izni o andan gecerli) tarayici bos kaldiginda kurulur; ses kapaliysa (sfx 0) hic kurulmaz. Ses ve ayarlar ayni.
-  function sesIsit(){ if(uiAudioCtx || settings.sfx <= 0) return; try{ ensureUiAudio(); }catch(e){ /* ses yok: ilk seste yeniden denenir */ } }
+  // oynatma izni o andan gecerli) sayfa GERCEKTEN bostayken kurulur: bos zaman dilimi >= 30 ms (kare uretilmiyor; kaydirma / animasyon /
+  // oyun dongusu surerken dilimler kisa, beklenir; zorlanmaz). O an gelmeden ses calarsa eskisi gibi ilk seste kurulur. Ses kapaliysa
+  // (sfx 0) hic kurulmaz. Sesler ve ayarlar ayni.
+  const SES_BOS_MS = 30;
+  function sesIsit(d){
+    if(uiAudioCtx || settings.sfx <= 0) return;
+    if(d && d.timeRemaining() < SES_BOS_MS){ window.requestIdleCallback(sesIsit); return; }
+    try{ ensureUiAudio(); }catch(e){ /* ses yok: ilk seste yeniden denenir */ }
+  }
   function ilkDokunus(){
     window.removeEventListener('pointerdown', ilkDokunus, true); window.removeEventListener('keydown', ilkDokunus, true);
-    if(window.requestIdleCallback) window.requestIdleCallback(sesIsit, { timeout: 4000 }); else setTimeout(sesIsit, 1500);
+    if(window.requestIdleCallback) window.requestIdleCallback(sesIsit); else setTimeout(sesIsit, 1500);
   }
   window.addEventListener('pointerdown', ilkDokunus, true); window.addEventListener('keydown', ilkDokunus, true);
   function playPreviewTone(volumePercent){

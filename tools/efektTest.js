@@ -1544,7 +1544,7 @@ async function entegrasyon() {
       assert.strictEqual(await deger('__acSay'), 1, 'oyun sesi yeni baglam acti');
       assert.strictEqual(await deger('AppFX.ses() === AppFX.ses()'), true);
       await ac('yuksek', 'cardHedef2048', 'window.Game2048', null);   // yeni sayfa: 2048 sesi ortak baglami kullanir
-      await deger(SAR); await deger(DOKUN); await bekle('__acSay === 1', { ad: '2048 sayfasinda ortak baglam' });
+      await deger(SAR); await deger('AppFX.ses(), 1'); assert.strictEqual(await deger('__acSay'), 1);   // ortak baglam (bosluk beklenmeden)
       await deger('Game2048.start(5); slideForward("boards2048","game2048"); 1'); await gecis('boards2048', 'game2048');
       // hedef karo (1024 + 1024 -> 2048, 5x5 hedefi): kutlama sesi playWinSound (3 nota, en gec 180 ms sonra)
       await deger('Game2048._test.temizle(); Game2048._test.karoKoy(0,0,1024); Game2048._test.karoKoy(0,1,1024); Game2048._test.hamle("left"); 1');
