@@ -843,7 +843,7 @@
     // kaydedildi; pencere yalnizca secim icin.
     const KUTLAMA_GECIKME = 1500;
     function parcaTemizle(){ tileLayer.querySelectorAll('.tile-parca').forEach(p => p.remove()); }
-    const KONFETI_RENK = ['#2FE07A', '#FBE7AE', '#7FE6DC', '#F0C25C', '#CFFFE2', '#8FF7B8'];
+    const KONFETI_RENK = ['#C4A5FF', '#FBE7AE', '#E5D9FF', '#F0C25C', '#9B7DE8', '#FFFFFF'];   // oyunun rengi (mor) + altin
     function hedefParla(karo){
       const el = karo && domTiles.get(karo.id);
       if(!el) return;

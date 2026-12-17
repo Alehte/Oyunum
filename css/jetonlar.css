@@ -100,7 +100,17 @@
   --cam-neon:var(--vurgu); --cam-neon-parla:var(--parilti-2);
   /* ekran vurgusundan türeyen: kart / satır odaklanınca açılan ışık (yalnız opacity) ve odak halkası */
   --odak-halka:2px solid var(--vurgu);
-  /* oyun rengi ışığı: ekranın üstünden tek radial-gradient (yalnız bu ışık; opacity ile açılır / sabit) */
-  --oyun-isik:radial-gradient(ellipse 90% 55% at 50% 0%, rgb(var(--vurgu-rgb) / .26), rgb(var(--vurgu-rgb) / 0) 70%);
+  /* OYUN IŞIĞI (tek kaynak, docs/GORSEL-DIL.md bölüm 9): oyun ekranı yalnız --oyun-renk verir (rgb üçlüsü; varsayılan ekran vurgusu).
+     Işık ekranın üstünden gelir, ekran genişliğinden geniş bir elipsle kenarlara doğru yavaşça söner: çok duraklı düşüş
+     (yaklaşık üstel), görünür sınır / bant yok. Izgara da aynı renkte (başka renk sızmaz); altta vinyet. Yalnız arka plan
+     katmanı: hareket yok, kare maliyeti yok. Hafif kipte ızgara kalkar, ışık kalır. */
+  --oyun-renk:var(--vurgu-rgb);
+  --oyun-isik:radial-gradient(ellipse 150% 64% at 50% -4%,
+    rgb(var(--oyun-renk) / .26) 0%, rgb(var(--oyun-renk) / .185) 16%, rgb(var(--oyun-renk) / .115) 33%,
+    rgb(var(--oyun-renk) / .06) 51%, rgb(var(--oyun-renk) / .024) 70%, rgb(var(--oyun-renk) / .006) 86%, rgb(var(--oyun-renk) / 0) 100%);
+  --zemin-izgara-oyun:
+    linear-gradient(to right, rgb(var(--oyun-renk) / .04) 1px, transparent 1px) 0 0 / var(--izgara-boy) var(--izgara-boy),
+    linear-gradient(to bottom, rgb(var(--oyun-renk) / .04) 1px, transparent 1px) 0 0 / var(--izgara-boy) var(--izgara-boy),
+    radial-gradient(ellipse 120% 85% at 50% 40%, rgb(6 10 20 / 0) 0%, rgb(6 10 20 / .55) 100%);
   --uyan-isik:radial-gradient(ellipse 90% 140% at 50% 0%, rgb(var(--vurgu-rgb) / .16), rgb(var(--vurgu-rgb) / 0) 70%);
 }

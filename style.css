@@ -662,29 +662,31 @@
   .board{
     --gap:clamp(2px, calc(30px / var(--grid-size)), 6px);
     --pad:clamp(4px, calc(40px / var(--grid-size)), 8px);
-    position:relative; background:var(--board-bg); box-shadow:inset 0 0 0 1px rgba(255,255,255,.05), 0 0 30px -10px rgb(var(--t-glow, 47 224 122) / .25); border-radius:16px; padding:var(--pad); display:grid; grid-template-columns:repeat(var(--grid-size), 1fr); grid-template-rows:repeat(var(--grid-size), 1fr); gap:var(--gap); aspect-ratio:1/1; touch-action:none; user-select:none;}
+    position:relative; background:var(--board-bg); box-shadow:inset 0 0 0 1px rgba(255,255,255,.05), 0 0 30px -10px rgb(var(--tema-glow, var(--oyun-2048-rgb)) / .25); border-radius:16px; padding:var(--pad); display:grid; grid-template-columns:repeat(var(--grid-size), 1fr); grid-template-rows:repeat(var(--grid-size), 1fr); gap:var(--gap); aspect-ratio:1/1; touch-action:none; user-select:none;}
   .cell-bg{background:var(--cell-empty); border-radius:clamp(3px, calc(35px / var(--grid-size)), 7px); box-shadow:inset 0 0 0 1px rgba(255,255,255,.03);}
   .tile-layer{position:absolute; inset:var(--pad); pointer-events:none;}
   .tile{position:absolute; top:0; left:0; display:flex; align-items:center; justify-content:center;
     border-radius:clamp(3px, calc(35px / var(--grid-size)), 7px);
     font-family:'Fredoka', sans-serif; font-weight:600; font-variant-numeric:tabular-nums;
     transition:translate .13s ease, background .13s ease, color .13s ease; will-change:translate;
-    --g:1.3; --ts:0; --t-bg:#3DF58C; --t-fg:#04240F; --t-glow:47 224 122;
+    --g:1.3; --ts:0; --t-bg:#D3BBFF; --t-fg:#1A0F33; --t-glow:196 165 255;
     background:var(--t-bg); color:var(--t-fg);
     box-shadow:inset 0 0 0 1.5px rgb(var(--t-glow) / min(calc(var(--g) + .25), 1)),
                0 0 calc(6px + var(--g) * 16px) rgb(var(--t-glow) / calc(var(--g) * .55));
     text-shadow:0 0 calc(4px + var(--g) * 8px) rgb(var(--t-glow) / calc(var(--g) * var(--ts) * .9));}
-  .tile[data-v="2"]   {--g:.18; --ts:1; --t-bg:#16281F; --t-fg:#7FE8A8;}
-  .tile[data-v="4"]   {--g:.24; --ts:1; --t-bg:#173420; --t-fg:#8CF0B2;}
-  .tile[data-v="8"]   {--g:.30; --ts:1; --t-bg:#184023; --t-fg:#98F7BC;}
-  .tile[data-v="16"]  {--g:.36; --ts:1; --t-bg:#184D26; --t-fg:#A4FFC6;}
-  .tile[data-v="32"]  {--g:.44; --ts:1; --t-bg:#175B2B; --t-fg:#B0FFD0;}
-  .tile[data-v="64"]  {--g:.52; --ts:1; --t-bg:#146A31; --t-fg:#BEFFDA;}
-  .tile[data-v="128"] {--g:.60; --ts:1; --t-bg:#107A37; --t-fg:#CCFFE4;}
-  .tile[data-v="256"] {--g:.70; --ts:1; --t-bg:#0B8B3E; --t-fg:#010A05;}
-  .tile[data-v="512"] {--g:.80; --ts:1; --t-bg:#079D46; --t-fg:#02230F;}
-  .tile[data-v="1024"]{--g:.90; --ts:1; --t-bg:#06B152; --t-fg:#012712;}
-  .tile[data-v="2048"]{--g:1.15; --t-bg:#2FE07A; --t-fg:#04240F;}
+  /* varsayilan karo paleti: oyunun rengi (mor, --oyun-2048 #C4A5FF). Koyu morda acik yazi, 256'dan itibaren acik lavanta
+     zeminde koyu yazi (yazi kontrasti her karoda >= 7:1). Eski yesil palet gece dili oncesinden kalmaydi. */
+  .tile[data-v="2"]   {--g:.18; --ts:1; --t-bg:#1D1832; --t-fg:#C7B3FF;}
+  .tile[data-v="4"]   {--g:.24; --ts:1; --t-bg:#221A3D; --t-fg:#CFBDFF;}
+  .tile[data-v="8"]   {--g:.30; --ts:1; --t-bg:#291C4A; --t-fg:#D7C7FF;}
+  .tile[data-v="16"]  {--g:.36; --ts:1; --t-bg:#311E58; --t-fg:#DFD2FF;}
+  .tile[data-v="32"]  {--g:.44; --ts:1; --t-bg:#3A2068; --t-fg:#E7DCFF;}
+  .tile[data-v="64"]  {--g:.52; --ts:1; --t-bg:#44237B; --t-fg:#EEE6FF;}
+  .tile[data-v="128"] {--g:.60; --ts:1; --t-bg:#4F278F; --t-fg:#F5F0FF;}
+  .tile[data-v="256"] {--g:.70; --ts:1; --t-bg:#A68AF0; --t-fg:#0B041E;}
+  .tile[data-v="512"] {--g:.80; --ts:1; --t-bg:#AC91F0; --t-fg:#120829;}
+  .tile[data-v="1024"]{--g:.90; --ts:1; --t-bg:#BBA2F8; --t-fg:#150A2E;}
+  .tile[data-v="2048"]{--g:1.15; --t-bg:#D3BBFF; --t-fg:#1A0F33;}
   .tile[data-v="wild"]{--t-bg:#F0C25C; --t-fg:#2A1E08; --g:0; --ts:0;
     box-shadow:inset 0 0 0 2px rgb(255 220 130 / .95), 0 0 calc(10px + 14px) rgb(255 200 90 / .6);
     animation:wildPulse 1.4s ease-in-out infinite;}
@@ -2018,7 +2020,7 @@
   .board.temali .tile[data-v="wall"]{--t-bg:var(--tv-duvarb);--t-fg:var(--tv-duvarf);}
   /* .tile kendi --t-glow'unu tanimladigi icin tahtadaki deger ona ulasmaz;
      tema rengi --tema-glow ile tasinir. */
-  .board.temali .tile{--t-glow:var(--tema-glow, 47 224 122);}
+  .board.temali .tile{--t-glow:var(--tema-glow, 196 165 255);}
   /* acik zeminli temalarda (Cini, Sedef) parlayan halka agir durur;
      ince koyu bir cerceve daha temiz. */
   .board.temali[data-koyuluk="acik"] .tile{box-shadow:inset 0 0 0 1.3px rgb(0 0 0 / .16); text-shadow:none;}
@@ -2595,15 +2597,15 @@ html[data-hafif="1"] .mk-kart:not(.secili)::before{opacity:0;}
    - Zemin: statik ızgara + ekranın üstünden TEK radial-gradient ışık. Süzülen / yağan dekor katmanları (orman, yağmur, yıldız, yaprak) kapalı.
    - Oyun alanının kendi çizimi (tahta, tuval, parçalar) dokunulmaz; yalnız çevresindeki kabuk.
    ======================================================= */
-:is(#screen-2048-boards, #screen-game-2048){--vurgu:var(--oyun-2048); --vurgu-rgb:var(--oyun-2048-rgb); --vurgu-yazi:var(--oyun-2048-yazi);}
-:is(#screen-kacis-mode, #screen-kacis-ozel, #screen-kacis-levels, #screen-kacis-level1){--vurgu:var(--oyun-kacis); --vurgu-rgb:var(--oyun-kacis-rgb); --vurgu-yazi:var(--oyun-kacis-yazi);}
-#screen-tempo{--vurgu:var(--oyun-tempo); --vurgu-rgb:var(--oyun-tempo-rgb); --vurgu-yazi:var(--oyun-tempo-yazi);}
-:is(#screen-susirala-mode, #screen-susirala-harita, #screen-susirala-oyun, #screen-susirala-ozelharita, #screen-susirala-ozeloyun){--vurgu:var(--oyun-sirala); --vurgu-rgb:var(--oyun-sirala-rgb); --vurgu-yazi:var(--oyun-sirala-yazi);}
-#screen-ates{--vurgu:var(--oyun-ates); --vurgu-rgb:var(--oyun-ates-rgb); --vurgu-yazi:var(--oyun-ates-yazi);}
+:is(#screen-2048-boards, #screen-game-2048){--vurgu:var(--oyun-2048); --vurgu-rgb:var(--oyun-2048-rgb); --vurgu-yazi:var(--oyun-2048-yazi); --oyun-renk:var(--oyun-2048-rgb);}
+:is(#screen-kacis-mode, #screen-kacis-ozel, #screen-kacis-levels, #screen-kacis-level1){--vurgu:var(--oyun-kacis); --vurgu-rgb:var(--oyun-kacis-rgb); --vurgu-yazi:var(--oyun-kacis-yazi); --oyun-renk:var(--oyun-kacis-rgb);}
+#screen-tempo{--vurgu:var(--oyun-tempo); --vurgu-rgb:var(--oyun-tempo-rgb); --vurgu-yazi:var(--oyun-tempo-yazi); --oyun-renk:var(--oyun-tempo-rgb);}
+:is(#screen-susirala-mode, #screen-susirala-harita, #screen-susirala-oyun, #screen-susirala-ozelharita, #screen-susirala-ozeloyun){--vurgu:var(--oyun-sirala); --vurgu-rgb:var(--oyun-sirala-rgb); --vurgu-yazi:var(--oyun-sirala-yazi); --oyun-renk:var(--oyun-sirala-rgb);}
+#screen-ates{--vurgu:var(--oyun-ates); --vurgu-rgb:var(--oyun-ates-rgb); --vurgu-yazi:var(--oyun-ates-yazi); --oyun-renk:var(--oyun-ates-rgb);}
 
 :is(#screen-2048-boards, #screen-game-2048, #screen-tempo, #screen-ates, #screen-kacis-mode, #screen-kacis-ozel, #screen-kacis-levels, #screen-kacis-level1,
     #screen-susirala-mode, #screen-susirala-harita, #screen-susirala-oyun, #screen-susirala-ozelharita, #screen-susirala-ozeloyun){
-  background:var(--oyun-isik), var(--zemin-izgara), var(--gece);}
+  background:var(--oyun-isik), var(--zemin-izgara-oyun), var(--gece);}   /* oyun ışığı bileşeni (css/jetonlar.css): ışık + ızgara oyunun renginde */
 .kc-jungle, .kc-rain, .ss-cel, .ss-yildizlar, .leaf-corner{display:none;}
 
 /* ortak geri düğmesi (44 px, --yuzey, odak halkası): tüm ekranlar */
