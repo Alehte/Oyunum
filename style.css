@@ -263,7 +263,7 @@
   .sheet-alt a{color:var(--vurgu); font-size:var(--fs-govde); font-weight:500; text-decoration:none; padding:var(--s-2) var(--s-4); border-radius:var(--r-tam); border:1px solid var(--cam-kenar);
     transition:transform .09s ease, opacity .09s ease;}
   .sheet-alt a:active{transform:scale(.94);}
-  .sheet-surum{opacity:.7; font-variant-numeric:tabular-nums;}
+  .sheet-surum{opacity:.7; font-variant-numeric:tabular-nums; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;}   /* 7 dokunus: FPS gostergesi (js/fpsGosterge.js) */
   .reklam-gizlilik-btn{font-family:inherit; font-size:var(--fs-govde); font-weight:500; color:var(--yazi-1); cursor:pointer; min-height:44px; padding:0 var(--s-4); border-radius:var(--r-md);
     background:var(--cam-zemin); border:1px solid var(--cam-kenar-guclu); box-shadow:var(--cam-golge); transition:transform .09s ease, opacity .09s ease;}
   .reklam-gizlilik-btn:active{transform:scale(.94);}
@@ -2407,7 +2407,7 @@
   .phone.reduced-motion .ss-sikisti{animation:none;}
   @media (prefers-reduced-motion: reduce){ .ss-sikisti{animation:none;} }
 
-/* === GELISTIRME: FPS GOSTERGESI (js/fpsGosterge.js; yalniz yerel adreste ?fps=1) === */
+/* === FPS GOSTERGESI (js/fpsGosterge.js; Ayarlar surum yazisina 7 dokunus, ya da yalniz yerel adreste ?fps=1) === */
   .fps-gosterge{position:fixed; left:calc(4px + env(safe-area-inset-left, 0px)); top:calc(4px + env(safe-area-inset-top, 0px));
     z-index:2147483000; pointer-events:none; padding:3px 7px; border-radius:6px; background:rgba(0,0,0,.72); color:#7CFC9A;
     font:600 11px/1.3 ui-monospace, Consolas, monospace; white-space:pre; contain:layout paint;}

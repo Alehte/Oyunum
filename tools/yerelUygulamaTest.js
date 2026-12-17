@@ -5,7 +5,7 @@
 //   js/kalite.js        ?kalite zorlamasi (hafif bayragi), ?kaliteOlc (otomasyon altinda otomatik koruma olcumu)
 //   js/hedef2048.js     Game2048._test
 //   js/atesBocegiOyun.js ?enYuksekBolge kaydi, window.bolgeGit (atesBocegi.js de gercek; DOM her ozelligi kabul eden vekil nesne)
-//   js/fpsGosterge.js   ?fps=1 (gosterge dugumu / rAF)
+//   js/fpsGosterge.js   ?fps=1 (gosterge dugumu / rAF); gizli 7 dokunus ise her yerde calisir
 //   js/core.js          ?gelistirme (AppGelistirme + kayitli eski deger)
 //   index.html          servis calisani kaydi betigi (sayfadan kesilir, sahte navigator ile calistirilir)
 // Sinir: DOM vekil nesnedir (her ozellik / cagri yeni vekil doner); 2048 ve Suzul'un yalniz yukleme ani denenir, oyun akisi degil.
@@ -137,6 +137,45 @@ DURUMLAR.forEach(([ad, yerel]) => dene('fps ' + ad + ': ?fps=1 ' + (yerel ? 'gos
   assert.strictEqual(dugum, yerel ? 0 : 1, 'gosterge dugumu');
   assert.strictEqual(raf, yerel ? 0 : 1, 'rAF');
 }));
+
+// Gizli dokunus (Ayarlar surum yazisina 7 kez): HER YERDE calisir (yerel uygulama dahil); kapali baslar, kayit yazmaz.
+function fpsDokunusOrtam(yerel) {
+  let dugum = 0, raf = 0, saat = 1000;
+  const dinle = {};
+  const surum = { closest: s => (s === '.sheet-surum' ? surum : null) }, baska = { closest: () => null };
+  const { w, depo } = pencere({ yerel,
+    document: { hidden: false, body: { appendChild(e) { dugum++; e.parentNode = this; }, removeChild(e) { dugum--; e.parentNode = null; } },
+      documentElement: { getAttribute: () => null },
+      createElement: () => ({ setAttribute() {}, classList: { toggle() {} }, parentNode: null }),
+      addEventListener(t, f) { (dinle[t] = dinle[t] || []).push(f); } } });
+  w.requestAnimationFrame = () => ++raf;
+  w.performance = { now: () => saat };
+  calistir(w, ['js/fpsGosterge.js']);
+  const dokun = (hedef, ara) => { saat += ara; (dinle.click || []).forEach(f => f({ target: hedef })); };
+  return { w, depo, dokun, surum, baska, durum: () => ({ dugum, raf }) };
+}
+DURUMLAR.forEach(([ad, yerel]) => dene('fps ' + ad + ': surum yazisina 7 hizli dokunus gostergeyi acar, 7 daha kapatir; kayit yok', () => {
+  const o = fpsDokunusOrtam(yerel);
+  assert.deepStrictEqual(o.durum(), { dugum: 0, raf: 0 }, 'kapali baslar');
+  for (let i = 0; i < 6; i++) o.dokun(o.surum, 200);
+  assert.strictEqual(o.durum().dugum, 0, '6 dokunus yetmez');
+  o.dokun(o.surum, 200);
+  assert.strictEqual(o.durum().dugum, 1, '7. dokunus acar');
+  assert.ok(o.durum().raf >= 1, 'rAF basladi');
+  assert.strictEqual(o.w.FpsGosterge.acikMi(), true);
+  for (let i = 0; i < 7; i++) o.dokun(o.surum, 200);
+  assert.strictEqual(o.durum().dugum, 0, '7 dokunus daha kapatir');
+  assert.deepStrictEqual(Object.keys(o.depo), [], 'depoya yazilmadi');
+}));
+dene('fps: yavas dokunus (aralar > 700 ms) saymaz; baska ogeye dokunus sayilmaz ama seriyi bozmaz', () => {
+  const o = fpsDokunusOrtam(true);
+  for (let i = 0; i < 10; i++) o.dokun(o.surum, 900);
+  assert.strictEqual(o.durum().dugum, 0, 'yavas dokunus');
+  for (let i = 0; i < 6; i++) o.dokun(o.surum, 100);
+  o.dokun(o.baska, 100);
+  o.dokun(o.surum, 100);
+  assert.strictEqual(o.durum().dugum, 1, '7 surum dokunusu (araya baska oge girse de) acar');
+});
 
 // ---- core.js ?gelistirme ----
 DURUMLAR.forEach(([ad, yerel]) => dene('core ' + ad + ': ?gelistirme=1 ' + (yerel ? 'etkisiz, eski kayit yok sayilir' : 'acar ve kaydeder'), () => {
