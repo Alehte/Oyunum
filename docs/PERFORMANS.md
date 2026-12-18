@@ -30,13 +30,18 @@ Liste büyütülmez; yeni kod istisna eklemez.
    `content-visibility:auto` + `contain-intrinsic-size` (`.mk-izgara .mk-kart`). Sahne dışındaki ekranlar
    `content-visibility:hidden` ile stil/yerleşim ağacından çıkar (`.app-screen.offstage`); büyük ve nadir açılan
    yapılar ancak gerektiğinde kurulur (Kaçış özel bölüm ızgarası).
-   **Kaçış yılan bütçesi: yılan katmanı en çok 1200 DOM öğesi** (`kacis.js KC_YILAN_BUTCE`) **ve en çok 600 çizilen öğe**
+   **Kaçış yılan bütçesi: yılan katmanı en çok 1200 DOM öğesi** (`kacis.js KC_YILAN_BUTCE`) **ve en çok 1400 çizilen öğe**
    (`KC_CIZIM_BUTCE`, `<use>` gölge ağaçları dahil). İkisinden biri aşılırsa ayrıntı seviyesi bölüm başına otomatik düşer:
    önce desen (`orta`), sonra göz ayrıntısı (`sade`, yalın çizim); hafif kipte en az `orta`. Kafa / göz / kuyruk
    paylaşılan `<defs>` + `<use>` (docs/GORSEL-DIL.md bölüm 13).
    Ölçüm (bölüm girişi, 6x): süre DOM öğesiyle değil **çizilen öğeyle** orantılı. `<use>` DOM'u yarıya indirir ama her örnek
    gölge ağacında kopyalandığı için giriş süresini kısaltmaz (satır içi çizimle aynı ya da biraz hızlı). Bölüm 40 tam ayrıntı
-   (1244 çizilen öğe) ~190 ms, eski çizim ~100 ms; sade (393) ~140 ms. Çizim bütçesi bu ölçümle 600 seçildi.
+   (1244 çizilen öğe) ~190 ms, eski çizim ~100 ms; sade (393) ~140 ms.
+   **Giriş hedefi (6x):** eski çizimin en fazla 2 katı **ve** en fazla 250 ms. Izgara tek desene inince (aşağıda) yeniden
+   ölçüldü, tam ayrıntıda: bölüm 40 (1244 öğe) 228 ms / eski 122; bölüm 48 (1382) 207 ms / eski 133, en kötü tekrar 245;
+   bölüm 56 (1612) 253 ms (tutmuyor). Çizim bütçesi 1400: tutan en yüksek ölçülen değerin üstü, tutmayanın altı. Seviye
+   sırası tam > orta > sade; orta tam'a göre yalnız ikincil desenleri düşürür (çizim öğesi ~%4 az), asıl kazanç sade'de.
+   Dağılım (varsayılan görünüm, normal kip, 250 bölüm): tam 57, orta 6, sade 187; ilk sade bölüm 52 (68 yılan).
    Doğrulama: `node tools/yilanButceTest.js` (her bölüm x görünüm x hafif kip hesabı + en büyük bölümlerde gerçek DOM).
    **Kaçış tahtası:** ızgara tek SVG deseni (`.kc-izgara`, `kcIzgaraCiz`), dokunma tek dinleyici + hücre hesabı
    (`kcDokunulan`; eski hücre div'leriyle aynı alan, `tools/kacisDokunmaTest.js`). Hücre ölçüsü `kcAdim`ten okunur, zorunlu

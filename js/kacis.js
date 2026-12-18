@@ -74,10 +74,12 @@
     // Ayrinti seviyesi (js/yilanCiz.js AYRINTI): bolum basina bir kez secilir; iki butce de tutmalidir (docs/PERFORMANS.md kural 4):
     //  - KC_YILAN_BUTCE: yilan katmaninin DOM ogesi (kur'un kurdugu ogelerle birebir; tools/yilanButceTest.js gercek DOM'la dogrular)
     //  - KC_CIZIM_BUTCE: cizilen oge (<use> golge agaclari dahil; satir ici sayim). Bolum giris suresi bununla orantili:
-    //    olcumle ayarlandi (bolum 40, 6x: tam 1244 cizim ogesi ~190 ms, eski cizim ~100 ms; hedef eskinin en fazla 1,3 kati).
+    //    olcumle ayarlandi (6x, izgara tek desen sonrasi): hedef eskinin en fazla 2 kati VE en fazla 250 ms. Tam: bolum 40
+    //    (1244 oge) 228 ms / eski 122, bolum 48 (1382) 207 ms / eski 133 tutuyor; bolum 56 (1612) 253 ms tutmuyor. Butce:
+    //    tutan en yuksek olculen degerin ustu, tutmayanin altinda.
     // Asilirsa once desen (orta), sonra goz ayrintisi (sade) duser. Hafif kipte en az orta.
     const KC_YILAN_BUTCE = 1200, KC_TANIM_PAY = 60;   // tanim payi: paylasilan <defs> (olculen: kahraman + yilan tanimlari < 60)
-    const KC_CIZIM_BUTCE = 600;
+    const KC_CIZIM_BUTCE = 1400;
     const KC_PAYLAS = true;   // kafa / goz / kuyruk <defs> + <use> (olculen: satir ici cizim daha yavas degilse de hizli degil, DOM 2 kat)
     let kcAyrinti = 'tam', kcTanimEl = null;
     function kcAyrintiSec(){

@@ -254,7 +254,7 @@
   function ogeSayisi(s, a, korlu, paylas) {
     var n = ayrintiNo(a), sade = n >= 2, kf = s.kafa;
     var goz = 2 + (kf.iris && !sade ? 1 : 0) + (sade ? 0 : 1);                  // ak, iris, bebek, parlama
-    if (sade && !s.hedef) return 1 + 3 + 1 + goz;                               // yalin: svg, kontur / ana / sirt, kafa, goz
+    if (sade && !s.hedef) return 1 + 3 + 1 + goz;                               // yalin: svg, kontur / ana / desen (ya da sirt), kafa, goz
     var kafa = 3 + 1 + (s.vurgu ? 1 : 0) + (ISARET_OGE[kf.isaret] || 0) + 1;    // kontur, yan, ana, sirt, vurgu, isaret, burun
     var t = 1 + 5 + desenler(s, a).length + (s.vurgu ? 1 : 0) + 1;              // svg, golge / kontur / yan / ana / sirt, desen, vurgu, kafa <g>
     t += paylas ? 1 + 1 + 1 + (s.hedef ? 1 : 0)                                 // kuyruk, kafa, goz, dil: birer <use>
@@ -329,13 +329,18 @@
 
     if (yalin) {
       // YALIN (sade, kahraman disi): ayni renk ve bicim, en az oge. Kontur, kafa (kontur + ana tek path), ana govde (yan tonu
-      // kenarda kontur halkasiyla birlesir), sirt, gozler. Golge, kuyruk incelmesi, desen ve kafa susu yok; uclar yuvarlak.
-      // Kafa kontur halkasinin ustunde, ana govdenin altinda: boyun cizgisini govde orter. Kap yok: yerlesim transform'u
-      // kafa ve goz path'lerine ayri yazilir (yilan basina 7 oge).
+      // kenarda kontur halkasiyla birlesir), tek desen cizgisi, gozler. Golge, kuyruk incelmesi, ikincil desenler ve kafa susu
+      // yok; uclar yuvarlak. Kafa kontur halkasinin ustunde, ana govdenin altinda: boyun cizgisini govde orter. Kap yok:
+      // yerlesim transform'u kafa ve goz path'lerine ayri yazilir (yilan basina 7 oge).
+      // Ucuz zenginlik (oge eklemeden): sirt seridi yerine gorunumun ANA desen cizgisi (varsayilanda pul halkalari, vitrayda cam
+      // bolmeleri, lavda kabuk plakalari): gorunum kimligi sade bolumde de okunur. Gozler biraz iri (belirgin).
       cizgi(kap, s.kontur, bw + konturK, 1, 'yc-govde', null, 'round');
       ka = el('path', kap, { 'class': 'yc-kafa', d: kafaYolu(kf.sekil, k, B, H, true), style: 'fill:var(--ya);stroke:var(--yk)', 'stroke-width': f(konturK), 'paint-order': 'stroke', 'stroke-linejoin': 'round' });
       cizgi(kap, s.ana, bw, 1, 'yc-govde', null, 'round');
-      cizgi(kap, s.sirt, bw * sk, s.sirtOp, 'yc-sirt', null, 'round');
+      var d0 = s.desen[0];
+      if (d0) cizgi(kap, d0.renk, bw * d0.kal, d0.op, 'yc-desen', d0.dash, d0.uc || 'butt', d0.ofset || 0);
+      else cizgi(kap, s.sirt, bw * sk, s.sirtOp, 'yc-sirt', null, 'round');
+      gb *= 1.15;
       ka.gz = gozler(kap);
       tekKafa = true;
     } else {

@@ -158,9 +158,9 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - **Ayrıntı seviyesi** (`YilanCiz.kur(kap, {ayrinti})`): çizim aynı, büyük bölümlerde yalnız katman eksilir.
   - `tam`: bütün desen katmanları, tam göz (ak, iris, bebek, parıltı), lav koru. Market, Envanter ve küçük bölümler her zaman tam.
   - `orta`: yalnız ana desen (ilk katman; görünümün kimliği kalır). Hafif kipte en az orta.
-  - `sade` (yalın): kahraman dışındaki yılan 7 öğe: kontur, kafa (ana renk + kontur tek path), ana gövde, sırt çizgisi, göz akı ve tek bebek (görünümün iris rengi varsa onunla). Desen, gölge, yan ton, kafa süsü, burun, kuyruk inceltmesi ve göz kırpma yok; uçlar yuvarlak. Renk, kafa biçimi ve göz rengi görünümden gelir. Kahraman her seviyede tam kafa, yeşil vurgu ve dil (göz sade).
-  - Seviyeyi `kacis.js kcAyrintiSec` bölüm başına bir kez seçer. İki bütçe de tutmalı: yılan katmanının DOM öğesi ≤ 1200 ve çizilen öğe (`<use>` gölge ağaçları dahil) ≤ 600 (docs/PERFORMANS.md kural 4). Aşılırsa önce desen (`orta`), sonra göz ayrıntısı (`sade`) düşer.
-  - Sonuç (ölçümle ayarlandı): ilk ~15 bölüm tam, gerisi sade. Bölüm girişi eski çizimin en fazla ~1,3 katı ancak böyle tutuyor; tam ayrıntı yılan başına ~25 çizilen öğe (eski çizim ~4).
+  - `sade` (yalın): kahraman dışındaki yılan 7 öğe: kontur, kafa (ana renk + kontur tek path), ana gövde, **görünümün ana desen çizgisi** (sırt şeridinin yerine: varsayılanda pul halkaları, vitrayda cam bölmeleri, lavda kabuk plakaları; görünüm kimliği sade bölümde de okunur), biraz iri göz akı ve tek bebek (görünümün iris rengi varsa onunla). İkincil desenler, gölge, yan ton, kafa süsü, burun, kuyruk inceltmesi ve göz kırpma yok; uçlar yuvarlak. Renk, kafa biçimi ve göz rengi görünümden gelir. Kahraman her seviyede tam kafa, yeşil vurgu ve dil (göz sade).
+  - Seviyeyi `kacis.js kcAyrintiSec` bölüm başına bir kez seçer. İki bütçe de tutmalı: yılan katmanının DOM öğesi ≤ 1200 ve çizilen öğe (`<use>` gölge ağaçları dahil) ≤ 1400 (docs/PERFORMANS.md kural 4). Aşılırsa önce desen (`orta`), sonra göz ayrıntısı (`sade`) düşer.
+  - Sonuç (ölçümle ayarlandı, hedef 6x yavaşlatmada eski çizimin en fazla 2 katı ve en fazla 250 ms): ilk ~50 bölüm (60 yılana kadar) tam ya da orta, daha büyükler sade. Varsayılan görünümde 250 bölümden tam 57, orta 6, sade 187. Tam ayrıntı yılan başına ~23 çizilen öğe (eski çizim ~4).
   - Sayım `YilanCiz.ogeSayisi`; `tools/yilanButceTest.js` her bölüm ve görünüm için hesabı, büyük bölümlerde gerçek DOM'u doğrular.
 
 ## 14. Kaçış tahtası ve gece ormanı

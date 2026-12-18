@@ -29,7 +29,8 @@ const bas = kacis.indexOf('    function kcAyrintiSec(){'), son = bas >= 0 ? kaci
 console.log('Yilan ogesi butcesi: hesap');
 dene('kacis.js butce sabitleri (KC_YILAN_BUTCE 1200, KC_CIZIM_BUTCE) ve kcAyrintiSec var', () => {
   assert.strictEqual(BUTCE, 1200);
-  assert.ok(CIZIM > 0 && CIZIM <= BUTCE, 'cizim butcesi ' + CIZIM);
+  // cizim butcesi DOM butcesinden bagimsiz (<use> golge agaclari dahil sayilir): olcumle ayarlanir, makul aralikta kalmali
+  assert.ok(CIZIM >= BUTCE / 2 && CIZIM <= 2 * BUTCE, 'cizim butcesi ' + CIZIM);
   assert.ok(PAY > 0 && PAY < 200, 'tanim payi ' + PAY);
   assert.ok(bas >= 0 && son > bas, 'kcAyrintiSec bulunamadi');
   assert.deepStrictEqual(Array.from(YC.AYRINTILAR), ['tam', 'orta', 'sade']);
@@ -67,6 +68,11 @@ if (bas >= 0 && son > bas && sabit) {
     const tamDegil = [];
     (W.BOLUMLER || []).slice(0, 10).forEach((b, i) => gorunumler.forEach(g => { const a = sec(b.snakes, g, false); if (a !== 'tam') tamDegil.push((i + 1) + ' ' + g.id + ' ' + a); }));
     assert.deepStrictEqual(tamDegil, []);
+  });
+  dene('orta buyuklukte bolum (40, 54 yilan) tam ya da orta (butun gorunumler, normal ve hafif)', () => {
+    const sade = [], b = (W.BOLUMLER || [])[39];
+    gorunumler.forEach(g => [false, true].forEach(h => { const a = sec(b.snakes, g, h); if (a === 'sade') sade.push(g.id + (h ? ' hafif' : '')); }));
+    assert.deepStrictEqual(sade, []);
   });
   dene('seviye en dusuk gerekeni: bir ust seviye butceyi asardi', () => {
     const fazla = [];
