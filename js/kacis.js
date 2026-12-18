@@ -55,7 +55,6 @@
     let kcCurrentLevel = 1;let kcMode = 'normal';                 // 'normal' | 'ozel'
     function kcLevelSet(){ return kcMode === 'ozel' ? (window.OZEL_BOLUMLER || []) : kcLevelsData; }
     let kcUnlockedLevel = (window.AppProgress && window.AppProgress.unlocked) || 1;let kcMapScroll = {normal:null, ozel:null};   // her modun son kaydirma konumu
-    const kcDomEls = new Map(); // id -> array of segment elements (dokunma alanlari)
 
     // ---- GOVDE: her yilan TEK PARCA bir SVG; cizimi js/yilanCiz.js (oyun + Market onizlemesi ayni kaynak) ----
     // Hucre div'leri gorunmez: yalnizca dokunma alanidir. Govde, kafa (gozler dahil) ve kuyruk ucu SVG'dedir;
@@ -170,9 +169,9 @@
       g.h.kaldir(); g.svg.remove(); if(g.kor) g.kor.remove();
       kcBodyEls.delete(id);
     }
-    // bir yilanin gorunen butun parcalari (hucre div'leri + govde cizgisi)
+    // bir yilanin gorunen butun parcalari (govde SVG'si + kor katmani)
     function kcParcalar(id){
-      const els = (kcDomEls.get(id) || []).slice(), g = kcBodyEls.get(id);
+      const els = [], g = kcBodyEls.get(id);
       if(g){ els.push(g.svg); if(g.kor) els.push(g.kor); }
       return els;
     }
@@ -433,8 +432,25 @@
       const h = (availH - KC_CHROME - (rows-1)*KC_GAP) / rows;
       return Math.min(w, h);
     }
+    // Izgara: hucre basina div yerine TEK <svg> deseni (pattern). Hucre boyu, aralik (KC_GAP), dolgu ve kose yaricapi
+    // eski .kc-cell-bg ile ayni; konumlar CSS grid izlerinin yerine adim (hucre + aralik) ile hesaplanir.
+    // kcAdim: yilan cizimi, dokunma hesabi ve kaydirma bu tek kaynaktan olcer (eskiden hucre div'lerinin
+    // getBoundingClientRect'i: her olcumde zorunlu yerlesim).
+    let kcAdim = 0, kcIzgaraEl = null;
+    function kcIzgaraCiz(cell){
+      if(!kcIzgaraEl || !kcIzgaraEl.isConnected){
+        kcIzgaraEl = document.createElementNS(KC_NS, 'svg');
+        kcIzgaraEl.setAttribute('class', 'kc-izgara');
+        kcIzgaraEl.setAttribute('aria-hidden', 'true');
+        kcIzgaraEl.innerHTML = '<defs><pattern id="kcIzgaraDesen" patternUnits="userSpaceOnUse" x="0" y="0"><rect/></pattern></defs><rect width="100%" height="100%" fill="url(#kcIzgaraDesen)"/>';
+        kcBoardEl.insertBefore(kcIzgaraEl, kcSnakeLayerEl);
+      }
+      const p = kcIzgaraEl.querySelector('pattern'), r = p.firstChild;
+      p.setAttribute('width', kcAdim); p.setAttribute('height', kcAdim);
+      r.setAttribute('width', cell); r.setAttribute('height', cell);
+      r.setAttribute('rx', (cell * 0.24).toFixed(2));
+    }
     function buildKcCells(){
-      kcBoardEl.querySelectorAll('.kc-cell-bg').forEach(el => el.remove());
       const wrap = document.querySelector('.kc-board-wrap');
       const cs = getComputedStyle(wrap);
       const availW = wrap.clientWidth  - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -469,11 +485,9 @@
       kcBoardEl.style.aspectRatio = 'auto';
       kcBoardEl.style.width  = gw + 'px';
       kcBoardEl.style.height = gh + 'px';
-      kcBoardEl.style.gridTemplateColumns = 'repeat(' + KC_COLS + ', ' + cell.toFixed(2) + 'px)';
-      kcBoardEl.style.gridTemplateRows    = 'repeat(' + KC_ROWS + ', ' + cell.toFixed(2) + 'px)';
-      const frag = document.createDocumentFragment();
-      for(let i=0;i<KC_COLS*KC_ROWS;i++){ const d=document.createElement('div'); d.className='kc-cell-bg'; frag.appendChild(d); }
-      kcBoardEl.insertBefore(frag, kcSnakeLayerEl);
+      const hucre = parseFloat(cell.toFixed(2));        // eski grid izi: cell.toFixed(2) px
+      kcAdim = hucre + KC_GAP;
+      kcIzgaraCiz(hucre);
       kcApplyZoom();          // ekran döndürme/yeniden boyutlanmada kutu da güncellensin
     }
     // Tahta ekrandan tasiyorsa yesil yilani görüs alanina getir
@@ -866,13 +880,39 @@
       paintBigText(document.getElementById('kcFailText'), txt, KC_FAIL_GRAD);
       document.getElementById('kcFailOverlay').classList.add('show');
     }
-    function kcMeasure(){
-      const cells = kcBoardEl.querySelectorAll('.kc-cell-bg');
-      const r0 = cells[0].getBoundingClientRect();
-      const r1 = cells[1].getBoundingClientRect();
-      const rBelow = cells[KC_COLS].getBoundingClientRect();
-      const z = kcZoom || 1;
-      return { stepX: (r1.left - r0.left) / z, stepY: (rBelow.top - r0.top) / z };
+    function kcMeasure(){ return { stepX: kcAdim, stepY: kcAdim }; }   // olceksiz (yakinlastirma haric) adim
+    // Bir hucrenin (yilanin i. hucresi) dokunma kutusu, yilan katmani koordinatinda. Eski hucre div'iyle ayni:
+    // (adim - aralik) kare; ayni yilanin ardisik komsusuna dogru KC_GAP uzar (govde kesintisiz dokunulur).
+    function kcHucreKutu(s, i, stepX, stepY){
+      const [r,c] = s.cells[i];
+      let left = c*stepX, top = r*stepY, width = stepX-KC_GAP, height = stepY-KC_GAP;
+      [s.cells[i-1], s.cells[i+1]].forEach(n => {
+        if(!n) return;
+        const [nr,nc] = n;
+        if(nr===r && nc===c-1){ left -= KC_GAP; width += KC_GAP; }
+        else if(nr===r && nc===c+1){ width += KC_GAP; }
+        else if(nc===c && nr===r-1){ top -= KC_GAP; height += KC_GAP; }
+        else if(nc===c && nr===r+1){ height += KC_GAP; }
+      });
+      return { left, top, width, height };
+    }
+    // Dokunma: hucre div'leri yok; yilan katmaninda tek dinleyici, dokunulan noktadan hucre hesabi.
+    // Nokta, cevresindeki en cok 4 hucrenin kutusunda aranir (kutu sola / yukari KC_GAP uzayabilir).
+    function kcDokunulan(clientX, clientY){
+      if(!kcAdim) return null;
+      const R = kcSnakeLayerEl.getBoundingClientRect(), z = kcZoom || 1;
+      const x = (clientX - R.left) / z, y = (clientY - R.top) / z;
+      const c0 = Math.floor(x / kcAdim), r0 = Math.floor(y / kcAdim);
+      for(let r = r0; r <= r0 + 1; r++) for(let c = c0; c <= c0 + 1; c++){
+        for(const s of kcSnakes){
+          if(s.exiting) continue;
+          const i = s.cells.findIndex(([sr,sc]) => sr === r && sc === c);
+          if(i < 0) continue;
+          const k = kcHucreKutu(s, i, kcAdim, kcAdim);
+          if(x >= k.left && x < k.left + k.width && y >= k.top && y < k.top + k.height) return s.id;
+        }
+      }
+      return null;
     }
     // Her yılan artık BİRDEN FAZLA hücreden oluşabilir (kırık şekiller).
     // Her hücre kendi bölümünü (segment) render eder; aynı yılana ait komşu
@@ -884,48 +924,7 @@
       kcSnakes.forEach((s, si) => {
         if(s.exiting) return;
         if(s._sira === undefined) s._sira = si;      // tema renk sirasi: bolum boyunca sabit
-        kcGovdeCiz(s, stepX, stepY);
-        let els = kcDomEls.get(s.id);
-        if(!els){ els = []; kcDomEls.set(s.id, els); }
-        s.cells.forEach((cell, i) => {
-          const [r,c] = cell;
-          let left = c*stepX, top = r*stepY, width = stepX-KC_GAP, height = stepY-KC_GAP;
-          const prev = s.cells[i-1], next = s.cells[i+1];
-          [prev, next].forEach(n => {
-            if(!n) return;
-            const [nr,nc] = n;
-            if(nr===r && nc===c-1){ left -= KC_GAP; width += KC_GAP; }
-            else if(nr===r && nc===c+1){ width += KC_GAP; }
-            else if(nc===c && nr===r-1){ top -= KC_GAP; height += KC_GAP; }
-            else if(nc===c && nr===r+1){ height += KC_GAP; }
-          });
-          let el = els[i];
-          if(!el){
-            el = document.createElement('div');
-            el.className = 'kc-snake';
-            el.dataset.id = s.id; el.dataset.dir = s.dir;
-            kcSnakeLayerEl.appendChild(el);          // gorunmez: govdeyi kcGovdeCiz cizer
-            els[i] = el;
-          }
-          el.style.width = width+'px'; el.style.height = height+'px';
-          el.style.left = left+'px'; el.style.top = top+'px';
-        });
-        // Kahramanin her parcasi AYNI mutlak nokta (govde merkezi) etrafinda olceklenmeli,
-        // aksi halde buyurken parcalar birbirinden ayrilir.
-        if(s.isHero){
-          let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
-          els.forEach(el => {
-            const l = parseFloat(el.style.left), t = parseFloat(el.style.top);
-            const w = parseFloat(el.style.width), hh = parseFloat(el.style.height);
-            minL = Math.min(minL, l); minT = Math.min(minT, t);
-            maxR = Math.max(maxR, l + w); maxB = Math.max(maxB, t + hh);
-          });
-          const cxp = (minL + maxR) / 2, cyp = (minT + maxB) / 2;
-          els.forEach(el => {
-            el.style.transformOrigin = (cxp - parseFloat(el.style.left)).toFixed(1) + 'px ' +
-                                       (cyp - parseFloat(el.style.top)).toFixed(1) + 'px';
-          });
-        }
+        kcGovdeCiz(s, stepX, stepY);              // dokunma alani ayri oge degil: kcDokunulan
       });
     }
     function buildOccupancy(){
@@ -963,8 +962,8 @@
     function exitSnake(snake){
       snake.exiting = true;
       kcGliding++;
-      const els = kcDomEls.get(snake.id);
-      if(snake.isHero && els){
+      const cizili = kcBodyEls.has(snake.id);
+      if(snake.isHero && cizili){
         clearTimeout(heroAttentionTimer);
         kcParcalar(snake.id).forEach(el => el.classList.remove('hero-intro','hero-pulse'));
       }
@@ -972,9 +971,7 @@
       const finish = () => {
         if(finished) return;                 // ayni cikis iki kez bitirilmesin
         finished = true;
-        if(els) els.forEach(el => el.remove());
         kcGovdeSil(snake.id);
-        kcDomEls.delete(snake.id);
         kcSnakes = kcSnakes.filter(sn => sn.id !== snake.id);
         kcGliding = Math.max(0, kcGliding - 1);
         if(kcGliding === 0 && kcTapQueue.length){
@@ -997,7 +994,7 @@
           showWinCelebration(earned);
         }
       };
-      if(!els || !els.length){ finish(); return; }
+      if(!cizili || !snake.cells.length){ finish(); return; }
 
       // hareket azaltma tercihi: animasyon yerine kisa bir solma
       const reduce = document.querySelector('.phone.reduced-motion') ||
@@ -1010,7 +1007,7 @@
 
       const {stepX, stepY} = kcMeasure();
       const path = buildExitPath(snake);
-      const L = els.length;
+      const L = snake.cells.length;
       // kuyruk tahtayi terk ettiginde gövdenin tamami disaridadir
       let maxProgress = path.length - L;
       for(let p=0; p<=path.length-L; p++){
@@ -1032,8 +1029,6 @@
         svg.style.cssText = 'left:0; top:0; width:100%; height:100%; z-index:8;';
         kcSnakeLayerEl.appendChild(svg);
         const yh = window.YilanCiz.kur(svg, { k: TH, stil: kcStil(snake), tanim: kcTanim(), paylas: KC_PAYLAS, ayrinti: kcAyrinti });
-        // hucre div'leri (dokunma alanlari) gizlenir: gozler dahil butun yilan SVG'dedir
-        els.forEach(el => { el.classList.add('kc-glide'); el.style.display = 'none'; });
 
         let dur = Math.max(360, (maxProgress / KC_GLIDE_SPEED) * 1000);
         if(!isFinite(dur) || dur <= 0) dur = 600;
@@ -1124,8 +1119,8 @@
       }
     }
     kcSnakeLayerEl.addEventListener('click', (e) => {
-      const target = e.target.closest('.kc-snake');
-      if(target) handleSnakeTap(target.dataset.id);
+      const id = kcDokunulan(e.clientX, e.clientY);
+      if(id) handleSnakeTap(id);
     });
     // ---- BASILI TUT: cikis yolunu gosteren ok ----
     // Yesil = yol acik (tahta kenarina kadar), yanip sonen kirmizi = onunde engel var.
@@ -1168,13 +1163,13 @@
       if(kcArrowEl) kcArrowEl.classList.remove('show', 'blocked');
     }
     kcSnakeLayerEl.addEventListener('pointerdown', (e) => {
-      const t = e.target.closest('.kc-snake');
-      if(!t) return;
+      const id = kcDokunulan(e.clientX, e.clientY);
+      if(!id) return;
       kcPressAt = { x:e.clientX, y:e.clientY };
       clearTimeout(kcPressTimer);
       kcPressTimer = setTimeout(() => {
         kcLongActive = true;
-        kcShowArrow(t.dataset.id);
+        kcShowArrow(id);
       }, 260);
     });
     function kcEndPress(){
@@ -1268,7 +1263,6 @@
       kcBodyEls.forEach(g => g.h.kaldir());   // goz kirpma / dil zamanlayicilari
       kcSnakeLayerEl.innerHTML = '';
       kcArrowEl = null;          // katman temizlendi, ok elemani da gitti
-      kcDomEls.clear();
       kcBodyEls.clear();
       const data = kcLevelSet()[n-1];
       if(!data) return;
@@ -1297,8 +1291,8 @@
       if(kcGoalEl) kcGoalEl.textContent = kcMode === 'ozel' ? 'Tüm yılanları çıkar' : 'Yeşil yılanı kurtar';
       if(kcLevelTitleEl) kcLevelTitleEl.textContent = (kcMode === 'ozel' ? 'Özel ' : 'Bölüm ') + n;
       kcResetZoom();
+      kcCenterOnHero();     // cizimden once: kaydirma yerlesimi yilanlar eklenmeden hesaplanir (adim kcAdim'dan)
       kcRenderAll();
-      kcCenterOnHero();
       kcMaybeShowSwipeHint();
       kcHideTip();
       // onceki girisin intro'su ve bekleyen 2 sn'lik gizleme zamanlayicisi yeni duruma karismasin
@@ -1561,7 +1555,16 @@
     // Iki modun harita ekrani farkli: normalde patika, ozelde sekil izgarasi.
     function kcMapKey(){ return kcMode === 'ozel' ? 'kacisOzel' : 'kacisLevels'; }
     function kcRenderMap(){ if(kcMode === 'ozel') renderOzelGrid(); else renderLevelNodes(); }
-    window.Kacis = { haritaAnahtari: kcMapKey, haritaYenile: kcRenderMap };
+    window.Kacis = { haritaAnahtari: kcMapKey, haritaYenile: kcRenderMap,
+      // salt okunur: tahtadaki yilanlar (kopya) ve bir yilanin kafa hucresinin ekran noktasi (dokunma hesabiyla ayni)
+      adim: () => kcAdim,                       // hucre + aralik (px, yakinlastirmasiz)
+      dokunulan: (x, y) => kcDokunulan(x, y),   // ekran noktasindaki yilan (dokunma hesabi), yoksa null
+      yilanlar: () => kcSnakes.filter(s => !s.exiting).map(s => ({ id: s.id, dir: s.dir, isHero: !!s.isHero, cells: s.cells.map(c => c.slice()) })),
+      dokunmaNoktasi: (id) => {
+        const s = kcSnakes.find(x => x.id === id && !x.exiting); if(!s || !kcAdim) return null;
+        const k = kcHucreKutu(s, s.cells.length - 1, kcAdim, kcAdim), R = kcSnakeLayerEl.getBoundingClientRect(), z = kcZoom || 1;
+        return { x: R.left + (k.left + k.width / 2) * z, y: R.top + (k.top + k.height / 2) * z };
+      } };
 
     // ---- MOD SECIM EKRANI (Bolumler / Ozel Bolumler) ----
     function kcOzelAcik(){ return bestHeartsFor(KC_OZEL_UNLOCK) > 0; }

@@ -168,28 +168,26 @@ window.__tempoTahta = function(){ var r = document.getElementById('tpBoard').get
 1`;
 
 // Kacis: cikabilecek yilan (bas hucresinin onunde, kendi yonunde baska / kendi parcasi yok). Yalniz olcum botu.
+// Hucre div'leri (.kc-snake) yok: yilanlar Kacis.yilanlar() (salt okunur), dokunus kafa hucresine gercek koordinatli click.
 const KACIS_BOT = `window.__kacisSec = function(atla){
-  var els = [].slice.call(document.querySelectorAll('.kc-snake')), gr = {};
-  els.forEach(function(e){ (gr[e.dataset.id] = gr[e.dataset.id] || []).push(e); });
-  var kut = function(e){ var l = parseFloat(e.style.left), t = parseFloat(e.style.top); return { l: l, t: t, r: l + parseFloat(e.style.width), b: t + parseFloat(e.style.height) }; };
-  var idler = Object.keys(gr).sort(), hero = null;
+  var Y = Kacis.yilanlar(), idler = Y.map(function(s){ return s.id; }).sort(), V = { right: [0, 1], left: [0, -1], down: [1, 0], up: [-1, 0] };
   for (var k = 0; k < idler.length; k++) {
     var id = idler[k]; if (atla[id]) continue;
-    var g = gr[id], bas = g[g.length - 1], dir = bas.dataset.dir, B = kut(bas), engel = false;
-    if (id === 'green') hero = id;
-    for (var j = 0; j < els.length && !engel; j++) {
-      var e = els[j]; if (e === bas || atla[e.dataset.id]) continue;
-      var K = kut(e), cy = (K.t + K.b) / 2, cx = (K.l + K.r) / 2;
-      if (dir === 'right') engel = cy > B.t && cy < B.b && K.l >= B.r - 1;
-      else if (dir === 'left') engel = cy > B.t && cy < B.b && K.r <= B.l + 1;
-      else if (dir === 'down') engel = cx > B.l && cx < B.r && K.t >= B.b - 1;
-      else engel = cx > B.l && cx < B.r && K.b <= B.t + 1;
+    var s = Y.filter(function(x){ return x.id === id; })[0], bas = s.cells[s.cells.length - 1], v = V[s.dir], engel = false;
+    for (var j = 0; j < Y.length && !engel; j++) {
+      if (atla[Y[j].id]) continue;
+      Y[j].cells.forEach(function(c){
+        if (Y[j].id === id && c === s.cells[s.cells.length - 1]) return;
+        var dr = c[0] - bas[0], dc = c[1] - bas[1];
+        if (v[0] === 0 ? (dr === 0 && dc * v[1] > 0) : (dc === 0 && dr * v[0] > 0)) engel = true;
+      });
     }
     if (!engel) return id;
   }
   return null;
 };
-window.__kacisDokun = function(id){ var g = document.querySelectorAll('.kc-snake[data-id="' + id + '"]'); if (!g.length) return 0; g[g.length - 1].click(); return 1; };
+window.__kacisDokun = function(id){ var p = Kacis.dokunmaNoktasi(id); if (!p) return 0;
+  document.getElementById('kcSnakeLayer').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: p.x, clientY: p.y })); return 1; };
 1`;
 
 // Suzul olcum denetleyicisi (rAF): isik/zemin korumasi; mod 'kontrol' = bas/birak ile y 45-55 araliginda,

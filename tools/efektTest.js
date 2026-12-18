@@ -1429,14 +1429,16 @@ async function entegrasyon() {
       await deger('document.getElementById("kcModeNormal").click(), 1'); await gecis('kacisMode', 'kacisLevels');
       await bekle('!!document.querySelector(".kc-node-active[data-level=\\"5\\"]")', { ad: 'Kacis haritasi' });
       await deger('document.querySelector(".kc-node-active[data-level=\\"5\\"]").click(), 1'); await gecis('kacisLevels', 'kacisLevel1');
-      await bekle('document.querySelectorAll("#kcSnakeLayer .kc-snake").length > 0', { ad: 'Kacis yilanlari kuruldu' });
+      // hucre div'leri (.kc-snake) yok: dokunma tek dinleyici + hucre hesabi (kacis.js kcDokunulan); yilan = govde SVG'si
+      await bekle('document.querySelectorAll("#kcSnakeLayer svg.kc-govde").length > 0', { ad: 'Kacis yilanlari kuruldu' });
       await animIz('#screen-kacis-level1 .kc-board-wrap');
       await deger('window.__hisArg = []; 1');
       // yilanlara sirayla dokun: ilk engelli yilanda kalp gider (engelsizler cikar)
-      const k = await deger('(function(){ var ids = []; [].forEach.call(document.querySelectorAll("#kcSnakeLayer .kc-snake"), function(e){ if (ids.indexOf(e.dataset.id) < 0) ids.push(e.dataset.id); });' +
+      // dokunus: yilanin kafa hucresine (Kacis.dokunmaNoktasi) yilan katmaninda gercek koordinatli click
+      const k = await deger('(function(){ var ids = Kacis.yilanlar().map(function(s){ return s.id; }), L = document.getElementById("kcSnakeLayer");' +
         ' function kayip(){ return document.querySelectorAll("#kcHearts .kc-heart.lost").length; }' +
-        ' for (var i = 0; i < ids.length; i++) { var el = [].filter.call(document.querySelectorAll("#kcSnakeLayer .kc-snake"), function(e){ return e.dataset.id === ids[i]; })[0]; if (!el) continue;' +
-        '  var h0 = kayip(); el.click(); if (kayip() > h0) return { kayip: 1, n: ids.length, sira: i }; } return { kayip: 0, n: ids.length }; })()');
+        ' for (var i = 0; i < ids.length; i++) { var p = Kacis.dokunmaNoktasi(ids[i]); if (!p) continue;' +
+        '  var h0 = kayip(); L.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: p.x, clientY: p.y })); if (kayip() > h0) return { kayip: 1, n: ids.length, sira: i }; } return { kayip: 0, n: ids.length }; })()');
       assert.strictEqual(k.kayip, 1, 'kalp kaybi olmadi: ' + JSON.stringify(k));
       await bekle('Efekt.hisDurum().sayac.uygulanan >= 1', { ad: 'Kacis kalp his' });
       await kare(3);

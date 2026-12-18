@@ -38,9 +38,9 @@ Liste büyütülmez; yeni kod istisna eklemez.
    gölge ağacında kopyalandığı için giriş süresini kısaltmaz (satır içi çizimle aynı ya da biraz hızlı). Bölüm 40 tam ayrıntı
    (1244 çizilen öğe) ~190 ms, eski çizim ~100 ms; sade (393) ~140 ms. Çizim bütçesi bu ölçümle 600 seçildi.
    Doğrulama: `node tools/yilanButceTest.js` (her bölüm x görünüm x hafif kip hesabı + en büyük bölümlerde gerçek DOM).
-   Not: büyük bölümlerde ızgara (35x30 = 1050 `.kc-cell-bg`) ve dokunma alanları (`.kc-snake`, 432) yılan çiziminden
-   bağımsız ~1500 öğe; bu yüzden en büyük bölümlerde görünen ekran 2000'i yılan çiziminden önce de aşıyordu (eski çizimle
-   bölüm 246: 2287). Izgarayı tek öğeye indirmek sonraki iş.
+   **Kaçış tahtası:** ızgara tek SVG deseni (`.kc-izgara`, `kcIzgaraCiz`), dokunma tek dinleyici + hücre hesabı
+   (`kcDokunulan`; eski hücre div'leriyle aynı alan, `tools/kacisDokunmaTest.js`). Hücre ölçüsü `kcAdim`ten okunur, zorunlu
+   yerleşim yok. Eskiden bölüm 246'da 1050 `.kc-cell-bg` + 432 `.kc-snake` (~1500 öğe) vardı; görünen ekran 2525 → 1033.
 5. **Kalıtılan değişkeni geniş kapsayıcıya yazma.** Tema değişkeni gibi sık değişen bir CSS özel özelliği `.phone` ya da
    `body`'ye yazılırsa bütün alt ağaç yeniden hesaplanır. Yalnız kullanan öğeye yaz; gerekiyorsa `@property ...
    {inherits:false}` ile kalıtımsız kaydet ve kullanan sözde öğede `--x:inherit` al (`--tema-ton`).

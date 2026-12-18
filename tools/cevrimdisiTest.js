@@ -654,7 +654,7 @@ async function oyunlariGez(b, o) {
     await b.deger(tikla('kcModeNormal'));
     await b.bekle(aktif('kacisLevels', 'screen-kacis-levels') + ' && !!document.querySelector("#kcPathInner .kc-node-active")', 15000, 'Kacis harita');
     await b.deger('document.querySelector("#kcPathInner .kc-node-active").click(), 1');
-    await b.bekle(aktif('kacisLevel1', 'screen-kacis-level1') + ' && document.querySelectorAll("#kcSnakeLayer .kc-snake").length > 0', 15000, 'Kacis yilanlar');
+    await b.bekle(aktif('kacisLevel1', 'screen-kacis-level1') + ' && document.querySelectorAll("#kcSnakeLayer svg.kc-govde").length > 0', 15000, 'Kacis yilanlar');
     await gorselDenetle(b);
     await b.deger(tikla('kc1BackBtn'));
     await b.bekle(aktif('kacisLevels', 'screen-kacis-levels'), 15000, 'haritaya donus');
