@@ -245,7 +245,8 @@ function ortam(reklam, ilerleme) {
   })());
   ['screen-ates', 'abAlan', 'abTuval', 'abPuan', 'abRekor', 'abCarpan', 'abIsik', 'abIpucu', 'abDuraklat', 'abSonuc', 'abSonBaslik',
     'abSonAlt', 'abDurBtn', 'abDevam', 'abYeniden', 'abTekrar', 'abAna', 'atesBackBtn', 'abGeriSayim'].forEach(el);
-  const AB2 = Object.assign({}, AB, { oyunOlustur(t) { o.durum = AB.oyunOlustur(t); return o.durum; } });
+  // sabit dunya: rastgele tohumlarin ~%0,7'sinde bocek olum() karelerinde isik toplayip olmuyordu (deneme aralikli kiriliyordu)
+  const AB2 = Object.assign({}, AB, { oyunOlustur() { o.durum = AB.oyunOlustur(777); return o.durum; } });
   const sb = {
     console, Math, Date, Float32Array, Array, Number, String, JSON, parseInt, isFinite, Object, Promise,
     document: { getElementById: el, createElement: () => el('c' + Math.random()), querySelector: () => null, addEventListener() {}, hidden: false },

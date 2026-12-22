@@ -361,14 +361,17 @@
     var sonuc = $('ssSonuc');
     if (sonuc) sonuc.classList.remove('show');
 
-    tahtaKur();
-    barYenile();
-
-    if (global.slideForward) global.slideForward('ssHarita', 'ssOyun');
+    ogreticiGizle();
+    var kur = function () {
+      tahtaKur();
+      barYenile();
+      /* 1. bolum her acilista: baslik + tek satir */
+      if (bolumNo === 1) ogreticiGoster('Her renk kendi şişesine', 'Bir şişeye, sonra dökeceğin şişeye dokun.', 3200);
+    };
+    /* gecis hemen baslar, tahta ilk karelerden sonra kurulur (js/core.js AppEkran.sonra); haritadan gelinmediyse hemen */
+    var gecti = global.slideForward && global.slideForward('ssHarita', 'ssOyun');
+    if (gecti && global.AppEkran && global.AppEkran.sonra) global.AppEkran.sonra('ssOyun', kur); else kur();
     if (global.AppGold) global.AppGold.render();
-    /* 1. bolum her acilista: baslik + tek satir */
-    if (bolumNo === 1) ogreticiGoster('Her renk kendi şişesine', 'Bir şişeye, sonra dökeceğin şişeye dokun.', 3200);
-    else ogreticiGizle();
   }
 
   function tahtaKur() {
@@ -1052,6 +1055,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
 
     function bastanBasla() {
       if (akanSayisi > 0 || !oyun) return;
+      if (kazanmaBekliyor) bolumKaydet();      /* kazanildi, kutlama gelmek uzere: kazanim yazilir, kutlama gelmez (tahtaKur bekleyeni iptal eder) */
       oyun.bastanBasla();
       secili = -1; perdeModu = false; doken = {}; dolan = {}; akanSayisi = 0;
       sikistiKapali = false; sikistiGizle();

@@ -77,7 +77,8 @@
 
   /* MOBIL TAM EKRAN: dar ekranda ya da kurulu uygulamada (PWA/TWA) telefon
      cercevesi yok; oyun ekrani kaplar. Cerceve sadece masaustu testi icin. */
-  @media (max-width:520px), (display-mode:standalone), (display-mode:fullscreen){
+  /* Android WebView display-mode bildirmez: dokunmatik cihaz (tablet) da genislige bakilmadan tam ekrandir. */
+  @media (max-width:520px), (display-mode:standalone), (display-mode:fullscreen), (hover:none) and (pointer:coarse){
     html, body{height:100%;}
     body{display:block; min-height:0; padding:0; overflow:hidden; background:#0B1220;}
     .stage{display:block; height:100%;}
@@ -86,6 +87,11 @@
       border:none; border-radius:0; box-shadow:none;
       padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
     .tp-edge, .record-fx .edge{border-radius:0;}
+  }
+  /* genis ekran (tablet, yatay telefon): oyun boydan boya gerilmez, tam boy ortali sutun */
+  @media (min-width:521px) and (display-mode:standalone), (min-width:521px) and (display-mode:fullscreen), (min-width:521px) and (hover:none) and (pointer:coarse){
+    body{background:var(--gece);}
+    .phone{width:min(100vw, max(360px, 62vh)); margin:0 auto;}
   }
 
   .screens-wrap{position:relative; flex:1; overflow:hidden;}
@@ -569,14 +575,11 @@
   @keyframes recFxFade{0%{opacity:0;} 12%{opacity:1;} 62%{opacity:1;} 100%{opacity:0;}}
   .record-fx .edge{position:absolute; inset:0; border-radius:34px;
     box-shadow:inset 0 0 26px 6px rgba(47,224,122,.9), inset 0 0 70px 22px rgba(47,224,122,.45),
-               inset 0 0 130px 46px rgba(47,224,122,.18);
-    animation:recFxPulse .75s ease-in-out 2;}
-  @keyframes recFxPulse{0%,100%{opacity:.72;} 50%{opacity:1;}}
+               inset 0 0 130px 46px rgba(47,224,122,.18);}
+  /* .edge / .core kendi animasyonunu tasimaz: sayfa acilirken sahne disi (content-visibility:hidden) ekranda kosup biten animasyon
+     yuklemelerin yarisinda kare istegini acik birakiyordu (ana ekran hic bosa dusmuyordu, pil). Isik .show ile gelir. */
   .record-fx .core{position:absolute; inset:0;
-    background:radial-gradient(circle at 50% 46%, rgba(47,224,122,.16) 0%, rgba(47,224,122,.06) 34%, rgba(47,224,122,0) 62%);
-    animation:recFxPulse .75s ease-in-out 2 .1s;}
-  .phone.reduced-motion .record-fx .edge,
-  .phone.reduced-motion .record-fx .core{animation:none;}
+    background:radial-gradient(circle at 50% 46%, rgba(47,224,122,.16) 0%, rgba(47,224,122,.06) 34%, rgba(47,224,122,0) 62%);}
 
   /* Kaldigin yerden devam sorusu */
   .resume-ask{position:absolute; inset:0; z-index:44; display:none;

@@ -201,7 +201,12 @@ async function boyutOlc(gonder, deger, sayfalar, [ad, gen, boy, dpr, mobil, kuru
   if (kirp.atmosferX !== null) kirp.atmosferSutun = (await deger('__oncesi([' + kirp.atmosferX + '])')).sutun[0];
   const g3 = await gonder('Page.captureScreenshot', { format: 'png' });
   await deger('__koru(), 1');
-  const dekor = await deger('__dekor(6)');   // en sonda: kare basina piksel okuma yavas, bomba olcumunun zamanlamasini bozmasin
+  let dekor = await deger('__dekor(6)');   // en sonda: kare basina piksel okuma yavas, bomba olcumunun zamanlamasini bozmasin
+  // olcum surerken bocek engele carpip olduyse sonme kareleri (dekor sizintisi 0'a iner) olculmustur: yeni kosuda yeniden olculur
+  for (let i = 0; i < 3 && await deger('!!window.__durum.bitti'); i++) {
+    await deger('AtesBocegiOyun.start(), __bas(true), __bas(false), __koru(), 1'); await sleep(300);
+    dekor = await deger('__koru(), __dekor(6)');
+  }
   if (kayit) {
     fs.mkdirSync(kayit, { recursive: true });
     fs.writeFileSync(path.join(kayit, 'genislik-' + ad + '-bekle.png'), Buffer.from(g1.result.data, 'base64'));

@@ -193,6 +193,7 @@ Yalnız Play'den kurulan uygulamada çalışır (Android Studio'dan kurulan APK'
 - Uygulamada servis çalışanı (service worker) kayıt edilmez, dosyalar paketin içindedir. Web/PWA sürümü aynı kalır.
 - Uygulamada geliştirme kancaları kapalıdır: `?reklamTest`, `?kalite`, `?enYuksekBolge`, `bolgeGit`,
   `Game2048._test`, `?fps`, `?gelistirme`.
+- `MainActivity` dikey ekrana kilitlidir (`android:screenOrientation="portrait"`, `manifest.json` ile aynı).
 - `AndroidManifest.xml` şunları içerir: `INTERNET` izni,
   `com.google.android.gms.permission.AD_ID` izni ve `com.google.android.gms.ads.APPLICATION_ID`
   meta-data (`@string/admob_app_id`). Play Console'da **Reklam kimliği** beyanını "Evet, reklam için kullanılıyor" yap.

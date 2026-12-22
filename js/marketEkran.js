@@ -502,8 +502,11 @@ window.MarketEkran = (function () {
   // ekran degisince (geri tusu, geri dugmesi, baska yol) bekleyen acilis iptal: zamanlayici temizlenir, ortu kapanir
   window.addEventListener('appekran', function (e) {
     if (!(e && e.detail && e.detail.ekran === 'market')) isikBirak();
-    if (acilisSonuc && !(e && e.detail && e.detail.ekran === 'market')) sonucKapat();
+    if (kuruldu && !(e && e.detail && e.detail.ekran === 'market')) { if (acilisSonuc || sonucAcik()) sonucKapat(); sayaciDurdur(); }   // market disina kart / sayac tasinmaz
   });
+
+  function sonucAcik() { return !!el.sonuc && el.sonuc.classList.contains('gorunur'); }
+  if (window.AppGeri) window.AppGeri.push(function () { if (!kuruldu || !sonucAcik()) return false; sonucKapat(); return true; });   // geri tusu once karti kapatir
 
   function sonucKapat() {
     clearTimeout(acilisId); acilisId = null; acilisSonuc = null;
@@ -833,14 +836,6 @@ window.MarketEkran = (function () {
     isikBirak();
     if (typeof slideBack === 'function') slideBack('market', 'home');
   }
-
-  // telefonun geri tusuyla cikilirsa da sayac dursun
-  window.addEventListener('popstate', function () {
-    if (sayacId) setTimeout(function () {
-      var ekran = q('screen-market');
-      if (ekran && ekran.classList.contains('offstage')) { sayaciDurdur(); sonucKapat(); }
-    }, 450);
-  });
 
   kur();
 

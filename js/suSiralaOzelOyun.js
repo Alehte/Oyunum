@@ -188,7 +188,22 @@
      1) BOLUM HARITASI — ozel bolumler icin sade izgara
      ============================================================ */
 
+  /* Oyun ekranindan cikis (geri dugmesi / geri tusu haritaCiz'dan gecer): suren dokum ve karistirma birakilir (tahtaNo), modelde bitmis
+     bolum HEMEN yazilir. Yoksa kazanim baska bolum acilinca kaybolur, suren karistirma da yeni bolumun kabina islerdi. */
+  var tahtaNo = 0, bekleyenKaris = {}, kaydedilenOyun = null;      /* bekleyenKaris: karistirmasi basladi, modele henuz islenmedi */
+  function sonra(fn, ms) { var no = tahtaNo; setTimeout(function () { if (no === tahtaNo) fn(); }, ms); }
+  function oyundanCikis() {
+    if (!oyun) return;
+    tahtaNo++;
+    Object.keys(bekleyenKaris).forEach(function (i) { oyun.karistir(Number(i)); });
+    bekleyenKaris = {};
+    if (!mesgul() && kaydedilenOyun === oyun) return;
+    doken = {}; dolan = {}; karistiran = {}; akanSayisi = 0; secili = -1;
+    if (oyun.kazandiMi()) bolumKaydet();
+  }
+
   function haritaCiz() {
+    oyundanCikis();
     otoGecisTemizle();
     sikistiGizle();
     var ic = $('ssoHaritaIzgara');
@@ -264,7 +279,7 @@
   function acilisAkisi(bolumNo) {
     ogretimKilidi = true;
     karistirButonlariYenile();
-    setTimeout(function () {
+    sonra(function () {                /* o arada cikildiysa tanitim baska bolumun ustune gelmesin */
       tanitimGoster(bolumNo, function () {
         var tanitim = oyun.bolum.profil && oyun.bolum.profil.tanitim;
         var ilkKez = !ogretimGorulen[tanitim];
@@ -291,6 +306,7 @@
   }
 
   function sifirlaDurum() {
+    tahtaNo++; bekleyenKaris = {}; kaydedilenOyun = null;
     secili = -1;
     doken = {}; dolan = {}; karistiran = {}; kutlanan = {};
     akanSayisi = 0;
@@ -919,6 +935,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
 
     var sonuc = oyun.dok(a, b);
     if (!sonuc) return;
+    kaydedilenOyun = null;               /* yeni hamle: bu oyunun sonraki zaferi yeniden yazilabilir */
     var adet = sonuc.adet;
 
     var toplam = SURE[adet] || SURE[6];
@@ -980,7 +997,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
       setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 380);
     }
 
-    setTimeout(function () {
+    sonra(function () {
       akisEl.style.height = akisBoyu(oncekiUzunluk) + 'px';
       akisEl.classList.add('show');
 
@@ -990,7 +1007,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
           akisEl.classList.remove('show');
           kaynakEl.style.transition = 'transform ' + egilme + 'ms cubic-bezier(.35,.05,.25,1)';
           kaynakEl.style.transform = '';
-          setTimeout(function () {
+          sonra(function () {
             if (akisEl.parentNode) akisEl.parentNode.removeChild(akisEl);
             kaynakEl.classList.remove('ss-dokuyor');
             kaynakEl.style.transition = '';
@@ -1021,7 +1038,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
         doldu++;
         akisEl.style.height = akisBoyu(oncekiUzunluk + doldu) + 'px';
         ses('dok', (oncekiUzunluk + doldu) / d.kaplar[b]);
-        setTimeout(birKatman, birim);
+        sonra(birKatman, birim);
       }
       birKatman();
     }, egilme);
@@ -1128,6 +1145,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     if (!kapEl) { uygulaKaristir(i); return; }
 
     karistiran[i] = true;
+    bekleyenKaris[i] = true;
     secili = -1;
     isaretleriYenile();
     barYenile();
@@ -1145,14 +1163,15 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
       baget.classList.add('bat');
     }
 
-    setTimeout(function () {
+    sonra(function () {
       if (sivilar) sivilar.classList.add('sso-karisiyor');
       ses('karistirBasla');
-      setTimeout(function () { if (karistiran[i]) ses('karistir'); }, 110);
+      sonra(function () { if (karistiran[i]) ses('karistir'); }, 110);
     }, indir);
 
     /* karisim, karistirmanin ortasinda gerceklesir */
-    setTimeout(function () {
+    sonra(function () {
+      delete bekleyenKaris[i]; kaydedilenOyun = null;
       var s = uygulaKaristir(i);
       var yeniKap = kapElemani(i);
       var yeniSivi = yeniKap && yeniKap.querySelector('.sso-sivilar');
@@ -1170,7 +1189,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
       if (s && s.camur) ses('camur');
     }, indir + karis * 0.55);
 
-    setTimeout(function () {
+    sonra(function () {
       var son = kapElemani(i);
       if (son) {
         var b2 = son.querySelector('.sso-baget');
@@ -1178,7 +1197,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
         var sv = son.querySelector('.sso-sivilar');
         if (sv) sv.classList.remove('sso-karisiyor');
       }
-      setTimeout(function () {
+      sonra(function () {
         delete karistiran[i];
         var e = kapElemani(i);
         if (e) {
@@ -1234,7 +1253,10 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
      ============================================================ */
 
   function sonKontrol() {
-    if (oyun.kazandiMi()) { sikistiGizle(); setTimeout(bolumBitti, 240); return; }
+    if (oyun.kazandiMi()) {              /* once yazilir, kutlama 240 ms sonra: arada cikis / geri al kazanimi dusurmesin */
+      var odul = bolumKaydet();
+      sikistiGizle(); sonra(function () { bolumBitti(odul); }, 240); return;
+    }
     var camur = oyun.camurluMu();
     var ilerler = !camur && (typeof oyun.ilerlemeVarMi === 'function' ? oyun.ilerlemeVarMi() : oyun.oynanabilirMi());
     if (ilerler) { sikistiKapali = false; sikistiGizle(); return; }
@@ -1245,7 +1267,10 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
   /* yildiz sayisina gore toplam altin (0..3 yildiz) */
   var YILDIZ_ODUL = [0, 15, 30, 45];
 
-  function bolumBitti() {
+  /* Yildiz, acilan bolum ve altin; ayni zafer bir kez yazilir. Donen: verilen altin */
+  function bolumKaydet() {
+    if (kaydedilenOyun === oyun) return 0;
+    kaydedilenOyun = oyun;
     var p = ilerleme();
     var no = oyun.bolum.bolumNo;
     var yildiz = oyun.yildiz();
@@ -1260,7 +1285,12 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     var odul = YILDIZ_ODUL[yildiz] - YILDIZ_ODUL[oncekiYildiz];
     if (odul > 0) { if (global.AppGold) global.AppGold.add(odul); }
     else odul = 0;
+    sonKazanilan = Math.min(TOPLAM_OZEL, no + 1);
+    return odul;
+  }
 
+  function bolumBitti(odul) {
+    var no = oyun.bolum.bolumNo, yildiz = oyun.yildiz();
     ses('kazan');
 
     var kutu = $('ssoSonuc');
@@ -1288,8 +1318,6 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     kutu.classList.add('show');
     otoGecisKur(no);
     hisVer('siralaBolum');
-
-    sonKazanilan = Math.min(TOPLAM_OZEL, no + 1);
   }
 
   /* ============================================================
@@ -1313,7 +1341,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     });
 
     function geriAl() {
-      if (!oyun || mesgul()) return;
+      if (!oyun || mesgul() || oyun.kazandiMi()) return;
       if (!oyun.geriAl()) { mesajGoster('Geri alınacak hamle yok'); return; }
       secili = -1;
       sikistiGizle();
@@ -1324,7 +1352,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     if (geri) geri.addEventListener('click', geriAl);
 
     function bastanBasla() {
-      if (!oyun || mesgul()) return;
+      if (!oyun || mesgul() || oyun.kazandiMi()) return;
       oyun.bastanBasla();
       sifirlaDurum();
       tahtaKur(); barYenile();

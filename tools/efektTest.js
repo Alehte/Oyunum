@@ -1572,16 +1572,20 @@ async function entegrasyon() {
     // surekli kare varken <= 16 ms). Duzeneksiz sayfa: ac()'in sayac enjeksiyonu kendi kare dongusunu kurar, burada kullanilmaz.
     await deneA('ekran disi: oyunlar, haritalar ve Suzul bekleyisi gezilince ana ekran bosta (kare uretilmiyor)', async () => {
       const BOS = 'new Promise(function(r){ var en = 0, n = 0; (function f(d){ if (d) en = Math.max(en, d.timeRemaining()); if (++n < 40) requestIdleCallback(f); else r(Math.round(en)); })(); })';
-      await gonder('Storage.clearDataForOrigin', { origin: koken, storageTypes: 'all' });
-      await gonder('Page.navigate', { url: koken + '/index.html?kalite=yuksek' });
-      await bekle('document.readyState === "complete" && !!window.AppProgress', { zaman: 60000, ad: 'sayfa yuklendi' }); await kare(60);
+      const yukle = async () => {
+        await gonder('Storage.clearDataForOrigin', { origin: koken, storageTypes: 'all' });
+        await gonder('Page.navigate', { url: koken + '/index.html?kalite=yuksek' });
+        await bekle('document.readyState === "complete" && !!window.AppProgress', { zaman: 60000, ad: 'sayfa yuklendi' }); await kare(60);
+      };
       // acilis / gecis isleri bitince bosa duser (en cok 15 sn); suren sonsuz animasyon varken hic dusmez
       // dongu Node tarafinda: deger() Promise'i bekler (bekle() ifadeyi esanli degerlendirir, Promise'i beklemez)
       const bosBekle = async () => { let v = -1; for (const t0 = Date.now(); Date.now() - t0 < 15000;) { v = await deger(BOS); if (typeof v === 'number' && v >= 40) break; }
         if (!(v >= 40)) suren.push(await deger('AppEkran.aktif() + ": " + document.getAnimations().filter(function(a){ return a.playState === "running"; }).map(function(a){ var t = a.effect.target; return (a.animationName || a.transitionProperty || "waapi") + "@" + (t.id || String(t.className).slice(0, 40)); }).join(",")'));
         return v; };
       const suren = [];
-      const sonuc = { taze: await bosBekle() };
+      // taze acilis dort kez: sahne disi ekranda acilista kosan sonlu animasyon (eski .record-fx recFxPulse) yuklemelerin ~%40'inda takiliyordu
+      const taze = []; for (let i = 0; i < 4; i++) { await yukle(); taze.push(await bosBekle()); }
+      const sonuc = { taze: Math.min.apply(null, taze) };
       const git = async (ifade, ekran) => { await deger(ifade + ', 1'); await bekle('AppEkran.aktif() === "' + ekran + '"', { zaman: 60000, ad: ekran }); await kare(60); };
       const eve = async ad => { for (let i = 0; i < 4 && await deger('AppEkran.aktif() !== "home"'); i++) { await deger('history.back(), 1'); await kare(40); }
         await bekle('AppEkran.aktif() === "home"', { ad: ad + ' -> home' }); await kare(60); sonuc[ad] = await bosBekle(); };
@@ -1590,10 +1594,8 @@ async function entegrasyon() {
       await git('document.getElementById("cardAtes").click()', 'ates'); await eve('suzulBekleyis');
       await git('document.getElementById("cardTempo").click()', 'tempo'); await eve('tempo');
       await git('document.getElementById("cardHedef2048").click()', 'boards2048'); await eve('h2048');
-      // 'taze' yalniz bilgi: takim icinde (onceki denemelerle ayni tarayicida) suren animasyon yokken de bosa dusmeyebiliyor (duzenek
-      // durumu; tek basina 50 ms). Iddia ziyaret sonrasi olcumlerde; eski kodda (sahne disi sonsuz animasyon) bunlar 16 ms.
-      if (!(sonuc.taze >= 40)) console.log('       bilgi: taze sayfa bos dilim ' + sonuc.taze + ' ms');
-      const mesgul = Object.keys(sonuc).filter(k => k !== 'taze' && !(typeof sonuc[k] === 'number' && sonuc[k] >= 40));
+      // eski kodda (sahne disi sonsuz animasyon) ziyaret sonrasi olcumler 16 ms
+      const mesgul = Object.keys(sonuc).filter(k => !(typeof sonuc[k] === 'number' && sonuc[k] >= 40));
       assert.deepStrictEqual(Object.keys(sonuc), ['taze', 'kacisHarita', 'siralaHarita', 'suzulBekleyis', 'tempo', 'h2048']);
       assert.deepStrictEqual(mesgul, [], 'bosta degil (en uzun bos dilim, ms): ' + JSON.stringify(sonuc) + ' suren: ' + JSON.stringify(suren));
       hataYok();

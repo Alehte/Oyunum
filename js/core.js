@@ -298,6 +298,7 @@
     _back(from, to);
     return true;
   };
+  window.AppGeri = [];       // acik penceresini kapatirsa true donen islevler (js/marketEkran.js)
   history.replaceState({s:'home'}, '');
   function handlePopstate(){
     // once ekran ici bir secim aciksa onu kapat
@@ -319,6 +320,11 @@
       history.pushState({s:aktifEkran}, '');
       return;
     }
+    if(ayarAcik){ ayarKapat(); return; }
+    // ekran ici acik pencere (market sonuc karti): once o kapanir, ekran degismez
+    if(window.AppGeri.some(fn => { try{ return fn(); }catch(e){ console.error(e); return false; } })){ history.pushState({s:aktifEkran}, ''); return; }
+    // suren gecis beklenmez, hemen bitirilir: yoksa ekran hala oyunken ikinci hizli geri uygulamadan cikariyordu
+    if(navBusy && settleDone) settleDone();
     if(navBusy){ pendingPop = handlePopstate; return; }
     handlePopstate();
   });
@@ -361,8 +367,12 @@
   updateActiveCard();
   // panel acilip kapanirken kare olcumu (js/kalite.js otomatik koruma) bekler
   function panelGecisi(){ if(window.Kalite && window.Kalite.bekle) window.Kalite.bekle(); }
-  function openSheet(){ panelGecisi(); sheet.classList.add('show'); sheetBackdrop.classList.add('show'); ayarIsik(true); }
-  function closeSheet(){ panelGecisi(); sheet.classList.remove('show'); sheetBackdrop.classList.remove('show'); ayarIsik(false); }
+  // Acik panel telefonun geri tusuyla kapanir: acilista gecmise bir kayit eklenir (yoksa ana ekranda geri tusu uygulamayi kapatiyordu),
+  // dugmeyle kapaninca kayit geri sarilir.
+  let ayarAcik = false;
+  function openSheet(){ if(ayarAcik) return; ayarAcik = true; history.pushState({s:'ayarlar'}, ''); panelGecisi(); sheet.classList.add('show'); sheetBackdrop.classList.add('show'); ayarIsik(true); }
+  function closeSheet(){ if(!ayarAcik) return; gecmisSariliyor = true; history.go(-1); ayarKapat(); }
+  function ayarKapat(){ ayarAcik = false; panelGecisi(); sheet.classList.remove('show'); sheetBackdrop.classList.remove('show'); ayarIsik(false); }
   // Ayarlar: ates bocegi AKTIF ogenin (son dokunulan satir, yoksa ilk acik anahtar) soluna konar; satira dokununca oraya gider
   let ayarSatir = null;
   function ayarIsik(ac){
@@ -626,7 +636,7 @@
   let resetArmed = false, resetTimer = null;
   resetBtn.addEventListener('click', () => {
     if(!resetArmed){
-      resetArmed = true;
+      resetArmed = performance.now();
       resetBtn.classList.add('confirm');
       resetBtn.textContent = 'Emin misin? Dokun ve sıfırla';
       resetTimer = setTimeout(() => {
@@ -634,6 +644,7 @@
       }, 4000);
       return;
     }
+    if(performance.now() - resetArmed < 700) return;     // cift dokunus onay sayilmaz: ikinci dokunus yaziyi okuduktan sonra
     clearTimeout(resetTimer);
     resetArmed = false;
     Store.del('ait_progress');

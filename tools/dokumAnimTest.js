@@ -334,19 +334,6 @@ dene('kazanma: iki es zamanli son dokum, bolumBitti tam bir kez', () => {
   assert.strictEqual(o.sayac.kayit, 1, 'cift tetik yok');
 });
 
-dene('kazanma bekleme penceresinde Bastan Basla: eski bolumBitti calismaz', () => {
-  const o = ortamKur();
-  o.baslat(D([[0, 0, 0], [0], [1, 1], []]));
-  o.dok(1, 0);
-  o.zaman.ilerle(SURE[1] + 50);    // animasyon bitti, 220ms kazanma beklemesi suruyor
-  assert.strictEqual(o.sayac.kayit, 0);
-  o.ctx.document.getElementById('ssBastanBtn').tikla();
-  o.zaman.ilerle(2000);
-  assert.strictEqual(o.sayac.kayit, 0, 'sifirlanan oyuna yildiz yazilmadi');
-  assert.ok(!o.sonucAcik());
-  o.modeleUygunMu();
-});
-
 dene('animasyon ortasinda ekrandan cikis: iptal + modele gore cizim, gec geri cagri DOM\'a dokunmaz', () => {
   const o = ortamKur();
   o.baslat(D([[0, 1, 1], [1], [0, 0], [2, 2, 2], []]));
@@ -544,6 +531,27 @@ dene('(4) zafer bekleme penceresinde cikis: tek kayit, kart yok', () => {
   tekKayit(o, y); sunumYok(o);
   o.zaman.ilerle(5000);
   tekKayit(o, y); sunumYok(o);
+});
+
+dene('kazanma bekleme penceresinde Bastan Basla: kazanim yazilir, tahta sifirlanir, eski bolumBitti calismaz', () => {
+  const o = ortamKur();
+  o.baslat(D([[0, 0, 0], [0], [1, 1], []]));
+  o.dok(1, 0);
+  const y = o.oyun.yildiz();
+  o.zaman.ilerle(SURE[1] + 50);    // animasyon bitti, 220ms kazanma beklemesi suruyor
+  assert.strictEqual(o.sayac.kayit, 0);
+  o.ctx.document.getElementById('ssBastanBtn').tikla();
+  assert.strictEqual(o.oyun.hamleSayisi, 0, 'bolum sifirlandi');
+  assert.ok(!o.oyun.kazandiMi());
+  tekKayit(o, y);                  // dokunus kazanimi dusurmez
+  o.zaman.ilerle(2000);
+  tekKayit(o, y); sunumYok(o);     // bekleyen kutlama sifirlanan oyunun ustune gelmez, ikinci kayit yok
+  o.modeleUygunMu();
+  o.oyun.durum = KAZAN();          // sifirlama gercek 1. bolume doner: yine tek dokumle kazanilan durum
+  o.dok(1, 0);
+  o.zaman.ilerle(3000);
+  assert.ok(o.sonucAcik(), 'yeniden kazaninca normal bitis');
+  assert.strictEqual(o.sayac.altinToplam, YILDIZ_ODUL[Math.max(y, o.oyun.yildiz())], 'ayni zafer iki kez odenmez');
 });
 
 dene('(5) normal bitis (kart acik) sonrasi cikis: ek odul yok', () => {

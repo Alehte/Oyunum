@@ -34,7 +34,9 @@ if (gizleArg === '1') html = html.replace('</head>', '<style>.mo-ates{display:no
 html = html.replace('<head>', '<head><base href="' + require('url').pathToFileURL(KOK + path.sep).href + '">');
 html = html.replace('</body>', '<script>window.addEventListener("load",function(){setTimeout(function(){' +
   'AppMarket.temalar().forEach(function(t){if(AppProgress.market.s.indexOf(t.id)<0)AppProgress.market.s.push(t.id)});' +
-  'MarketEkran.ac();document.querySelector("[data-mod=envanter]").click();},300)});</script></body>');
+  'MarketEkran.ac();' +
+  // vitrin gecis basladiktan sonra kurulur ve Magaza sekmesini acar (js/core.js ekranSonra); o ana dek sekme oyuncuya da kapali (.bekle)
+  '(function sekme(){if(document.getElementById("screen-market").classList.contains("bekle"))return setTimeout(sekme,20);document.querySelector("[data-mod=envanter]").click();})();},300)});</script></body>');
 fs.writeFileSync(path.join(dizin, 'sayfa.html'), html);
 const c = cp.spawn(chrome, ['--headless=new', '--disable-gpu', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(dizin, 'profil'),
   '--force-color-profile=srgb', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
