@@ -52,6 +52,7 @@ function yukle(oyunVar, katalogDegis) {
   if (oyunVar) win.AtesBocegiOyun = { temaDegisti() { cagri.push(1); } };
   vm.runInContext(katalogDegis ? katalogDegis(oku('js/marketKatalog.js')) : oku('js/marketKatalog.js'), ctx, { filename: 'marketKatalog.js' });
   vm.runInContext(oku('js/market.js'), ctx, { filename: 'market.js' });
+  vm.runInContext(oku('js/bocekCiz.js'), ctx, { filename: 'bocekCiz.js' });   // tek ates bocegi cizimi (onizleme de kullanir)
   return { win, doc, ctx, cagri };
 }
 const { win: W, doc: DOC, ctx: CTX } = yukle(false);
@@ -757,7 +758,7 @@ function onizlemeOlc(chrome, kaynak) {   // kaynak: {ekran, css} verilirse (HEAD
     fs.writeFileSync(path.join(dizin, 'a.html'), '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000}' +
       '.g{display:grid;grid-template-columns:repeat(3,120px);grid-auto-rows:100px;width:360px;align-items:start}' + kural + '</style><div class="g">' + hucre + '</div>' +
       // govde + dal canvas'a cizilir (sayfadaki atesGovdeCiz, sahte DOM'da calismadigi icin burada ayni kodla)
-      (win.MarketEkran.atesGovdeCiz ? '<script>var P=' + JSON.stringify(paletler) + ';' + win.MarketEkran.atesGovdeCiz.toString() + ';Array.prototype.forEach.call(document.querySelectorAll("canvas.mo-ates-govde"),function(c,i){atesGovdeCiz(c,P[i])})</script>' : ''));
+      (win.MarketEkran.atesGovdeCiz ? '<script>' + oku('js/bocekCiz.js') + '</script><script>var P=' + JSON.stringify(paletler) + ';' + win.MarketEkran.atesGovdeCiz.toString() + ';Array.prototype.forEach.call(document.querySelectorAll("canvas.mo-ates-govde"),function(c,i){atesGovdeCiz(c,P[i])})</script>' : ''));
     const r = cp.spawnSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--force-color-profile=srgb', '--window-size=360,300',
       '--screenshot=' + path.join(dizin, 'a.png'), require('url').pathToFileURL(path.join(dizin, 'a.html')).href], { timeout: 90000, encoding: 'utf8' });
     assert(r.status === 0 && fs.existsSync(path.join(dizin, 'a.png')), 'Chrome ekran goruntusu uretmedi (' + (r.error ? r.error.message : 'cikis ' + r.status) + ') ' + String(r.stderr || '').slice(0, 300));
@@ -794,7 +795,7 @@ dene('onizleme zemini temanin orman tonundan (12.3): oyunla ayni kaynak, temalar
     assert(parlaklik(dogrusal(rgb(z[1])), 'normal') < 0.03, t.id + ': zemin acik');
     goruldu.add(z[1].toUpperCase());
     // govde + dal canvas'a cizilir (otomatik karanlik SVG'yi ters ceviriyor): sahte 2d baglamla boyama renkleri temadan mi?
-    const boya = new Set(), x2 = { scale() {}, beginPath() {}, ellipse() {}, arc() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() { boya.add(String(this._f).toUpperCase()); }, set fillStyle(v) { this._f = v; }, get fillStyle() { return this._f; } };
+    const boya = new Set(), x2 = { scale() {}, save() {}, restore() {}, translate() {}, rotate() {}, quadraticCurveTo() {}, bezierCurveTo() {}, beginPath() {}, ellipse() {}, arc() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() { boya.add(String(this._f).toUpperCase()); }, set fillStyle(v) { this._f = v; }, get fillStyle() { return this._f; } };
     win.MarketEkran.atesGovdeCiz({ getContext: () => x2 }, P);
     [P.govde.koyu, P.govde.kin, P.isik, P.engel.dolgu].forEach(r => assert(boya.has(r.toUpperCase()), t.id + ': canvas boyasi temadan degil ' + r));
   });

@@ -32,7 +32,7 @@ const SAYFA = `<!doctype html><meta charset="utf-8">
 <script src="${js('marketKatalog.js')}"></script>
 <script src="${js('market.js')}"></script>
 <script src="${js('atesBocegi.js')}"></script>
-<script src="${js('atesBocegiOyun.js')}"></script>
+<script src="${js('bocekCiz.js')}"></script><script src="${js('atesBocegiOyun.js')}"></script>
 <script>
   var AB = window.AtesBocegi, durum = null, ilk = AB.oyunOlustur;
   AB.oyunOlustur = function () { durum = ilk(20261120); return durum; };       // sabit tohum

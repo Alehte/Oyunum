@@ -9,7 +9,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const AB = require(path.join(__dirname, '..', 'js', 'atesBocegi.js'));
-const KAYNAK = fs.readFileSync(path.join(__dirname, '..', 'js', 'atesBocegiOyun.js'), 'utf8');
+const KAYNAK = fs.readFileSync(path.join(__dirname, '..', 'js', 'bocekCiz.js'), 'utf8') + '\n;' + fs.readFileSync(path.join(__dirname, '..', 'js', 'atesBocegiOyun.js'), 'utf8');
 const A = AB.AYAR, D = A.dunya, M = A.hareket, AD = A.adalet, S = AB.IKINCI_SANS;
 const ADIM_SN = Math.round(1 / D.DT);
 

@@ -1107,54 +1107,52 @@
     c.globalAlpha = 1;
   }
 
-  // Bocek: koyu bas + gogus (pronotum) + segmentli karin; karnin arka yarisi tema isigiyla parlayan fener; iki cift yari saydam kanat;
-  // koyu kinlar; kivrik antenler; koyu parcalarda ince acik kontur (arka isik) -> parilti icinde de siluet okunur.
-  function kanatCiz(c, px, py, rx, ry, s, ust) {
-    var th = ust ? Math.PI + s : Math.PI - s;
-    c.beginPath(); c.ellipse(px + Math.cos(th) * rx, py + Math.sin(th) * rx, rx, ry, th, 0, 6.2832); c.fill(); c.stroke();
-  }
-  var BOCEK_KONTUR = 'rgba(255,255,255,0.35)';
+  // Bocek: cizim js/bocekCiz.js (uygulamadaki her ates bocegiyle ayni sekil); renkler temadan. Burada yalniz yer, egim, parilti ve nabiz.
+  var bocekRenk = { koyu: '', kin: '', plaka: '', kanat: '', isik: '', parlak: '' }, bocekPoz = { faz: 0, nabiz: 1, salinim: 0, g: 1, kapali: 0, sade: 0 };
   function bocekCiz(c, dt, p) {
-    var d = durum, blink = d.dokunulmaz > 0 && (Math.floor(d.t * 12) & 1) === 0, kanat, kanat2, egim, g = sonmeCarpan(p), nb, sw, ters = 1;
+    var d = durum, blink = d.dokunulmaz > 0 && (Math.floor(d.t * 12) & 1) === 0, egim, g = sonmeCarpan(p), nb, ters = 1, k = M.R_GORSEL / 2.4, R = bocekRenk, P = bocekPoz, F = window.BocekCiz.FENER;
     if (!azHareketOn) kanatFaz += dt * (basili && !(d.sersem > 0) ? 88 : 31);       // azaltilmis harekette kanat cirpmasi donuk; sersemken girdi etkisiz
     if (blink && !d.bitti) return;
-    kanat = Math.sin(kanatFaz) * 0.6; kanat2 = Math.sin(kanatFaz + 1.1) * 0.6;
     egim = Math.max(-0.5, Math.min(0.5, d.vy * 0.012));
-    nb = azHareketOn ? 1 : 0.5 + 0.5 * Math.sin(zaman * 5);      // fener nabzi (azaltilmis harekette sabit)
-    sw = azHareketOn ? 0 : Math.sin(zaman * 3.2) * 0.25;         // anten salinimi
+    nb = azHareketOn ? 1 : 0.5 + 0.5 * Math.sin(zaman * 2.6);     // yumusak nabiz: ~2,4 sn'de bir (azaltilmis harekette sabit)
     if (zeminDusus()) {                                          // sicrarken sirt ustu doner (dikey takla), sonra ters duser
       ters = Math.cos(Math.PI * Math.min(1, dususT() / ZEMIN_SICRAMA_SN)); if (Math.abs(ters) < 0.05) ters = ters < 0 ? -0.05 : 0.05;
       egim = 0;
     }
+    R.koyu = rk.koyu; R.kin = rk.kin; R.plaka = rk.plaka; R.kanat = rk.kanat; R.isik = pal.isik; R.parlak = bocekParlak;
+    P.faz = kanatFaz; P.nabiz = nb; P.salinim = azHareketOn ? 0 : Math.sin(zaman * 3.2) * 0.25; P.g = g; P.sade = sade ? 1 : 0;
     c.save();
     c.translate(XB, bocekY()); c.rotate(egim); if (ters !== 1) c.scale(1, ters);
-    c.globalAlpha = (azHareketOn ? 0.85 : 0.75 + 0.2 * Math.sin(zaman * 5)) * g;
-    c.drawImage(sprBocek, -M.R_GORSEL * 4, -M.R_GORSEL * 4, M.R_GORSEL * 8, M.R_GORSEL * 8);
-    c.scale(M.R_GORSEL / 2.4, M.R_GORSEL / 2.4);                  // asagidaki sabit olculer 2,4 yaricapina gore; gorsel buyudukce birlikte olceklenir
-    c.lineJoin = 'round'; c.lineCap = 'round';
-    c.fillStyle = rk.kanat; c.strokeStyle = rk.kanat; c.lineWidth = 0.08;                // kanatlar: arka cift, on cift (renk temadan)
-    c.globalAlpha = 0.26 * g; kanatCiz(c, 0.15, -0.25, 1.5, 0.5, 0.75 + kanat2 * 0.9, 1); kanatCiz(c, 0.15, 0.25, 1.5, 0.5, 0.75 + kanat2 * 0.9, 0);
-    c.globalAlpha = 0.4 * g; kanatCiz(c, 0.2, -0.3, 1.7, 0.55, 0.55 + kanat * 0.9, 1); kanatCiz(c, 0.2, 0.3, 1.7, 0.55, 0.55 + kanat * 0.9, 0);
-    c.globalAlpha = g; c.strokeStyle = BOCEK_KONTUR; c.lineWidth = 0.1;
-    c.fillStyle = rk.koyu; c.beginPath(); c.ellipse(-1.3, 0, 1.45, 0.9, 0, 0, 6.2832); c.fill(); c.stroke();             // karin (govde renkleri temadan)
-    c.globalAlpha = (0.75 + 0.25 * nb) * g; c.fillStyle = pal.isik;                                                    // fener
-    c.beginPath(); c.ellipse(-1.95, 0, 0.8 * (1 + 0.08 * nb), 0.62, 0, 0, 6.2832); c.fill();
-    c.globalAlpha = (0.6 + 0.4 * nb) * g; c.fillStyle = bocekParlak;
-    c.beginPath(); c.ellipse(-2.05, 0, 0.42, 0.3, 0, 0, 6.2832); c.fill();
-    c.globalAlpha = 0.55 * g; c.strokeStyle = rk.koyu; c.lineWidth = 0.09;                                             // karin segmentleri
-    c.beginPath(); c.moveTo(-1.75, -0.55); c.lineTo(-1.75, 0.55); c.moveTo(-2.2, -0.45); c.lineTo(-2.2, 0.45); c.stroke();
-    c.globalAlpha = g; c.strokeStyle = BOCEK_KONTUR; c.lineWidth = 0.1; c.fillStyle = rk.kin;                             // kanat kinlari
-    c.beginPath(); c.ellipse(-0.45, -0.4, 1.1, 0.44, -0.12, 0, 6.2832); c.fill(); c.stroke();
-    c.beginPath(); c.ellipse(-0.45, 0.4, 1.1, 0.44, 0.12, 0, 6.2832); c.fill(); c.stroke();
-    c.fillStyle = rk.plaka; c.beginPath(); c.ellipse(0.5, 0, 0.75, 0.68, 0, 0, 6.2832); c.fill(); c.stroke();             // gogus
-    c.strokeStyle = BOCEK_KONTUR; c.lineWidth = 0.2;                                                                  // antenler (kontur + koyu)
-    c.beginPath(); c.moveTo(1.6, -0.2); c.quadraticCurveTo(2.4, -0.8 + sw, 3.0, -0.75 + sw); c.moveTo(1.6, 0.2); c.quadraticCurveTo(2.4, 0.8 - sw, 3.0, 0.75 - sw);
-    c.stroke(); c.strokeStyle = rk.koyu; c.lineWidth = 0.08; c.stroke();
-    c.strokeStyle = BOCEK_KONTUR; c.lineWidth = 0.1; c.fillStyle = rk.koyu;
-    c.beginPath(); c.arc(1.35, 0, 0.5, 0, 6.2832); c.fill(); c.stroke();                                               // bas
-    c.fillStyle = bocekParlak; c.globalAlpha = 0.85 * g;
-    c.beginPath(); c.arc(1.55, -0.24, 0.1, 0, 6.2832); c.moveTo(1.65, 0.24); c.arc(1.55, 0.24, 0.1, 0, 6.2832); c.fill();   // gozler
+    c.globalAlpha = (0.7 + 0.25 * nb) * g;                        // parilti fenerin uzerine oturur
+    c.drawImage(sprBocek, F.x * k * 0.5 - M.R_GORSEL * 4, F.y * k - M.R_GORSEL * 4, M.R_GORSEL * 8, M.R_GORSEL * 8);
+    c.scale(k, k);                                                // cizim 2,4 yaricapina gore; gorsel buyudukce birlikte olceklenir
+    window.BocekCiz.ciz(c, R, P);
     c.restore();
+  }
+
+  // Bocegin ardinda kalan minik yildizlar (temanin iz ve isik rengi): sabit havuz, kare basina nesne yok, yalniz gorunum.
+  // Dunyayla birlikte geri akar, hafifce suzulur, kuculerek soner. Dusuk kalite, hafif kip ve azaltilmis harekette yok.
+  var YILDIZ_HAVUZ = 12, YILDIZ_ARA = 0.075, YILDIZ_OMUR = 0.85;
+  var yildizlar = new Float32Array(YILDIZ_HAVUZ * 5), yildizBirikim = 0, yildizSira = 0;   // x, y, vy, yas, boy
+  function yildizIzi(dt, c) {
+    var i, o, a, y0;
+    if (azHareketOn || sade || dt <= 0) return;
+    yildizBirikim = Math.min(yildizBirikim + dt, YILDIZ_ARA * 2);
+    if (yildizBirikim >= YILDIZ_ARA && !durum.bitti) {
+      yildizBirikim -= YILDIZ_ARA; o = yildizSira * 5; yildizSira = (yildizSira + 1) % YILDIZ_HAVUZ;
+      y0 = Math.sin(zaman * 47.3 + yildizSira * 2.4);             // dagilim belirlenimli: oyunun rastgele dizisine dokunmaz
+      yildizlar[o] = XB - M.R_GORSEL * 1.3; yildizlar[o + 1] = durum.y + y0 * 0.9; yildizlar[o + 2] = y0 * 2.2 + 1; yildizlar[o + 3] = 0.001; yildizlar[o + 4] = 0.42 + 0.3 * Math.abs(y0);
+    }
+    for (i = 0; i < YILDIZ_HAVUZ; i++) {
+      o = i * 5;
+      if (yildizlar[o + 3] <= 0) continue;
+      yildizlar[o + 3] += dt; a = 1 - yildizlar[o + 3] / YILDIZ_OMUR;
+      if (a <= 0) { yildizlar[o + 3] = 0; continue; }
+      yildizlar[o] -= hizOnbellek * 0.55 * dt; yildizlar[o + 1] += yildizlar[o + 2] * dt;
+      c.globalAlpha = a * (0.65 + 0.35 * Math.sin(zaman * 14 + i * 1.9)); c.fillStyle = i & 1 ? pal.isik : bocekParlak;
+      yildizCiz(c, yildizlar[o], yildizlar[o + 1], yildizlar[o + 4] * (0.45 + 0.55 * a), i * 0.7 + yildizlar[o + 3] * 2);
+    }
+    c.globalAlpha = 1;
   }
 
   // Sersemlik (12.1): bocegin basinin ustunde halka + donen yildizlar (tema vurgu rengi). Azaltilmis harekette
@@ -1255,6 +1253,7 @@
       }
     }
     izCiz(c);
+    yildizIzi(dt, c);
     parcacikGuncelle(dt, c);
     bocekCiz(c, dt, p);
     sersemCiz(c);
@@ -1755,7 +1754,7 @@
     bekle = true; duraklatildi = false; bitisIsleniyor = false; sonSonuc = null;
     gecis = 1; eskiBolge = oncekiBolge = durum.gorunenBolge; izN = 0; izBas = 0; adimSayaci = 0;
     hizOnbellek = AB.zorluk(durum.mesafe).hiz; hizSayac = 0; parcBirikim = 0;
-    parc.fill(0); kanatFaz = 0; azHareketOn = azHareket();
+    parc.fill(0); yildizlar.fill(0); kanatFaz = 0; azHareketOn = azHareket();
     sonme = -1; olumTur = '';
     sansKullanildi = false; geriSayimGizle(); bolgeGizle();
     sonEl.classList.remove('show'); durEl.classList.remove('show');

@@ -49,6 +49,7 @@ var CEKIRDEK = [
   'style.css',
   'manifest.json',
   'js/kalite.js',
+  'js/bocekCiz.js',
   'js/atesBocegiIsik.js',
   'js/intro.js',
   'js/surumUyari.js',

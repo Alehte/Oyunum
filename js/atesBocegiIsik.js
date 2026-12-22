@@ -1,6 +1,7 @@
 // atesBocegiIsik.js — oyunun imza ogesi: TEK bir isik noktasi (ates bocegi). Ekranlar bu modulu cagirir; kimse kendi kopyasini yazmaz.
 //
-// Gorsel: yalniz iki radial-gradient katmani (nokta + hale), konum yalniz transform, belirme yalniz opacity (style.css "ates bocegi").
+// Gorsel: bocegin kendisi (js/bocekCiz.js, kucuk canvas; uygulamadaki her ates bocegiyle ayni cizim), feneri nokta + hale (iki
+// radial-gradient) ve ucarken ardinda kalan minik yildizlar (sabit 8 ogelik havuz). Konum yalniz transform, belirme yalniz opacity.
 // box-shadow / filter / blur YOK. Sayfada tek bir oge var: ayni anda en fazla BIR ates bocegi gorunur (ekran basina bir).
 // Hareket mantigi lehtestudios sitesinden (js/site.js): kivrilarak gelme (Catmull-Rom yolu), dokunulan yere gitme (ustel
 // yumusatma), bosta dolasma (yavas, duzensiz sin/cos); dolasma bir sure sonra durur ve ates bocegi dinlenme noktasina konar.
@@ -36,6 +37,8 @@
 
   var kok = document.documentElement;
   var DOLAS_MS = 7000, GIRIS_MS = 1900, TAKIP_MS = 1500, SOLMA_MS = 460;
+  // bocek: 1 cizim birimi = OLCEK px; fener tam (0,0)'da durur (nokta ve hale oraya oturur), bas gidis yonune doner
+  var OLCEK = 4, TUVAL_G = 64, TUVAL_Y = 54, MERKEZ_Y = 34, YILDIZ_N = 8, YILDIZ_ARA = 0.11, YILDIZ_OMUR = 0.9;
 
   function otomasyon() {
     var n = window.navigator || {};
@@ -52,7 +55,9 @@
     return kok.getAttribute('data-hafif') === '1';
   }
 
-  var el = null, hale = null, nokta = null;
+  var el = null, hale = null, nokta = null, bocek = null, bx = null, bdpr = 1, poz = { faz: 0, nabiz: 1, salinim: 0, g: 1, kapali: 1, sade: 0 };
+  var yildiz = [], yv = new Float32Array(YILDIZ_N * 4), yBirikim = 0, ySira = 0, yCanli = 0;   // x, y, yas (0: bos), savrulma
+  var uc = { yon: 1, yonHedef: 1, egim: 0, x: 0, y: 0 };
   var d = { host: null, sec: null, mod: '', x: 0, y: 0, tx: 0, ty: 0, rest: { x: 0, y: 0 }, t0: 0, son: 0, raf: 0,
             yol: null, bitis: 0, omurId: 0, solId: 0, io: null, ioGorunur: true, dinleyici: null };
 
@@ -63,7 +68,13 @@
     el.setAttribute('aria-hidden', 'true');
     hale = document.createElement('i'); hale.className = 'ates-isik-hale';
     nokta = document.createElement('i'); nokta.className = 'ates-isik-nokta';
-    el.appendChild(hale); el.appendChild(nokta);
+    el.appendChild(hale);
+    for (var i = 0; i < YILDIZ_N; i++) { yildiz[i] = document.createElement('i'); yildiz[i].className = 'ates-isik-yildiz'; el.appendChild(yildiz[i]); }
+    el.appendChild(nokta);
+    bocek = document.createElement('canvas'); bocek.className = 'ates-isik-bocek';
+    bdpr = Math.min(2, window.devicePixelRatio || 1); bocek.width = TUVAL_G * bdpr; bocek.height = TUVAL_Y * bdpr;
+    bx = bocek.getContext ? bocek.getContext('2d') : null;
+    el.appendChild(bocek);
   }
 
   // ---- hareket yardimcilari (site.js) ----
@@ -83,6 +94,52 @@
             { x: b.x + nx * 8, y: b.y + ny * 8 }, b];
   }
 
+  function bocekBoya(kondu) {
+    var B = window.BocekCiz;
+    if (!bx || !B) return;
+    poz.kapali = kondu ? 1 : 0;
+    bx.setTransform(bdpr, 0, 0, bdpr, 0, 0); bx.clearRect(0, 0, TUVAL_G, TUVAL_Y);
+    bx.translate(TUVAL_G / 2, MERKEZ_Y); bx.scale(OLCEK * (Math.abs(uc.yon) < 0.15 ? (uc.yon < 0 ? -0.15 : 0.15) : uc.yon), OLCEK); bx.rotate(kondu ? 0 : uc.egim); bx.translate(-B.FENER.x, -B.FENER.y);
+    B.ciz(bx, B.RENK, poz);
+  }
+  // kanat, yon, egim ve nabiz: yalniz hareket surerken (rAF dongusunde)
+  function ucus(dt, t) {
+    var vx = (d.x - uc.x) / dt, vy = (d.y - uc.y) / dt, e = 1 - Math.exp(-dt * 10);
+    uc.x = d.x; uc.y = d.y;
+    if (Math.abs(vx) > 14) uc.yonHedef = vx < 0 ? -1 : 1;
+    uc.yon += (uc.yonHedef - uc.yon) * e;
+    uc.egim += (Math.max(-0.45, Math.min(0.45, vy * 0.004)) - 0.12 - uc.egim) * e;
+    poz.faz += dt * 62; poz.salinim = Math.sin(t * 3.1) * 0.25; poz.nabiz = 0.5 + 0.5 * Math.sin(t * 2.6);
+    nokta.style.opacity = (0.7 + 0.3 * poz.nabiz).toFixed(2); hale.style.opacity = (0.62 + 0.38 * poz.nabiz).toFixed(2);
+    bocekBoya(false);
+    yildizIzi(dt, Math.abs(vx) + Math.abs(vy));
+  }
+  function yildizIzi(dt, hiz) {
+    var i, o, a, ucuyor = d.mod !== 'konak' && hiz > 26;
+    yBirikim += dt;
+    if (ucuyor && yBirikim >= YILDIZ_ARA) {
+      yBirikim = 0; o = ySira * 4; ySira = (ySira + 1) % YILDIZ_N;
+      yv[o] = d.x - uc.yon * 4; yv[o + 1] = d.y + Math.sin(poz.faz * 1.7) * 3; yv[o + 2] = 0.001; yv[o + 3] = Math.sin(poz.faz * 0.9) * 7;
+    }
+    yCanli = 0;
+    for (i = 0; i < YILDIZ_N; i++) {
+      o = i * 4;
+      if (yv[o + 2] <= 0) continue;
+      yv[o + 2] += dt; yv[o] += yv[o + 3] * dt; yv[o + 1] += 9 * dt; a = 1 - yv[o + 2] / YILDIZ_OMUR;
+      if (a <= 0) { yv[o + 2] = 0; yildiz[i].style.opacity = '0'; continue; }
+      yCanli++;
+      yildiz[i].style.opacity = (a * 0.9).toFixed(2);
+      yildiz[i].style.transform = 'translate(' + (yv[o] - d.x).toFixed(1) + 'px,' + (yv[o + 1] - d.y).toFixed(1) + 'px) scale(' + (0.35 + 0.65 * a).toFixed(2) + ')';
+    }
+  }
+  // kondu: kanatlar kapanir, dongu biter; fener CSS ile yumusakca birkac kez nabiz atar (style.css atesNabiz, yalniz opacity)
+  function kon() {
+    for (var i = 0; i < YILDIZ_N; i++) { yv[i * 4 + 2] = 0; yildiz[i].style.opacity = '0'; }
+    yCanli = 0; uc.yon = uc.yonHedef; uc.egim = 0; poz.nabiz = 0.8; poz.salinim = 0;
+    nokta.style.opacity = ''; hale.style.opacity = ''; el.classList.toggle('kondu', !sabitMi());
+    bocekBoya(true); boya();
+  }
+
   function boya() {
     el.style.transform = 'translate3d(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px,0)';
   }
@@ -98,7 +155,7 @@
   }
   function basla() {
     if (d.raf || !d.mod || d.mod === 'konak' || sabitMi() || !calismali()) return;
-    d.son = 0;
+    d.son = 0; uc.x = d.x; uc.y = d.y; el.classList.remove('kondu');
     d.raf = requestAnimationFrame(kare);
   }
 
@@ -136,12 +193,12 @@
     if (d.mod === 'dinlen') {
       e = 1 - Math.exp(-dt * 3);
       d.x += (d.rest.x - d.x) * e; d.y += (d.rest.y - d.y) * e;
-      if (Math.abs(d.rest.x - d.x) < 0.5 && Math.abs(d.rest.y - d.y) < 0.5) {
-        d.x = d.rest.x; d.y = d.rest.y; d.mod = 'konak'; nokta.style.opacity = ''; boya();
+      if (Math.abs(d.rest.x - d.x) < 0.5 && Math.abs(d.rest.y - d.y) < 0.5 && !yCanli) {
+        d.x = d.rest.x; d.y = d.rest.y; d.mod = 'konak'; kon();
         return;                                  // konuldu: dongu biter, bosta rAF yok
       }
     }
-    nokta.style.opacity = (0.86 + 0.14 * Math.sin(t * 5.1)).toFixed(2);
+    ucus(dt, t);
     boya();
     d.raf = requestAnimationFrame(kare);
   }
@@ -194,7 +251,7 @@
       var simdiMs = simdi();
       d.t0 = simdiMs;
       if (sabit) {
-        d.mod = 'konak'; d.x = d.rest.x; d.y = d.rest.y; boya();
+        d.mod = 'konak'; d.x = d.rest.x; d.y = d.rest.y; kon();
       } else if (sec.giris) {
         var bs = sec.basla || { x: -24, y: Math.max(d.rest.y - 70, 20) };
         d.yol = yolKur({ x: bs.x, y: bs.y }, d.rest);
@@ -202,6 +259,7 @@
       } else if (!ayniHost || !el.classList.contains('acik')) {
         d.x = d.rest.x; d.y = d.rest.y; d.tx = d.x; d.ty = d.y; boya();      // konarak baslar (giris yok)
         d.mod = sec.alan ? 'dolas' : 'konak';
+        if (d.mod === 'konak') kon();
         d.bitis = sec.sureklikle ? 0 : simdiMs + (sec.dolasMs || DOLAS_MS);
       } else {
         d.mod = 'dinlen';
@@ -232,7 +290,7 @@
       var onceki = d.rest;
       hedefHesapla();
       if (onceki.x === d.rest.x && onceki.y === d.rest.y) return;
-      if (sabitMi()) { d.x = d.rest.x; d.y = d.rest.y; boya(); return; }
+      if (sabitMi()) { d.x = d.rest.x; d.y = d.rest.y; kon(); return; }
       if (d.mod === 'konak' || d.mod === 'dinlen') { d.mod = 'dinlen'; basla(); }
     },
 
@@ -263,7 +321,7 @@
     // Harita ekrani gorunmuyorken (cizim, ekran gecisinden ONCE yapilir) mevcut ates bocegini calmaz: harita gorunur olunca
     // ('appekran') konar. Gorunuyorsa (geri donus) hemen konar.
     haritaIsik: function (host, nokta, gorunur) {
-      var yon = nokta.yon || 1, hedef = { x: nokta.x + yon * 40, y: nokta.y - 8 };
+      var yon = nokta.yon || 1, hedef = { x: nokta.x + yon * 50, y: nokta.y - 8 };
       var sec = {
         giris: true, dolasMs: 4200, dokunma: false, gorunur: gorunur,
         basla: { x: nokta.x - yon * 120, y: nokta.y + 150 },
@@ -288,7 +346,7 @@
   });
   window.addEventListener('kalitedegisti', function () {
     if (!d.host) return;
-    if (sabitMi()) { dur(); hedefHesapla(); d.mod = 'konak'; d.x = d.rest.x; d.y = d.rest.y; boya(); if (d.sec && d.sec.gecici) AtesBocegiIsik.birak(); }
+    if (sabitMi()) { dur(); hedefHesapla(); d.mod = 'konak'; d.x = d.rest.x; d.y = d.rest.y; kon(); if (d.sec && d.sec.gecici) AtesBocegiIsik.birak(); }
     else { d.mod = 'dinlen'; basla(); }
   });
   var yenId = 0;

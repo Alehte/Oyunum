@@ -30,14 +30,16 @@ dene('tek ortak modul: index.html core.js\'ten ONCE yukler, sw.js CEKIRDEK\'te, 
   assert.ok(!/ates-isik/.test(MARKET.replace(/AtesBocegiIsik/g, '')) && !/ates-isik/.test(CORE), 'ekranlar kendi ates bocegi katmanini yazmaz');
   assert.strictEqual((MOD.match(/createElement\('div'\)/g) || []).length, 1, 'tek oge');
 });
-dene('gorunum: iki radial-gradient + opacity; box-shadow / filter / blur / sonsuz animasyon yok; konum yalniz transform', () => {
+dene('gorunum: bocek tek ortak cizimden (js/bocekCiz.js), iki radial-gradient + opacity; box-shadow / filter / blur / sonsuz animasyon yok; konum yalniz transform', () => {
   assert.ok((D.match(/radial-gradient/g) || []).length >= 2);
   const ab = D.slice(D.indexOf('.ates-isik{'), D.indexOf('/* ekran geçişi'));
   assert.ok(!/box-shadow|filter|blur|infinite|will-change/.test(ab), 'yasak ozellik');
+  assert.ok(/B\.ciz\(bx, B\.RENK, poz\)/.test(MOD) && !/\.ellipse\(|bezierCurveTo/.test(MOD), 'kendi bocek cizimi yok');
+  assert.ok(/YILDIZ_N = 8/.test(MOD) && /new Float32Array\(YILDIZ_N \* 4\)/.test(MOD), 'yildiz izi sabit havuz');
   assert.ok(/transform = 'translate3d\(/.test(MOD) && !/\.(left|top) = /.test(MOD), 'konum transform');
   assert.ok(!/infinite/.test(D), 'D blogunda sonsuz animasyon yok');
 });
-dene('dongu kurallari: bosta rAF yok (konunca biter), gizli sekme / goruntu disi / sabit modda calismaz, iz yok', () => {
+dene('dongu kurallari: bosta rAF yok (konunca biter), gizli sekme / goruntu disi / sabit modda calismaz', () => {
   assert.ok(/mod === 'konak'/.test(MOD) && /return;\s*\/\/ konuldu: dongu biter/.test(MOD));
   assert.ok(/document\.hidden/.test(MOD) && /IntersectionObserver/.test(MOD) && /visibilitychange/.test(MOD) && /appekran/.test(MOD));
   assert.ok(/prefers-reduced-motion/.test(MOD) && /Kalite\.hafif/.test(MOD) && /kalitedegisti/.test(MOD));

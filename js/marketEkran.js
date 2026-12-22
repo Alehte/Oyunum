@@ -198,7 +198,7 @@ window.MarketEkran = (function () {
   }
   function atesSahnesi(ana, tema) {
     var sahne = kutu('mo-sahne mo-ates', ana);
-    var p = M.isikCoz(tema.isik), id = 'moAtes' + (++ATES_SAYAC), g = p.govde;     // bocek govdesi temadan (oyunla ayni, 12.3)
+    var p = M.isikCoz(tema.isik), id = 'moAtes' + (++ATES_SAYAC);
     var zemin = hexKaristir(hexKaristir(p.bolgeler[0], '#000000', 0.36), p.isik, 0.06);   // temanin orman tonu (oyunla ayni kaynak, 12.3)
     var ic =
       '<svg viewBox="0 0 58 58" aria-hidden="true" focusable="false">' +
@@ -208,8 +208,6 @@ window.MarketEkran = (function () {
       '<g class="mo-ates-iz' + (p.animasyon ? ' ' + p.animasyon : '') + '">' + atesIzDamgalari(p.iz) + '</g>' +
       '<circle cx="31" cy="29" r="13" fill="url(#' + id + 'p)"/>' +
       '<circle cx="39.5" cy="21.5" r="1.4" fill="' + p.toz + '"/><circle cx="43" cy="35" r="1.4" fill="' + p.toz + '"/><circle cx="37" cy="41.5" r="1.4" fill="' + p.toz + '"/>' +
-      '<ellipse cx="29.5" cy="26" rx="1.6" ry="4" fill="' + g.kanat + '" opacity=".4" transform="rotate(-30 29.5 26)"/>' +
-      '<ellipse cx="32.5" cy="25" rx="1.6" ry="4" fill="' + g.kanat + '" opacity=".3" transform="rotate(25 32.5 25)"/>' +
       '</svg>';
     sahne.innerHTML = ic;
     // Koyu dolgular (govde, dikenli dal) <canvas>'a cizilir: Chrome otomatik karanlik modu satir ici SVG'deki ve <img> SVG'sindeki
@@ -234,16 +232,10 @@ window.MarketEkran = (function () {
     x = cv.getContext('2d');
     if (!x) return;
     x.scale(k, k);
-    function oval(cx, cy, rx, ry, dolgu) {
-      x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      x.fillStyle = dolgu; x.fill();
-      if (dolgu !== p.isik) { x.globalAlpha = 0.35; x.strokeStyle = '#fff'; x.lineWidth = 0.4; x.stroke(); x.globalAlpha = 1; }
-    }
-    oval(29.5, 29.5, 4.6, 3, g.koyu);
-    oval(26.6, 29.5, 2.2, 1.7, p.isik);
-    oval(31, 29.5, 3, 2.4, g.kin);
-    x.beginPath(); x.arc(35, 29, 2, 0, Math.PI * 2); x.fillStyle = g.koyu; x.fill();
-    x.globalAlpha = 0.35; x.strokeStyle = '#fff'; x.lineWidth = 0.4; x.stroke(); x.globalAlpha = 1;
+    // bocek: uygulamadaki tek cizim (js/bocekCiz.js), renkler temadan
+    x.save(); x.translate(31, 28.7); x.scale(1.9, 1.9);
+    window.BocekCiz.ciz(x, { koyu: g.koyu, kin: g.kin, plaka: g.plaka, kanat: g.kanat, isik: p.isik, parlak: '#FFF4D2' }, { faz: 0.3, nabiz: 1 });
+    x.restore();
     // ustten sarkan kisa dikenli dal: sag kenardan 6 birim iceride (kenara yapisik tam boy dal oyun siniri gibi okunuyordu); ucu sivri, 2 diken sola
     x.beginPath(); x.moveTo(48, -2); x.lineTo(52, -2); x.lineTo(52, 21); x.lineTo(50, 25.5); x.lineTo(48, 21); x.closePath();
     for (i = 0; i < 2; i++) { x.moveTo(48, dikenler[i][0]); x.lineTo(43.5, dikenler[i][1]); x.lineTo(48, dikenler[i][2]); x.closePath(); }

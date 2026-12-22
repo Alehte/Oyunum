@@ -2843,7 +2843,13 @@ html[data-hafif="1"] :is(.overlay, .kc-overlay, .tp-over, .ab-ortu, .ss-sonuc, .
   background:radial-gradient(closest-side, rgb(var(--isik-rgb) / .26), rgb(var(--isik-rgb) / .08) 58%, rgb(var(--isik-rgb) / 0));}
 .ates-isik-nokta{position:absolute; left:-4px; top:-4px; width:8px; height:8px; border-radius:50%;
   background:radial-gradient(closest-side, var(--isik-sicak) 0 38%, var(--isik) 72%, rgb(var(--isik-rgb) / 0));}
+.ates-isik-bocek{position:absolute; left:-32px; top:-34px; width:64px; height:54px;}
+.ates-isik-yildiz{position:absolute; left:-3px; top:-3px; width:6px; height:6px; opacity:0; background:var(--isik-sicak);
+  clip-path:polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);}
+@keyframes atesNabiz{0%,100%{opacity:1;} 50%{opacity:.55;}}
+.ates-isik.kondu :is(.ates-isik-hale, .ates-isik-nokta){animation:atesNabiz 2.6s ease-in-out 8;}   /* konunca ~20 sn yumuşak nabız, sonra sabit ışık */
 html[data-hafif="1"] .ates-isik, .phone.reduced-motion .ates-isik{transition:none;}
+html[data-hafif="1"] .ates-isik i, .phone.reduced-motion .ates-isik i{animation:none;}
 @media (prefers-reduced-motion: reduce){ .ates-isik{transition:none;} }
 
 /* ekran geçişi: giden ekran hızla solar, gelen ekran kısa bir karanlıktan sonra ışığa çıkar (core.js: 28 px kayma + .07 s bekleme) */

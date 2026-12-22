@@ -11,6 +11,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const AB = require(path.join(__dirname, '..', 'js', 'atesBocegi.js'));
 const KAYNAK = fs.readFileSync(path.join(__dirname, '..', 'js', 'atesBocegiOyun.js'), 'utf8');
+const BOCEK = fs.readFileSync(path.join(__dirname, '..', 'js', 'bocekCiz.js'), 'utf8');   // tek ates bocegi cizimi
 
 function ortam(se) {
   const o = { tuvaller: [], oyuk: 0, rafF: null, zamanlayicilar: [], goldAdd: [], yazim: 0, durum: null, t: 0, basili: false, ses: 0, sesLog: [], titresim: [], log: null };
@@ -59,7 +60,7 @@ function ortam(se) {
                     set(k, v) { o.depo[k] = JSON.stringify(v); o.depoYazim++; }, del(k) { delete o.depo[k]; } };
   }
   if (se && se.market) sb.AppMarket = { seciliId: () => se.market, aktif: () => ({ yerlesik: true }), isikCoz: () => null };
-  vm.runInNewContext(KAYNAK, sb);
+  vm.runInNewContext(BOCEK + '\n;' + KAYNAK, sb);
   o.sb = sb; o.O = sb.AtesBocegiOyun; o.el = el;
   o.kare = n => { for (let i = 0; i < n && o.rafF; i++) { o.t += 1000 / 60; const f = o.rafF; o.rafF = null; f(o.t); } };
   o.bas = () => { o.el('abTuval').dinle.pointerdown({ preventDefault() {}, pointerId: 1 }); o.basili = true; };
@@ -664,8 +665,9 @@ dene('K4: olum sonmesinde lav izi yeni parcacik uretmez (sonme sonuna dogru parc
 dene('feneri nabzi: azaltilmis harekette sabit, normalde degisir', () => {
   [true, false].forEach(az => {
     const o = ortam(); o.azHareket = az; o.O.start(); o.kare(1);
-    const rx = () => { const l = ciziliyor(o).filter(c => c[0] === 'ellipse' && c[1][0] === -1.95); assert.strictEqual(l.length, 1); return l[0][1][2]; };
-    const v = new Set(); for (let i = 0; i < 8; i++) { v.add(rx()); o.kare(4); }
+    // parilti (sprBocek) alfasi fenerle birlikte nabiz atar; vm icinde js/bocekCiz.js'e giden poz.nabiz okunur
+    const nb = () => { let v; const B = o.sb.BocekCiz, ciz = B.ciz; B.ciz = (c, r, p) => { v = p.nabiz; ciz(c, r, p); }; o.kare(1); B.ciz = ciz; assert.ok(v >= 0 && v <= 1); return v; };
+    const v = new Set(); for (let i = 0; i < 8; i++) { v.add(nb()); o.kare(4); }
     assert.strictEqual(v.size === 1, az, 'az=' + az + ' farkli deger ' + v.size);
   });
 });

@@ -174,6 +174,12 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - Ana ekran kartı `--yuzey` üstünde sakin durur (tek ışık Oyna düğmesi); durum yalnız iki küçük noktayla (biten görev = `--isik`) ve seri alevinin rengiyle anlatılır.
 - Görev ekranının vurgusu ateş böceği ışığıdır (`--isik`): seri sayısı `--fs-hero`, haftanın yedi noktası (boş / yarım / dolu), iki görev satırı. Biten satırda ok yerine onay işareti vardır.
 
+## 17. Ateş böceği çizimi (`js/bocekCiz.js`, tek kaynak)
+
+- Yandan görünüş: baş ve göz, iki kıvrık anten, göğüs kalkanı, açık kın kanatları, iki yarı saydam uçuş kanadı, bacaklar, ışık veren üç boğum. Süzül tuvali, gezen ışık, market önizlemesi ve ana ekran simgesi aynı şekilleri kullanır; renkler temadan gelir. Simge üreticiden yazılır: `node tools/bocekCizTest.js --simge`.
+- Uçarken kanat çırpar, gidiş yönüne döner, dikey hızla eğilir, ardında minik yıldızlar bırakır (sabit havuz: gezen ışıkta 8, Süzül'de 12). Konunca kanatlarını kapatır; feneri yaklaşık 20 sn yumuşak nabız atar, sonra sabit kalır.
+- Hafif kip ve azaltılmış harekette yıldız ve nabız yoktur, kanat durur.
+
 ## 16. Kutlama, kaybetme ve geçişler (`js/gecis.js`, style.css `@@BLOK:K`)
 
 - Kutlama kartsızdır: karanlık, oyunun tek ışığı, sırayla oturan 3 kalp / yıldız, "Bölüm 12 / tamamlandı", altın ve sıradaki bölüme yürüyen ışık. Çizgi `BOLUM_GECIS_MS` içinde dolar; 350 ms'den sonraki dokunuş beklemeden geçirir. Konfeti ve övgü sözü yok.
