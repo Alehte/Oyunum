@@ -163,10 +163,10 @@ if (require.main === module) {
     assert.strictEqual(B.length, 250);
     assert.ok(metin.indexOf('normal bölümleri (250 adet)') >= 0, 'baslik yorumu');
   });
-  // ilk 100 bolumun cozulmus hali (renkler dahil) 1.1.3'teki dosyayla ayni
-  dene('1-100 degismedi (sha256)', () => {
-    const ozet = crypto.createHash('sha256').update(JSON.stringify(B.slice(0, 100))).digest('hex');
-    assert.strictEqual(ozet, '3ffa3b391d9290e278c67da7e4a0f6597551e220f54945e3ae0af584b0241d47');
+  // ilk 15 bolumun cozulmus hali (renkler dahil) 1.1.3'teki dosyayla ayni
+  dene('1-15 (ogrenme bolumleri) degismedi (sha256)', () => {
+    const ozet = crypto.createHash('sha256').update(JSON.stringify(B.slice(0, 15))).digest('hex');
+    assert.strictEqual(ozet, '4015532a3e653c0afb8ccb4b95c7f156d970a005ec6a5c3e39acbd31171bdf52');
   });
   dene('kural fonksiyonlari kacis.js\'ten kesildi (deriveDir, simulateExit)', () => {
     assert.strictEqual(typeof KURAL.deriveDir, 'function');
@@ -209,46 +209,39 @@ if (require.main === module) {
     assert.deepStrictEqual(k.slice(0, 5), []);
   });
 
-  console.log('Kacis? 101-250 tasarim');
-  const TURLER = ['siki', 'uzun', 'zincir', 'nefes'];
-  const yeni = []; for (let i = 100; i < 250; i++) yeni.push(i);
-  const cesit = yeni.filter(i => N[i] && N[i].tur);
-  dene('1-100 notlarinda tur etiketi yok', () => assert.ok(N.slice(0, 100).every(n => n && !n.tur)));
-  dene('cesitlilik ~%20 (25-35 bolum), 4 turun her biri en az 6', () => {
-    assert.ok(cesit.length >= 25 && cesit.length <= 35, 'sayi ' + cesit.length);
-    TURLER.forEach(t => assert.ok(cesit.filter(i => N[i].tur === t).length >= 6, t));
-    assert.ok(cesit.every(i => TURLER.indexOf(N[i].tur) >= 0));
+  console.log('Kacis? zorluk egrisi');
+  const TURLER = ['nefes', 'denge', 'uzun', 'siki', 'kalabalik', 'zincir'];
+  const Z = A.map(zorluk), yuzde = i => Z[i] / Z[i - 1] - 1;
+  dene('1-15 notlarinda tur yok, 16-250 hepsinde gecerli tur', () => {
+    assert.ok(N.slice(0, 15).every(n => n && !n.tur));
+    assert.ok(N.slice(15).every(n => n && TURLER.indexOf(n.tur) >= 0));
   });
-  dene('cesitlilik serpistirilmis: arka arkaya yok, aralik <= 7', () => {
-    for (let k = 1; k < cesit.length; k++) assert.ok(cesit[k] - cesit[k - 1] >= 2 && cesit[k] - cesit[k - 1] <= 7, (cesit[k - 1] + 1) + '-' + (cesit[k] + 1));
-    assert.ok(cesit[0] - 99 <= 7 && 249 - cesit[cesit.length - 1] <= 7);
-  });
-  dene('tahta mobil siniri: <= 30x35', () => {
-    yeni.forEach(i => assert.ok(B[i].cols <= 30 && B[i].rows <= 35, (i + 1) + ': ' + B[i].cols + 'x' + B[i].rows));
-  });
-  // Egri: temel bolumler (100 dahil) ardisik farki sinirli; cesitlilik
-  // bolumleri bilincli sapma -> yalnizca komsu temel bolume gore bant icinde.
-  const temel = [99].concat(yeni.filter(i => B[i] && !(N[i] && N[i].tur)));
-  dene('temel egri yumusak: ardisik |dM|<=2 |dD|<=1 |dtuzak|<=2 |dZ|<=3, tahta adimi <=1', () => {
-    for (let k = 1; k < temel.length; k++) {
-      const a = A[temel[k - 1]], b = A[temel[k]], ba = B[temel[k - 1]], bb = B[temel[k]], ad = (temel[k] + 1) + '. bolum';
-      assert.ok(Math.abs(b.M - a.M) <= 2, ad + ' dM');
-      assert.ok(Math.abs(b.D - a.D) <= 1, ad + ' dD');
-      assert.ok(Math.abs(b.tuzak - a.tuzak) <= 2, ad + ' dtuzak');
-      assert.ok(Math.abs(zorluk(b) - zorluk(a)) <= 3, ad + ' dZ');
-      assert.ok(Math.abs(bb.cols - ba.cols) <= 1 && Math.abs(bb.rows - ba.rows) <= 1, ad + ' tahta');
+  dene('arka arkaya ayni tur yok; komsu bolumlerin tahta olcusu ve sayilari farkli', () => {
+    const k = [];
+    for (let i = 15; i < 250; i++) {
+      if (N[i].tur === N[i - 1].tur) k.push((i + 1) + ' tur');
+      const sinirda = N[i].cols === 30 && N[i].rows === 35;        // iki tahta da mobil sinirda: tur ve olculer ayirir
+      if (!sinirda && N[i].cols === N[i - 1].cols && N[i].rows === N[i - 1].rows) k.push((i + 1) + ' tahta');
+      if (N[i].M === N[i - 1].M && N[i].D === N[i - 1].D && N[i].tuzak === N[i - 1].tuzak) k.push((i + 1) + ' olcu');
     }
+    assert.deepStrictEqual(k, []);
   });
-  dene('temel egri azalmiyor ve 250\'de 100\'den zor', () => {
-    for (let k = 1; k < temel.length; k++) assert.ok(zorluk(A[temel[k]]) >= zorluk(A[temel[k - 1]]), (temel[k] + 1) + '. bolum');
-    assert.ok(zorluk(A[249]) > zorluk(A[99]));
+  dene('ani sicrama yok: 8. bolumden sonra Z en fazla %14 (16+ icin %9) artar, en fazla %11 iner', () => {
+    const k = [];
+    for (let i = 8; i < 250; i++) if (yuzde(i) > (i < 15 ? .16 : .09) || yuzde(i) < -.11) k.push((i + 1) + ': %' + (yuzde(i) * 100).toFixed(0));
+    assert.deepStrictEqual(k, []);
   });
-  dene('cesitlilik bandi: Z, onceki temel bolumun %40-%125 araliginda', () => {
-    cesit.forEach(i => {
-      let j = i - 1; while (N[j] && N[j].tur) j--;
-      const z = zorluk(A[i]), zt = zorluk(A[j]);
-      assert.ok(z >= 0.4 * zt && z <= 1.25 * zt, (i + 1) + ' ' + N[i].tur + ': Z=' + z + ' temel=' + zt);
-    });
+  dene('egri yukselir: her onlu blogun ortalamasi oncekinden zor; 250, 100\'den zor', () => {
+    const ort = a => { let t = 0; for (let i = a; i < a + 10; i++) t += Z[i]; return t / 10; };
+    for (let a = 10; a < 250; a += 10) assert.ok(ort(a) > ort(a - 10), (a + 1) + '. bolumden baslayan blok');
+    assert.ok(Z[249] > Z[99]);
+  });
+  dene('nefes yalniz blok basinda: her onlunun ilk bolumunden sonra Z azalmaz', () => {
+    const k = []; for (let i = 16; i < 250; i++) if (i % 10 !== 0 && Z[i] < Z[i - 1]) k.push(i + 1);
+    assert.deepStrictEqual(k, []);
+  });
+  dene('tahta mobil siniri <= 30x35, yilan <= 117', () => {
+    B.forEach((b, i) => assert.ok(b.cols <= 30 && b.rows <= 35 && b.snakes.length <= 117, (i + 1) + ': ' + b.cols + 'x' + b.rows + ' ' + b.snakes.length));
   });
   dene('uretici deterministik ve dosya guncel (kacisUret.js --kontrol)', () => {
     const uret = require('./kacisUret.js');

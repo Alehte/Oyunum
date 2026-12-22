@@ -1,9 +1,17 @@
-// suSiralaUret.js — Su Sirala normal mod tablosunun 101-250 kayitlarini uretir.
+// suSiralaUret.js — Su Sirala normal mod tablosunun 5 ve 9-250 kayitlarini uretir.
 // Calistirma:  node tools/suSiralaUret.js            (uret + js/suSiralaBolumler.js yaz)
+//              node tools/suSiralaUret.js --parca 0/3 (yalniz n % 3 === 0 onbellege; parcalar ayni anda kosabilir,
+//                                                     sonra parametresiz calistirma onbellekleri birlestirip yazar)
 //              node tools/suSiralaUret.js --kuru     (uret, dosyaya yazma)
 // Ara sonuclar isletim sisteminin gecici klasorune yazilir (suSiralaUret-onbellek.json);
 // kesilirse kaldigi yerden surer. Proje klasorune gecici dosya birakmaz.
-// 1-100 kayitlari OLDUGU GIBI korunur. Tablo bicimi: [tohum, tuzakOrani, cozumHamle].
+// 1-4 ve 6-8 kayitlari OLDUGU GIBI korunur. Tablo bicimi: [tohum, tuzakOrani, cozumHamle].
+//
+// ZORLUK EGRISI (9-100): Z = en kisa cozum + tuzak/4 + 1,5 x perdeli sise (tools/zorlukOlc.js). Ilk tabloda 9-100
+// arasi en kisa cozum 23-35 arasinda gelisiguzeldi (11: 30, 12: 12, 13: 25 ...). Artik her bolumun bir hedef Z'si var
+// (Z_CAPA); perdeli bolumler 1,5 puan yukarida. Hedefe Z_PAY kadar yaklasan ILK aday alinir; ADAY_SINIRI icinde
+// yoksa en yakini. 101-250'de yalniz perdesiz (duz, boyut) bolumlerin penceresi yukari alindi: once perdeli
+// komsularindan %30-45 kolaydi.
 //
 // Bir aday tohum su sartlarin hepsini saglarsa tabloya girer (ilk saglayan alinir):
 //   1) Baslangicta hazir renk yok (SuSirala.bedavaMi).
@@ -23,7 +31,10 @@ const TABLO = path.join(KOK, 'js', 'suSiralaBolumler.js');
 
 /* ---------- ayarlar (test de bunlari kullanir) ---------- */
 const AYAR = {
-  ILK: 101, SON: 250,
+  ILK: 5, SON: 250,
+  SABIT: [6, 7, 8],           // eski kayit korunur (1-4 ile birlikte)
+  Z_CAPA: [[8, 24], [20, 28], [40, 31], [70, 33.5], [100, 36]],
+  Z_PAY: 0.8,                 // hedef Z'ye kabul uzakligi
   ADAY_SINIRI: 3000,          // bolum basina denenecek en fazla tohum
   ASTAR_SINIRI: 300000,       // A* dugum siniri (asilirsa aday elenir)
   TUZAK_SINIRI: 1000000,      // tuzak olcumunde cozucu dugum siniri
@@ -43,11 +54,24 @@ const AYAR = {
 function butce(enKisa) { return Math.ceil(enKisa * 13 / 10); }
 
 /* En kisa cozum hedefi: 101'de 28, 250'de 33; pencere [hedef-2, hedef+3].
-   Duz (dinlenme) bolumde hedef 2 hamle asagi. */
+   Perdesiz bolumlerde (duz, boyut) hedef 4 hamle yukari: perdeli komsularindan cok kolay kalmasinlar. */
 function cozumPencere(p) {
-  const hedef = 28 + Math.round((p.bolumNo - 101) * 5 / 149) - (p.tur === 'duz' ? 2 : 0);
-  return [hedef - 2, hedef + 3];
+  const hedef = 28 + Math.round((p.bolumNo - 101) * 5 / 149) + (p.gizliTup ? 0 : 4);
+  return [hedef - (p.gizliTup ? 2 : 1), hedef + 3];
 }
+
+/* 5 ve 9-100 icin hedef Z. Tanitim bolumleri (yeni mekanik) komsularindan bir tik kolay. */
+const TANITIM_Z = { 5: 16.5, 12: 21, 22: 24, 38: 26 };
+function hedefZ(p) {
+  if (TANITIM_Z[p.bolumNo]) return TANITIM_Z[p.bolumNo];
+  const T = AYAR.Z_CAPA, n = p.bolumNo;
+  for (let i = 1; i < T.length; i++) if (n <= T[i][0]) {
+    const a = T[i - 1], b = T[i], z = a[1] + (b[1] - a[1]) * (n - a[0]) / (b[0] - a[0]);
+    return z - (p.bos === 1 ? 2 : p.gizliTup ? 0 : 1.5);
+  }
+  return T[T.length - 1][1];
+}
+function zorluk(uzunluk, tuzak, perde) { return uzunluk + Math.max(0, tuzak) / 4 + 1.5 * perde; }
 
 /* ---------- cekirdegi yukle ---------- */
 function yukle() {
@@ -360,6 +384,23 @@ function adayDegerlendir(n, tohum) {
   return [tohum, tz, butce(c.yol.length)];
 }
 
+/* 5 ve 9-100: hedef Z'ye en yakin aday. Donus [tohum, tuzak, butce, uzaklik] ya da null */
+function adayEgri(n, tohum) {
+  const d = tahta(n, tohum), p = d.profil, hz = hedefZ(p);
+  if (S.bedavaMi(d)) return null;
+  if (p.kapasiteAgirlik.filter(x => x > 0).length > 1 && farkliBoy(d) < 2) return null;
+  if (d.gizli.filter(x => x > 0).length !== p.gizliTup) return null;
+  const h = hz - 1.5 * p.gizliTup - (p.bos === 1 ? p.tuzakAlt / 4 : 0), alt = altSinir(d);        // A* pahali: once ucuz alt sinir
+  if (alt > h + 1 || alt < h - (p.bos === 1 ? 9 : 4.5)) return null;
+  const c = enKisaCozum(d, 60000);
+  if (!c.yol || !yoluDogrula(d, c.yol)) return null;
+  const tz = yolTuzakOrani(d, c.yol);
+  if (tz < 0 || (p.bos === 1 && (tz < p.tuzakAlt || tz > p.tuzakUst))) return null;
+  const uzak = Math.abs(zorluk(c.yol.length, tz, p.gizliTup) - hz);
+  if (uzak > 2.5 || (perdeliMi(d) && !bilgisizOlcut(d).ok)) return null;
+  return [tohum, tz, butce(c.yol.length), uzak];
+}
+
 /* ---------- tablo yazimi ---------- */
 function tabloYaz(kayitlar) {
   const satir = [];
@@ -371,10 +412,9 @@ function tabloYaz(kayitlar) {
     '   SU SIRALAMA - BOLUM TABLOSU (1-250)\n' +
     '   Her kayit: [tohum, tuzakOrani, cozumHamle]\n' +
     '   Tahta bu tohumdan yeniden uretilir; bolum verisi saklanmaz.\n' +
-    '   1-100: ilk surumdeki kayitlar (degistirilmedi). tuzakOrani -1 ise\n' +
-    '   o bolumde olculmedi (perdeli bolum).\n' +
-    '   101-250: tools/suSiralaUret.js ile uretildi. cozumHamle =\n' +
-    '   ceil(1.3 x tam bilgiyle EN KISA cozum), 1-100 ile ayni oran;\n' +
+    '   1-4 ve 6-8: ilk surumdeki kayitlar.\n' +
+    '   5 ve 9-250: tools/suSiralaUret.js ile uretildi. cozumHamle =\n' +
+    '   ceil(1.3 x tam bilgiyle EN KISA cozum);\n' +
     '   tuzakOrani = cozum yolu boyunca tuzak\n' +
     '   hamle yuzdesi. Dogrulama: node tools/suSiralaCozTest.js\n' +
     '   ============================================================ */\n\n' +
@@ -384,21 +424,31 @@ function tabloYaz(kayitlar) {
 
 function main() {
   const kuru = process.argv.includes('--kuru');
-  const onbellekYolu = path.join(os.tmpdir(), 'suSiralaUret-onbellek.json');
+  const pi = process.argv.indexOf('--parca'), parca = pi < 0 ? null : process.argv[pi + 1].split('/').map(Number);
+  const onbellekAdi = x => path.join(os.tmpdir(), 'suSiralaUret-onbellek' + x + '.json');
+  const onbellekYolu = onbellekAdi(parca ? '-' + parca[0] : '');
   /* Profil ve ayar degisirse onbellek gecersiz */
   const imza = JSON.stringify([AYAR, cozumPencere.toString(),
     Array.from({ length: AYAR.SON - AYAR.ILK + 1 }, (_, i) => S.bolumProfili(AYAR.ILK + i)),
     fs.readFileSync(__filename, 'utf8').length]);
   let onbellek = { imza: imza, kayit: {} };
-  if (fs.existsSync(onbellekYolu)) {
-    const o = JSON.parse(fs.readFileSync(onbellekYolu, 'utf8'));
-    if (o.imza === imza) onbellek = o;
-  }
+  ['', '-0', '-1', '-2', '-3'].map(onbellekAdi).filter(y => fs.existsSync(y)).forEach(y => {
+    const o = JSON.parse(fs.readFileSync(y, 'utf8'));
+    if (o.imza === imza) Object.assign(onbellek.kayit, o.kayit);
+  });
   const { T } = yukle();
   const kayitlar = T.slice(0, AYAR.ILK - 1).map(k => k.slice());
   const bas = Date.now();
   for (let n = AYAR.ILK; n <= AYAR.SON; n++) {
+    if (AYAR.SABIT.indexOf(n) >= 0) { kayitlar.push(T[n - 1].slice()); continue; }
+    if (parca && n % parca[1] !== parca[0]) continue;
     let k = onbellek.kayit[n];
+    if (!k && n <= 100) {
+      for (let a = 0; a < AYAR.ADAY_SINIRI && !(k && k[4] <= AYAR.Z_PAY); a++) {
+        const r = adayEgri(n, adayTohum(n, a));
+        if (r && (!k || r[3] < k[4])) k = [r[0], r[1], r[2], a, r[3]];
+      }
+    }
     if (!k) {
       for (let a = 0; a < AYAR.ADAY_SINIRI && !k; a++) {
         const r = adayDegerlendir(n, adayTohum(n, a));
@@ -409,15 +459,16 @@ function main() {
       fs.writeFileSync(onbellekYolu, JSON.stringify(onbellek));
     }
     const p = S.bolumProfili(n);
-    console.log(n + ' ' + p.tur + ' tohum ' + k[0] + ' (aday ' + k[3] + ') tuzak ' + k[1] + ' cozum ' + k[2] +
+    console.log(n + ' ' + (p.tur || p.tanitim || '-') + (n <= 100 ? ' hedefZ ' + hedefZ(p).toFixed(1) + ' uzak ' + k[4].toFixed(1) : '') + ' tohum ' + k[0] + ' (aday ' + k[3] + ') tuzak ' + k[1] + ' cozum ' + k[2] +
       ' perde ' + p.gizliTup + '  ' + Math.round((Date.now() - bas) / 1000) + 's');
     kayitlar.push([k[0], k[1], k[2]]);
   }
+  if (parca) return;
   if (!kuru) { tabloYaz(kayitlar); console.log('yazildi: ' + TABLO); }
 }
 
 module.exports = {
-  AYAR, butce, cozumPencere, yukle, altSinir, enKisaCozum, yoluDogrula, dfsCozum,
+  AYAR, butce, cozumPencere, hedefZ, zorluk, yukle, altSinir, enKisaCozum, yoluDogrula, dfsCozum,
   yolTuzakOrani, bilgisizBot, bilgisizOlcut, bilgisizBasarisiz, perdeliMi, farkliBoy, tahta, adayTohum
 };
 

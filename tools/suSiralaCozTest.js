@@ -9,7 +9,7 @@
 // 2) Tam bilgiyle cozulebilirlik: A* + kabul edilebilir alt sinir (suSiralaUret.altSinir)
 //    EN KISA cozumu bulur. Yol oyundaki (perdeli) tahtada hamleGecerliMi/hamleUygula
 //    ile oynatilip kazanildiMi ile dogrulanir.
-//    1-100: en kisa <= cozumHamle (3 yildiz imkanli). 101-250: cozumHamle =
+//    1-4 ve 6-8: en kisa <= cozumHamle (3 yildiz imkanli). Digerleri: cozumHamle =
 //    ceil(1.3 x en kisa) (suSiralaUret.butce); boylece en kisa <= cozumHamle, 3 yildiz imkanli.
 //    Pencere ve egri kontrolleri en kisa cozum uzerinden yapilir.
 // 3) Bilgisiz oyuncu (perdeli her bolum): suSiralaUret.bilgisizBot. Bot yalniz
@@ -30,13 +30,15 @@
 //    de bitirebildigini gosterir. Tam bilgiyle cozulebilirlik (2) ayrica kanitlidir;
 //    tahta deterministik ve "Bastan basla" ucretsiz oldugundan bilgi her denemede birikir.
 //    Bot sinirlari (dugum/hamle/plan) yalniz botu zayiflatir; olcutu gevsetmez.
-// 4) 1-100 degismedi: profil ciktisi, tablo kayitlari ve kurulan tahtalar
-//    (tup, kap, perde, yildiz butcesi) degisiklik oncesi alinan sha256 ozetleriyle ayni.
+// 4) Ogrenme bolumleri (1-4, 6-8) degismedi: kurulan tahtalar
+//    (tup, kap, perde, yildiz butcesi) ilk surumle ayni (sha256).
 // 5) 101-250 tur dagilimi: her 10'lukta temel, boyut, karanlik var; temel 90 (%60);
 //    her 25'likte her turden en az 1, duz disindakilerden en az 3.
 // 6) Egri: renk ve perde sayisi azalmaz, bir adimda en fazla 1 artar; tuzak bandi
 //    azalmaz; 10'luk cozum ortalamalari arasinda en fazla 3 hamle fark (100/101 siniri dahil).
-// tuzakOrani pahali oldugu icin yeniden olculmez; 101-250'de profil bandinda mi bakilir.
+//    Z = en kisa cozum + tuzak/4 + 1,5 x perde: 9-100 hedef egriye yakin, komsu bolumler arasinda ani sicrama yok.
+// 7) Ozel mod (renk karisimi) 100 bolum: cozum uzunlugu hedef egride, 31+ kurulumlar donusumlu.
+// tuzakOrani pahali oldugu icin yalniz her 10. bolumde yeniden olculur; 101-250'de profil bandinda mi bakilir.
 'use strict';
 const crypto = require('crypto'), assert = require('assert');
 const U = require('./suSiralaUret');
@@ -54,18 +56,12 @@ const bolumler = [];
 for (let n = 1; n <= 250; n++) bolumler.push(S.bolumUret(n));
 const ileri = bolumler.slice(100);
 
-// ---- 4) 1-100 degismedi ----
-console.log('1-100 degismedi');
-dene('profil ozeti', () => {
-  const p = [];
-  for (let n = 1; n <= 100; n++) p.push(S.bolumProfili(n));
-  assert.strictEqual(ozet(p), '8d54a59ecfd311ef5926ec73f3074524c2d2a4bdd7d89dd563cb3a1ad9bbe4e0');
-});
-dene('tablo kayitlari ozeti', () =>
-  assert.strictEqual(ozet(T.slice(0, 100)), '93f28b425c3776bc606e851ea63ab62b3300629af77b6c84abb2eecd8c4df98b'));
+// ---- 4) ogrenme bolumleri degismedi ----
+const SABIT = [1, 2, 3, 4, 6, 7, 8];
+console.log('Ogrenme bolumleri (1-4, 6-8) degismedi');
 dene('kurulan tahtalar ozeti', () => {
-  const b = bolumler.slice(0, 100).map(x => [x.tupler, x.kaplar, x.gizli, x.yildizButce]);
-  assert.strictEqual(ozet(b), '3609906fd31895ce4699378441acf99ce79bc9c1a3dccc1b86c8d7c3566cc95a');
+  const b = SABIT.map(n => bolumler[n - 1]).map(x => [x.tupler, x.kaplar, x.gizli, x.yildizButce]);
+  assert.strictEqual(ozet(b), '933344ee9cb32831ba73b5ddb3dc54bdd99b13eb7a4716721210ccc09a67528d');
 });
 
 // ---- 1) gecerlilik ----
@@ -114,14 +110,14 @@ bolumler.forEach(B => {
   enKisa.push(c.yol ? c.yol.length : -1);
   if (!c.yol) { cozumsuz.push(B.bolumNo + (c.tam ? '' : '(sinir)')); return; }
   if (!U.yoluDogrula(B, c.yol)) dogrulanamayan.push(B.bolumNo);
-  if (B.bolumNo <= 100 && c.yol.length > B.cozumHamle) ucYildizYok.push(B.bolumNo + ':' + c.yol.length + '>' + B.cozumHamle);
-  if (B.bolumNo > 100 && !(c.yol.length <= B.cozumHamle && B.cozumHamle === U.butce(c.yol.length)))
+  if (SABIT.indexOf(B.bolumNo) >= 0 && c.yol.length > B.cozumHamle) ucYildizYok.push(B.bolumNo + ':' + c.yol.length + '>' + B.cozumHamle);
+  if (SABIT.indexOf(B.bolumNo) < 0 && !(c.yol.length <= B.cozumHamle && B.cozumHamle === U.butce(c.yol.length)))
     butceFarkli.push(B.bolumNo + ': en kisa ' + c.yol.length + ', kayit ' + B.cozumHamle);
 });
 dene('250/250 cozum bulundu', () => assert.deepStrictEqual(cozumsuz, []));
 dene('cozumler oyundaki tahtada dogrulandi', () => assert.deepStrictEqual(dogrulanamayan, []));
-dene('1-100: en kisa cozum <= cozumHamle (3 yildiz imkanli)', () => assert.deepStrictEqual(ucYildizYok, []));
-dene('101-250: en kisa <= cozumHamle = ceil(1.3 x en kisa)', () => assert.deepStrictEqual(butceFarkli, []));
+dene('ogrenme bolumleri: en kisa cozum <= cozumHamle (3 yildiz imkanli)', () => assert.deepStrictEqual(ucYildizYok, []));
+dene('digerleri: en kisa <= cozumHamle = ceil(1.3 x en kisa)', () => assert.deepStrictEqual(butceFarkli, []));
 
 // ---- 3) bilgisiz oyuncu ----
 const testTohum = U.AYAR.TEST_BOT_TOHUMLARI;
@@ -210,6 +206,41 @@ dene('10\'luk en kisa cozum ortalamalari: komsu fark <= 3, 101-110 < 241-250', (
     once = o;
   }
   assert.ok(ort(101, 110) < ort(241, 250));
+});
+/* Z = en kisa cozum + tuzak/4 + 1,5 x perde. Kayitli tuzak degeri kullanilir (uretici olcer; ayri olcum: tools/zorlukOlc.js) */
+const Z = bolumler.map((B, i) => U.zorluk(enKisa[i], B.tuzakOrani, B.gizli.filter(x => x > 0).length));
+dene('kayitli tuzak orani olcumle ayni (her 10. bolum)', () => {
+  for (let n = 10; n <= 250; n += 10) assert.strictEqual(U.yolTuzakOrani(bolumler[n - 1], U.enKisaCozum(bolumler[n - 1]).yol), bolumler[n - 1].tuzakOrani, 'bolum ' + n);
+});
+dene('9-100: Z hedef egriye 2,6 puandan yakin', () => {
+  const k = []; for (let n = 9; n <= 100; n++) { const h = U.hedefZ(bolumler[n - 1].profil); if (Math.abs(Z[n - 1] - h) > 2.6) k.push(n + ': ' + Z[n - 1] + ' / ' + h); }
+  assert.deepStrictEqual(k, []);
+});
+dene('ani sicrama yok: 9. bolumden sonra komsu Z farki en fazla ucte bir, 9-100 arasinda en fazla %20', () => {
+  const k = [];
+  for (let n = 9; n <= 250; n++) { const y = Z[n - 1] / Z[n - 2] - 1; if (Math.abs(y) > (n <= 100 ? .2 : 1 / 3)) k.push(n + ': %' + Math.round(y * 100)); }
+  assert.deepStrictEqual(k, []);
+});
+dene('arka arkaya ayni tahta yok', () => {
+  for (let i = 1; i < 250; i++) assert.notStrictEqual(JSON.stringify(bolumler[i].tupler), JSON.stringify(bolumler[i - 1].tupler), 'bolum ' + (i + 1));
+});
+console.log('       Z onluk ortalama: ' + Array.from({ length: 25 }, (_, k) => (Z.slice(k * 10, k * 10 + 10).reduce((a, b) => a + b, 0) / 10).toFixed(1)).join(' '));
+
+// ---- 7) ozel mod (renk karisimi) ----
+console.log('Ozel bolumler (100)');
+const E = require('./ozelEkUret.js'), O = E.yukle(), OB = Array.from({ length: 100 }, (_, i) => O.ozelBolumUret(i + 1));
+dene('tohum tablosu guncel (ozelEkUret.js --kontrol)', () =>
+  assert.strictEqual(/var TOHUM_EK = '([0-9a-z]*)'/.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'suSiralaOzel.js'), 'utf8'))[1], E.tablo()));
+dene('cozum uzunlugu hedef egride (fark <= 3), komsu farki <= 4, sise sayisi <= 15', () => {
+  OB.forEach((B, i) => {
+    assert.ok(Math.abs(B.cozumHamle - E.hedef(i + 1)) <= 3, (i + 1) + ': ' + B.cozumHamle);
+    if (i > 5) assert.ok(Math.abs(B.cozumHamle - OB[i - 1].cozumHamle) <= 4, (i + 1) + '. bolum');
+    assert.ok(B.tupler.length <= 15);
+  });
+});
+dene('31+ : arka arkaya iki bolumun kurulumu ayni degil', () => {
+  const im = B => [B.hedefler.length, B.profil.kirliSise, B.profil.artikSise, B.profil.serbestBos].join();
+  for (let n = 32; n <= 100; n++) assert.notStrictEqual(im(OB[n - 1]), im(OB[n - 2]), 'bolum ' + n);
 });
 const deger = n => 'cozum ' + bolumler[n - 1].cozumHamle + ' (en kisa ' + enKisa[n - 1] + ', 10\'luk ort ' +
   ort(Math.max(1, n - 9), n).toFixed(1) + '), perde ' + bolumler[n - 1].profil.gizliTup;

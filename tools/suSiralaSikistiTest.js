@@ -151,7 +151,7 @@ dene('camur -> sikisti', () => {
 // kendi kurulumundan alinir: bozma hamleleri ters sirada geri dokulur (oyun kurallariyla
 // dogrulanir), sonra her hedefin iki bileseni kaba dokulup karistirilir.
 function ozelCozumYolu(n) {
-  const T = O.ozelTahtaKur(n, (n * 2246822519 + 7919) >>> 0);
+  const T = O.ozelTahtaKur(n, O.ozelTohum(n));
   const d = klO(T), yol = [];
   for (let i = T.bozmaHamleleri.length - 1; i >= 0; i--) yol.push([T.bozmaHamleleri[i][0], T.bozmaHamleleri[i][1]]);
   for (let g = 0; g < T.hedefler.length; g++) {

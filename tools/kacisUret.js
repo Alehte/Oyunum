@@ -1,35 +1,36 @@
 #!/usr/bin/env node
 /* ============================================================
-   KAÇIŞ? BÖLÜM ÜRETİCİ 101-250  (yalnızca geliştirme aracı)
+   KAÇIŞ? BÖLÜM ÜRETİCİ 16-250  (yalnızca geliştirme aracı)
 
    Kullanım (proje kökünde):
-     node tools/kacisUret.js            js/bolumler.js'in 101-250 kısmını üretir
+     node tools/kacisUret.js            js/bolumler.js'in 16-250 kısmını üretir
      node tools/kacisUret.js --kontrol  yazmaz; dosya üreticinin çıktısıyla aynı mı?
 
-   1-100 METİN OLARAK olduğu gibi kopyalanır (üretici onlara dokunmaz); yazmadan
-   önce ilk 100 bölümün çözülmüş hali eskiyle deepStrictEqual karşılaştırılır.
+   1-15 (öğrenme bölümleri) METİN OLARAK olduğu gibi kopyalanır; yazmadan önce
+   çözülmüş halleri eskiyle deepStrictEqual karşılaştırılır.
    Sabit tohumlu (mulberry32) — her çalıştırma aynı dosyayı üretir.
 
-   ÖLÇÜLER (tools/kacisCozTest.js, 1-100 notlarıyla birebir doğrulandı):
+   ÖLÇÜLER (tools/kacisCozTest.js):
      M = kahramandan önce mutlaka çıkarılması gereken yılan sayısı
      D = bu bağımlılık ağacında en uzun zincir, tuzak = gerekmeyen yılanlar
+     Z = M + 2D + tuzak/2 (tek sayılık zorluk)
 
-   1-100'DEN ÇIKARILAN TEMEL (81-100 ortalaması):
-     tahta 26x31 -> 27x32, doluluk ~0.38-0.41, yılan boyu 2-5 (2:%18 3:%25
-     4:%27 5:%29), kahraman 3-5 hücre, kahramanın önündeki yol 9-16 hücre,
-     D 18. bölümden beri 8'de plato, M ve tuzak 95-100'de 44/46 plato,
-     tuzakların çoğu başta kapalı (dokununca kalp gider).
+   EĞRİ (neden böyle): ilk tabloda 15 -> 16 arasında tuzak 9 -> 16, tahta
+   12x15 -> 17x20 birden sıçrıyordu; 80-250 arasında 102 bölüm komşusuyla aynı
+   ölçüdeydi; 101 sonrası her 20 bölümde bir Z yarıya inip geri çıkıyordu.
+     Z_CAPA   ana eğri; 1-100'ün ve 250'nin eski düzeyi korunur.
+     DALGA    her onlu blok hafif bir nefesle başlar (Z ~%9 iner), sonra her
+              bölümde %1-5 artarak blok sonunda doruğa çıkar.
+     TUR_SIRA blok içinde arka arkaya iki bölüm asla aynı türde değildir.
 
-   TEMEL EĞRİ (t = (n-100)/150):
-     tahta 27x32 -> 30x35 (mobil sınır), M 44 -> 60, D 8 -> 12, tuzak 46 -> 56.
-     Zorluk tahtadan çok zincir derinliği + gereken hamle ile artar.
-
-   ÇEŞİTLİLİK (her 5 bölümde bir, n % 5 === 3; sıra siki, uzun, zincir, nefes):
-     siki   küçük ama yoğun tahta (temel - 6x7), doluluk ~0.50
-     uzun   aynı tahta, 5-8 hücrelik uzun yılanlar, daha az yılan
-     zincir D = temel + 3 (en derin bağımlılık zinciri), M temel
-     nefes  nefes aldıran kolay bölüm: M ~yarı, D temel - 3, tahta - 3x3
-   Yeni kural/mekanik YOK; kacis.js oyun mantığı aynen geçerli.
+   TÜRLER (yeni kural YOK, yalnız tahta karakteri):
+     denge     1-100'ün eski dokusu: yılan boyu 2-5, doluluk ~0.39
+     uzun      4-7 hücrelik yılanlar, daha geniş tahta, daha az tuzak
+     siki      küçük ama yoğun tahta, doluluk ~0.50 (hücreler ekranda büyük)
+     kalabalik çok sayıda kısa yılan, bol tuzak, zincir bir kısa
+     zincir    zincir üç uzun, tuzak az
+     nefes     seyrek tahta, zincir bir kısa
+   Tahta mobil sınırı 30x35, yılan sayısı en çok 117 (DOM bütçesi).
 
    YAPIM (çözülebilirlik yapı gereği):
      Yılanlar sırayla konur. "Gereken" yılan Y, gereken bir X'in yoluna en az
@@ -50,39 +51,39 @@ var yapici = require('../js/kacisKur.js');          // kur + mulberry32 (günlü
 var mulberry32 = yapici.mulberry32, kur = yapici.kur;
 
 var HEDEF = path.join(__dirname, '..', 'js', 'bolumler.js');
-var ILK = 100, SON = 250;
-var TURLER = ['siki', 'uzun', 'zincir', 'nefes'];
-var BOY_TEMEL = [[2, 18], [3, 25], [4, 27], [5, 30]];
-var BOY_SIKI = [[2, 26], [3, 30], [4, 26], [5, 18]];
-var BOY_UZUN = [[5, 25], [6, 30], [7, 25], [8, 20]];
+var ILK = 15, SON = 250, YILAN_UST = 117;
+var Z_CAPA = [[15, 33], [30, 47], [50, 60], [80, 77], [100, 85], [250, 112]];
+var D_CAPA = [[15, 7], [30, 8], [60, 9], [100, 10], [175, 11], [250, 12]];
+var TUR_SIRA = ['nefes', 'denge', 'uzun', 'siki', 'denge', 'kalabalik', 'zincir', 'siki', 'uzun', 'zincir'];
+var DALGA = [-0.06, -0.045, -0.03, -0.015, 0, 0.005, 0.015, 0.02, 0.03, 0.04];
+// q: tuzak / M oranı, d: zincir farkı, dol: tahta doluluğu, boy: [yılan boyu, ağırlık]
+var TURLER = {
+  denge:     { q: 1,    d: 0,  dol: 0.39, boy: [[2, 18], [3, 25], [4, 27], [5, 30]] },
+  uzun:      { q: 0.75, d: 1,  dol: 0.42, boy: [[4, 20], [5, 30], [6, 30], [7, 20]] },
+  siki:      { q: 0.85, d: 0,  dol: 0.50, boy: [[2, 26], [3, 30], [4, 26], [5, 18]] },
+  kalabalik: { q: 1.35, d: -1, dol: 0.42, boy: [[2, 40], [3, 40], [4, 20]] },
+  zincir:    { q: 0.8,  d: 3,  dol: 0.39, boy: [[2, 18], [3, 25], [4, 27], [5, 30]] },
+  nefes:     { q: 0.9,  d: -1, dol: 0.34, boy: [[2, 18], [3, 25], [4, 27], [5, 30]] }
+};
 
 // ---- hedef ölçüler ----
-function temelHedef(n) {
-  var t = (n - ILK) / (SON - ILK);
-  return { cols: 27 + Math.round(3 * t), rows: 32 + Math.round(3 * t),
-           M: 44 + Math.round(16 * t), D: 8 + Math.round(4 * t), tuzak: 46 + Math.round(10 * t),
-           boy: BOY_TEMEL, doluluk: null, tur: null };
+function ara(capa, n) {                      // parça parça doğrusal
+  for (var i = 1; i < capa.length; i++) if (n <= capa[i][0]) {
+    var a = capa[i - 1], b = capa[i];
+    return a[1] + (b[1] - a[1]) * (n - a[0]) / (b[0] - a[0]);
+  }
+  return capa[capa.length - 1][1];
 }
 function hedef(n) {
-  var h = temelHedef(n);
-  if ((n - ILK) % 5 !== 3) return h;
-  var tur = TURLER[((n - ILK - 3) / 5) % 4], N;
-  h.tur = tur;
-  if (tur === 'siki') {
-    h.cols -= 6; h.rows -= 7; h.boy = BOY_SIKI;
-    N = Math.round(h.cols * h.rows * 0.50 / 3.35);
-    h.M = Math.round(N * 0.55); h.tuzak = N - h.M - 1;
-  } else if (tur === 'uzun') {
-    h.boy = BOY_UZUN;
-    N = Math.round(h.cols * h.rows * 0.40 / 6.4);
-    h.M = Math.round(N * 0.5); h.tuzak = N - h.M - 1;
-  } else if (tur === 'zincir') {
-    h.D += 3; h.tuzak -= 6;
-  } else {                                   // nefes
-    h.cols -= 3; h.rows -= 3;
-    h.M = Math.round(h.M * 0.5); h.D -= 3; h.tuzak = Math.round(h.tuzak * 0.6);
-  }
-  return h;
+  var k = (n - 1) % 10, tur = TUR_SIRA[k], t = TURLER[tur];
+  var Z = ara(Z_CAPA, n) * (1 + DALGA[k]), D = Math.round(ara(D_CAPA, n)) + t.d;
+  var kalan = Z - 2 * D, M = Math.round(kalan / (1 + t.q / 2)), tuzak = Math.round((kalan - M) * 2);
+  while (M + tuzak + 1 > YILAN_UST) { M++; tuzak -= 2; }        // Z aynı kalır
+  var top = 0, pay = 0;
+  t.boy.forEach(function (x) { top += x[0] * x[1]; pay += x[1]; });
+  var alan = (M + tuzak + 1) * (top / pay) / t.dol;
+  var cols = Math.min(30, Math.round(Math.sqrt(alan / 1.17)));
+  return { cols: cols, rows: Math.min(35, Math.round(alan / cols)), M: M, D: D, tuzak: tuzak, boy: t.boy, tur: tur };
 }
 
 function bolumUret(n) {

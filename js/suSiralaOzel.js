@@ -477,6 +477,16 @@
     /* Bozma derinligi = cozum uzunlugu. Tahta doydugunda kendiliginden
        durur, bu yuzden ust sinir gercek bir tavan degil hedeftir. */
     p.karisHamle = Math.min(30, 3 + Math.round(n * 0.6));
+
+    /* 31'den sonra tahta hep ayni kurulumdaydi. Dort kurulum sirayla doner (yeni kural yok):
+       temel 3 hedef + 2 kirli | kirli 2 hedef + 3 kirli + 1 celdirici | celdirici 3 hedef + 1 kirli + 1 celdirici |
+       dar: temelin bir bos sise eksigi. Sise sayisi en cok 15 kalir. */
+    if (n >= 31) {
+      var tur = (n - 31) % 4;
+      if (tur === 1)      { p.hedefSayisi = 2; p.kirliSise = 3; p.artikSise = 1; }
+      else if (tur === 2) { p.kirliSise = 1; p.artikSise = 1; }
+      else if (tur === 3) { p.serbestBos = 1; }
+    }
     return p;
   }
 
@@ -625,8 +635,16 @@
 
   /* ---------- 7) BÖLÜM ÜRETİMİ ---------- */
 
+  /* Bolum basina tohum secimi (36'lik tek hane): cozum uzunlugu hedef egriyi izlesin diye
+     tools/ozelEkUret.js secer. Tablo disindaki bolum 0. secimi kullanir. */
+  var TOHUM_EK = '0000000000m4272302k01c1197kj33421550h4921183a7360sf76j1b061o31050m0e013d173k2j57fa27051fdl9z7b4a421p';
+  function ozelTohum(bolumNo, ek) {   /* ek verilmezse tablodaki secim */
+    if (ek === undefined) ek = parseInt(TOHUM_EK.charAt(bolumNo - 1) || '0', 36);
+    return (bolumNo * 2246822519 + ek * 2654435761 + 7919) >>> 0;
+  }
+
   function ozelBolumUret(bolumNo) {
-    var tohum = (bolumNo * 2246822519 + 7919) >>> 0;
+    var tohum = ozelTohum(bolumNo);
     var d = ozelTahtaKur(bolumNo, tohum);
     var cozum = d.cozumHamle;
 
@@ -737,6 +755,7 @@
 
     ozelProfil: ozelProfil,
     ozelTahtaKur: ozelTahtaKur,
+    ozelTohum: ozelTohum,
     tohumAra: tohumAra,
     ozelBolumUret: ozelBolumUret,
     OzelOyunOlustur: OzelOyunOlustur,

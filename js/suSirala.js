@@ -87,10 +87,10 @@
     };
 
     /* Tanitim bolumleri: her yeni mekanik once kolay haliyle gorunur */
-    if (n === 5)  { p.renk = 3; p.gizliTup = 1; p.gizliTam = true; p.tuzakUst = 0; p.tanitim = 'gizli'; return p; }
-    if (n === 12) { p.renk = 5; p.kapasiteAgirlik = [1, 1, 0]; p.tuzakUst = 5; p.tanitim = 'uclu'; return p; }
-    if (n === 22) { p.renk = 5; p.kapasiteAgirlik = [1, 1, 1]; p.tuzakUst = 5; p.tanitim = 'besli'; return p; }
-    if (n === 38) { p.renk = 6; p.bos = 1; p.tuzakUst = 15; p.tanitim = 'tekBos'; return p; }
+    if (n === 5)  { p.renk = 5; p.gizliTup = 1; p.gizliTam = true; p.tuzakUst = 0; p.tanitim = 'gizli'; return p; }
+    if (n === 12) { p.renk = 7; p.kapasiteAgirlik = [1, 1, 0]; p.tuzakUst = 5; p.tanitim = 'uclu'; return p; }
+    if (n === 22) { p.renk = 7; p.kapasiteAgirlik = [1, 1, 1]; p.tuzakUst = 5; p.tanitim = 'besli'; return p; }
+    if (n === 38) { p.renk = 6; p.bos = 1; p.tuzakAlt = 15; p.tuzakUst = 45; p.tanitim = 'tekBos'; return p; }
     if (n > 100) return ileriProfil(p);
 
     /* Renk sayisi: 23. bolumde tavana vurur */
@@ -106,7 +106,8 @@
     /* Bos sise: olcumler 6+ renkte tek bos sisenin bolumu cozumsuz
        yaptigini gosterdi. Bu yuzden tek bos sise sadece renk sayisi
        dusurulmus "dar bolum"lerde kullaniliyor, seyrek araliklarla. */
-    if (n >= 45 && n % 25 === 20) { p.bos = 1; p.renk = 5; }
+    var dar = n >= 45 && n % 25 === 20;
+    if (dar) { p.bos = 1; p.renk = n === 45 ? 5 : 6; }
 
     /* Gizli bolum sikligi */
     var gizliVar = false;
@@ -139,6 +140,8 @@
       p.tuzakAlt = Math.max(0, p.tuzakAlt - telafi);
       p.tuzakUst = Math.max(10, p.tuzakUst - telafi);
     }
+    /* Dar bolum kisa surer; komsulariyla ayni zorlugu tuzaktan alir */
+    if (dar) { p.tuzakAlt = 30; p.tuzakUst = 60; }
 
     return p;
   }

@@ -244,7 +244,7 @@ console.log('4) Ozel mod (renk karisimi) bilgi taramasi — olcut degil');
   let takilan = 0, tutarsiz = 0;
   const ornek = [];
   for (let n = 1; n <= 100; n++) {
-    const T = O.ozelTahtaKur(n, (n * 2246822519 + 7919) >>> 0);
+    const T = O.ozelTahtaKur(n, O.ozelTohum(n));
     const d = kl(T), yol = [];
     for (let i = T.bozmaHamleleri.length - 1; i >= 0; i--) yol.push([T.bozmaHamleleri[i][0], T.bozmaHamleleri[i][1]]);
     for (let g = 0; g < T.hedefler.length; g++) { const kap = T.normalSayisi + g; yol.push([2 * g, kap], [2 * g + 1, kap], [kap, -1]); }
