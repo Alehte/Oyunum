@@ -52,8 +52,9 @@
     const kcIntroTitle = document.getElementById('kcIntroTitle');
     const kcOverlayEl = document.getElementById('kcOverlay');
     let kcSnakes = [];
-    let kcCurrentLevel = 1;let kcMode = 'normal';                 // 'normal' | 'ozel'
-    function kcLevelSet(){ return kcMode === 'ozel' ? (window.OZEL_BOLUMLER || []) : kcLevelsData; }
+    let kcCurrentLevel = 1;let kcMode = 'normal';                 // 'normal' | 'ozel' | 'gunluk'
+    let kcGunluk = null;                       // günün görevi: { gun, cols, rows, snakes } (js/gunlukBolum.js); ilerlemeye yazılmaz
+    function kcLevelSet(){ if(kcMode === 'gunluk') return kcGunluk ? [kcGunluk] : []; return kcMode === 'ozel' ? (window.OZEL_BOLUMLER || []) : kcLevelsData; }
     let kcUnlockedLevel = (window.AppProgress && window.AppProgress.unlocked) || 1;let kcMapScroll = {normal:null, ozel:null};   // her modun son kaydirma konumu
 
     // ---- GOVDE: her yilan TEK PARCA bir SVG; cizimi js/yilanCiz.js (oyun + Market onizlemesi ayni kaynak) ----
@@ -828,7 +829,8 @@
       kcIpucuDizi = 0; kcIpucuIsaretKaldir();
       // reklam: bolum tamamlandi (sayac). Ozel bolumlerde de numara verilir (1-2 gecissiz).
       const bolumNo = kcCurrentLevel;
-      if(window.Reklam) window.Reklam.bolumTamamlandi({ oyun: 'kacis', bolum: bolumNo });
+      const gunluk = kcMode === 'gunluk';        // günün görevi geçiş reklamı sayacına girmez
+      if(window.Reklam && !gunluk) window.Reklam.bolumTamamlandi({ oyun: 'kacis', bolum: bolumNo });
       const txt = KC_WIN_TEXTS[Math.floor(Math.random() * KC_WIN_TEXTS.length)];
       paintBigText(document.getElementById('kcWinText'), txt, KC_WIN_GRAD);
       const gEl = document.getElementById('kcWinGold');
@@ -838,6 +840,8 @@
       } else {
         gEl.style.display = 'none';
       }
+      const nEl = document.getElementById('kcWinNot');
+      if(nEl){ nEl.hidden = !(gunluk && kcGunlukSonuc); if(!nEl.hidden) nEl.textContent = window.Gunluk.sonucMetni(kcGunlukSonuc); }
       kcOverlayEl.classList.add('show');
       burstConfetti();
       kcHis('kacisBolum');
@@ -869,7 +873,7 @@
         };
         // tamamlandi ekranindan cikarken gecis reklami (kurallar Reklam icinde);
         // gosterilmezse hemen, gosterilirse kapaninca devam edilir
-        if(window.Reklam){
+        if(window.Reklam && !gunluk){
           window.Reklam.gecisGoster({ oyun: 'kacis', bolum: bolumNo }).then(devam, devam);
         } else devam();
       }, gecisMs);
@@ -961,9 +965,25 @@
       for(let i=0;i<extra;i++){ r+=dr; c+=dc; path.push([r,c]); }
       return path;
     }
+    // Kahraman çıktı: normal bölümde ilerleme + altın, günün görevinde seri + günlük altın (ilerlemeye dokunmaz). Dönen: kazanılan altın.
+    let kcGunlukSonuc = null;
+    function kcKazanimYaz(mod, bolum, kalp, gunluk){
+      kcGunlukSonuc = null;
+      if(mod === 'gunluk'){
+        if(!gunluk || !window.Gunluk) return 0;
+        kcGunlukSonuc = window.Gunluk.bitti('kacis', gunluk.gun);
+        return kcGunlukSonuc.odul;
+      }
+      kcUnlockedLevel = Math.max(kcUnlockedLevel, Math.min(bolum + 1, KC_TOTAL_LEVELS));
+      const earned = awardGold(bolum, kalp);
+      if(window.AppSaveProgress) window.AppSaveProgress({unlocked: kcUnlockedLevel});
+      return earned;
+    }
     function exitSnake(snake){
       snake.exiting = true;
       kcGliding++;
+      // Çıkış sürerken bölüm değişirse (geri + başka bölüm) biten çıkış YENİ tahtaya dokunmaz; kazanım kendi bölümüne yazılır.
+      const oturumB = kcOturum, bolumB = kcCurrentLevel, modB = kcMode, kalpB = kcKalpSayisi(), gunlukB = kcGunluk;
       const cizili = kcBodyEls.has(snake.id);
       if(snake.isHero && cizili){
         clearTimeout(heroAttentionTimer);
@@ -973,6 +993,7 @@
       const finish = () => {
         if(finished) return;                 // ayni cikis iki kez bitirilmesin
         finished = true;
+        if(oturumB !== kcOturum){ if(snake.isHero && modB !== 'ozel') kcKazanimYaz(modB, bolumB, kalpB, gunlukB); return; }
         kcGovdeSil(snake.id);
         kcSnakes = kcSnakes.filter(sn => sn.id !== snake.id);
         kcGliding = Math.max(0, kcGliding - 1);
@@ -989,9 +1010,7 @@
           return;
         }
         if(snake.isHero){
-          kcUnlockedLevel = Math.max(kcUnlockedLevel, Math.min(kcCurrentLevel + 1, KC_TOTAL_LEVELS));
-          const earned = awardGold(kcCurrentLevel, kcKalpSayisi());       // ikinci sansla: 1 kalp
-          if(window.AppSaveProgress) window.AppSaveProgress({unlocked: kcUnlockedLevel});
+          const earned = kcKazanimYaz(kcMode, kcCurrentLevel, kcKalpSayisi(), kcGunluk);       // ikinci sansla: 1 kalp
           if(window.AppFX) window.AppFX.vibrate([18, 45, 18]);
           showWinCelebration(earned);
         }
@@ -1251,7 +1270,7 @@
     // GIRIS-BASI
     // Bolum girisinde hangi yazi gosterilir? yeniden=true (Tekrar Dene / Bastan basla) -> normal modda hicbiri.
     function girisGosterilsinMi(mod, bolum, yeniden){
-      if(yeniden) return { intro: false, ipucu: null };
+      if(yeniden || mod === 'gunluk') return { intro: false, ipucu: null };
       if(mod === 'ozel') return { intro: false, ipucu: 'Tüm yılanları çıkar' };
       return { intro: bolum === 1, ipucu: bolum === 10 ? 'Basılı tut ve yolunu gör' : null };
     }
@@ -1259,6 +1278,7 @@
     let kcIntroTimer = null;
     function loadLevel(n, yeniden){
       kcCurrentLevel = n;
+      kcGliding = 0; kcTapQueue.length = 0;      // önceki tahtanın süren çıkışı / bekleyen dokunuşu yeni tahtaya geçmesin
       kcOturum++;                // gec gelen reklam sonucu eski denemeye uygulanmasin
       kcIpucuDizi = 0; kcIpucuHedef = null;
       kcIkinciSansSoruldu = false; kcIkinciSansAlindi = false; kcKazanildi = false;
@@ -1268,7 +1288,7 @@
       kcBodyEls.clear();
       const data = kcLevelSet()[n-1];
       if(!data) return;
-      const view = (kcMode === 'ozel') ? (data.view || KC_VIEW_END) : kcViewForLevel(n);
+      const view = (kcMode === 'ozel') ? (data.view || KC_VIEW_END) : kcMode === 'gunluk' ? { cols: data.cols, rows: data.rows } : kcViewForLevel(n);
       kcViewCols = view.cols; kcViewRows = view.rows;
       // Izgara: en az pencere kadar, en fazla pencere + KC_SCROLL_EXTRA.
       KC_COLS = Math.max(view.cols, data.cols);
@@ -1291,7 +1311,7 @@
       clearTimeout(kcOtoZ); kcOtoZ = null; kcOtoSinifKaldir();
       const kcGoalEl = document.getElementById('kcGoalSub');
       if(kcGoalEl) kcGoalEl.textContent = kcMode === 'ozel' ? 'Tüm yılanları çıkar' : 'Yeşil yılanı kurtar';
-      if(kcLevelTitleEl) kcLevelTitleEl.textContent = (kcMode === 'ozel' ? 'Özel ' : 'Bölüm ') + n;
+      if(kcLevelTitleEl) kcLevelTitleEl.textContent = kcMode === 'gunluk' ? 'Günün görevi' : (kcMode === 'ozel' ? 'Özel ' : 'Bölüm ') + n;
       kcResetZoom();
       kcCenterOnHero();     // cizimden once: kaydirma yerlesimi yilanlar eklenmeden hesaplanir (adim kcAdim'dan)
       kcRenderAll();
@@ -1306,7 +1326,7 @@
         return;
       }
       if(giris.ipucu) kcShowTip(giris.ipucu, 1500);
-      startHeroAttention(yeniden ? 0 : n);   // yeniden baslatmada intro beklenmez
+      startHeroAttention(yeniden || kcMode === 'gunluk' ? 0 : n);   // yeniden baslatmada intro beklenmez
       if(giris.intro){
         // ozel mod yukarida dondugu icin burasi yalnizca normal 1. bolum
         kcIntroTitle.textContent = 'Bölüm 1';   // harf başına iki yeşil yerine düz metin (style.css .kc-intro-title)
@@ -1555,9 +1575,16 @@
       });
     }
     // Iki modun harita ekrani farkli: normalde patika, ozelde sekil izgarasi.
-    function kcMapKey(){ return kcMode === 'ozel' ? 'kacisOzel' : 'kacisLevels'; }
-    function kcRenderMap(){ if(kcMode === 'ozel') renderOzelGrid(); else renderLevelNodes(); }
+    function kcMapKey(){ return kcMode === 'gunluk' ? 'gunluk' : kcMode === 'ozel' ? 'kacisOzel' : 'kacisLevels'; }
+    function kcRenderMap(){ if(kcMode === 'gunluk'){ if(window.Gunluk) window.Gunluk.ekranCiz(); } else if(kcMode === 'ozel') renderOzelGrid(); else renderLevelNodes(); }
     window.Kacis = { haritaAnahtari: kcMapKey, haritaYenile: kcRenderMap,
+      gunlukBaslat: (gun) => {
+        kcGunluk = window.GunlukBolum.kacis(gun);
+        if(!kcGunluk) return;
+        kcMode = 'gunluk';
+        loadLevel(1);
+        slideForward('gunluk', 'kacisLevel1');
+      },
       // salt okunur: tahtadaki yilanlar (kopya) ve bir yilanin kafa hucresinin ekran noktasi (dokunma hesabiyla ayni)
       adim: () => kcAdim,                       // hucre + aralik (px, yakinlastirmasiz)
       dokunulan: (x, y) => kcDokunulan(x, y),   // ekran noktasindaki yilan (dokunma hesabi), yoksa null

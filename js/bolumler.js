@@ -17,6 +17,7 @@
     }
     return { cols: parseInt(p[0][0], 36), rows: parseInt(p[0][1], 36), snakes: snakes };
   }
+  window.KACIS_PALET = PALET;   // günlük görev aynı renkleri kullanır (js/gunlukBolum.js)
   window.BOLUMLER = [
     // 1 — M:2 D:2 tuzak:3 | tahta 9x11
     '9b a1LUUU 50RR 38DD 44UUU 81RRR 04RR',

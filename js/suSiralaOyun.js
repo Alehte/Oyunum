@@ -1021,6 +1021,11 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
   function bolumKaydet() {
     if (!oyun || !oyun.kazandiMi() || kaydedilenOyun === oyun) return null;
     kaydedilenOyun = oyun;
+    /* Gunun gorevi: yildiz / ssAcik yazilmaz; seri ve gunluk altin js/gunluk.js'te */
+    if (gunlukMu()) {
+      var g = global.Gunluk.bitti('sirala', oyun.gunlukGun);
+      return { no: 0, yildiz: oyun.yildiz(), odul: g.odul, gunluk: g };
+    }
     var p = ilerleme();
     var no = oyun.bolum.bolumNo;
     var yildiz = oyun.yildiz();
@@ -1054,7 +1059,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
       '<span class="' + (yildiz >= 1 ? 'dolu' : '') + '">★</span>' +
       '<span class="' + (yildiz >= 2 ? 'dolu' : '') + '">★</span>' +
       '<span class="' + (yildiz >= 3 ? 'dolu' : '') + '">★</span>';
-    $('ssSonucMetin').textContent = oyun.hamleSayisi + ' hamlede tamamladın';
+    $('ssSonucMetin').textContent = k.gunluk ? global.Gunluk.sonucMetni(k.gunluk) : oyun.hamleSayisi + ' hamlede tamamladın';
     var odulEl = $('ssSonucOdul');
     if (odul > 0) {
       odulEl.style.display = 'flex';
@@ -1067,7 +1072,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     otoGecisKur(no);
     hisVer('siralaBolum');
     /* Gecis reklami sayaci: tamamlandi ekrani acilirken bir kez (bolumKaydet bu oyun icin tek sefer doner) */
-    if (global.Reklam && typeof global.Reklam.bolumTamamlandi === 'function') {
+    if (!k.gunluk && global.Reklam && typeof global.Reklam.bolumTamamlandi === 'function') {
       try { global.Reklam.bolumTamamlandi({ oyun: 'ss', bolum: no }); } catch (e) {}
     }
 
@@ -1128,7 +1133,17 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     if (skKapat) skKapat.addEventListener('click', function () { sikistiKapali = true; sikistiGizle(); });
   }
 
-  /* Oyun ekranindan oyun ekranina gecis (kaydirma olmadan) */
+  /* Gunun gorevi (js/gunluk.js): bolum js/gunlukBolum.js'ten; ilerleme, harita ve gecis reklami sayaci etkilenmez */
+  function gunlukMu() { return !!oyun && typeof oyun.gunlukGun === 'number'; }
+  function gunlukBaslat(gun) {
+    bolumBaslat2(global.GunlukBolum.sirala(gun));
+    oyun.gunlukGun = gun;
+    if (global.slideForward) global.slideForward('gunluk', 'ssOyun');
+    if (global.AppGold) global.AppGold.render();
+  }
+  function gunlukCikis() { if (gunlukMu()) { ogreticiGizle(); sikistiGizle(); oyundanCikis(); otoGecisTemizle(); } }
+
+  /* Oyun ekranindan oyun ekranina gecis (kaydirma olmadan). bolumNo: numara ya da gunun gorevinin bolumu */
   function bolumBaslat2(bolumNo) {
     ogreticiGizle();
     oyun = global.SuSirala.OyunOlustur(bolumNo);
@@ -1136,7 +1151,7 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     gorunum++; sikistiKapali = false; sikistiGizle();
     otoGecisTemizle();
     var baslik = $('ssLevelTitle');
-    if (baslik) baslik.textContent = 'Bölüm ' + bolumNo;
+    if (baslik) baslik.textContent = typeof bolumNo === 'object' ? 'Günün görevi' : 'Bölüm ' + bolumNo;
     tahtaKur();
     barYenile();
   }
@@ -1179,6 +1194,11 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     otoZ = setTimeout(function () {
       otoZ = null;
       if (!gecerli()) return;
+      if (gunlukMu()) {
+        otoGecisTemizle();
+        if (global.slideBack) global.slideBack('ssOyun', 'gunluk');
+        return;
+      }
       gecisSonra(function () {
         if (!gecerli()) return;
         if (no < TOPLAM_BOLUM) { bolumBaslat2(no + 1); return; }
@@ -1196,6 +1216,9 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     modYenile: modYenile,
     haritaCiz: haritaCiz,
     bolumBaslat: bolumBaslat,
+    gunlukBaslat: gunlukBaslat,
+    gunlukCikis: gunlukCikis,
+    haritaAnahtari: function () { return gunlukMu() ? 'gunluk' : 'ssHarita'; },
     baglan: baglan,
     TOPLAM_BOLUM: TOPLAM_BOLUM,
     OZEL_ACILIS: OZEL_ACILIS

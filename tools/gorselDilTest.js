@@ -140,9 +140,9 @@ dene('C: geri dugmesi ortak 44 px, oyun ici dugmeler >= 44 px + gorunur odak hal
   assert.ok(/\.back-btn\{[^}]*width:var\(--dokunma\)[^}]*height:var\(--dokunma\)/.test(C));
   assert.ok(/min-height:var\(--dokunma\)/.test(C) && /outline:var\(--odak-halka\)/.test(C));
 });
-dene('C: 7 secim ekraninda iki satirlik ekran basligi; eski bd/kc/ss baslik siniflari yok', () => {
+dene('C: 8 secim ekraninda (gunun gorevi dahil) iki satirlik ekran basligi; eski bd/kc/ss baslik siniflari yok', () => {
   const idx = oku('index.html');
-  assert.strictEqual((idx.match(/class="ekran-baslik ekran-baslik-sec"/g) || []).length, 7);
+  assert.strictEqual((idx.match(/class="ekran-baslik ekran-baslik-sec"/g) || []).length, 8);
   assert.ok(!/class="(bd-title|kc-map-title|ss-map-title)"/.test(idx));
 });
 dene('C: pencereler --perde orteu + --yuzey kart, sonuc basliklari --fs-ekran, karanlik->isik yalniz opacity, hafif/reduced-motion kapatir', () => {

@@ -429,9 +429,9 @@
     return 5;
   }
 
-  /* Bolum numarasi + tohum -> tahta. Tamamen deterministik. */
+  /* Bolum numarasi (ya da hazir profil: gunluk gorev, js/gunlukBolum.js) + tohum -> tahta. Tamamen deterministik. */
   function tahtaKur(bolumNo, tohum) {
-    var p = bolumProfili(bolumNo);
+    var p = typeof bolumNo === 'object' ? bolumNo : bolumProfili(bolumNo);
     var rng = rngOlustur(tohum);
 
     /* Her rengin birim sayisi = kendi "ev sisesinin" kapasitesi */
@@ -512,7 +512,13 @@
       tuzak = -1; cozum = -1;
     }
 
-    var d = tahtaKur(bolumNo, tohum);
+    return bolumKur(bolumProfili(bolumNo), tohum, tuzak, cozum);
+  }
+
+  /* Profil + tohum -> oynanabilir bolum (yildiz butcesiyle). Normal bolumler ve gunluk gorev ayni yoldan kurulur. */
+  function bolumKur(profil, tohum, tuzak, cozum) {
+    var bolumNo = profil.bolumNo;
+    var d = tahtaKur(profil, tohum);
     d.gizli = perdeKur(d.tupler, d.profil, tohum);
     if (cozum < 0) cozum = Math.max(6, d.profil.renk * 2);
 
@@ -547,8 +553,9 @@
 
   /* ---------- 7) OYUN OTURUMU ---------- */
 
+  /* bolumNo: normal bolum numarasi ya da bolumKur ciktisi (gunluk gorev) */
   function OyunOlustur(bolumNo) {
-    var bolum = bolumUret(bolumNo);
+    var bolum = typeof bolumNo === 'object' ? bolumNo : bolumUret(bolumNo);
     var baslangic = {
       tupler: bolum.tupler.map(function (t) { return t.slice(); }),
       kaplar: bolum.kaplar,
@@ -637,6 +644,7 @@
     tahtaKur: tahtaKur,
     perdeKur: perdeKur,
     bolumUret: bolumUret,
+    bolumKur: bolumKur,
     OyunOlustur: OyunOlustur,
     hamleGecerliMi: hamleGecerliMi,
     hamleUygula: hamleUygula,

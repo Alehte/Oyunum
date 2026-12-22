@@ -21,7 +21,7 @@ kutu.window.window = kutu.window;
 vm.createContext(kutu);
 ['js/bolumler.js', 'js/ozel_bolumler.js', 'js/marketKatalog.js', 'js/yilanCiz.js'].forEach(d => vm.runInContext(fs.readFileSync(path.join(KOK, d), 'utf8'), kutu, { filename: d }));
 const W = kutu.window, YC = W.YilanCiz, K = W.AppMarketKatalog;
-const kacis = fs.readFileSync(path.join(KOK, 'js', 'kacis.js'), 'utf8');
+const kacis = fs.readFileSync(path.join(KOK, 'js', 'kacis.js'), 'utf8').replace(/\r\n/g, '\n');   // Windows çalışma ağacı CRLF olabilir
 const sabit = /const KC_YILAN_BUTCE = (\d+), KC_TANIM_PAY = (\d+);.*\n\s*const KC_CIZIM_BUTCE = (\d+);.*\n\s*const KC_PAYLAS = (true|false);/.exec(kacis);
 const BUTCE = sabit ? Number(sabit[1]) : NaN, PAY = sabit ? Number(sabit[2]) : NaN, CIZIM = sabit ? Number(sabit[3]) : NaN, PAYLAS = sabit ? sabit[4] === 'true' : true;
 const bas = kacis.indexOf('    function kcAyrintiSec(){'), son = bas >= 0 ? kacis.indexOf('\n    }\n', bas) : -1;

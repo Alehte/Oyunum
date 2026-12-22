@@ -39,7 +39,7 @@
 // yayinlansa da calisir.
 'use strict';
 
-var SURUM = '62';
+var SURUM = '63';
 var ONBELLEK = 'ait-v' + SURUM;
 
 var CEKIRDEK = [
@@ -53,6 +53,7 @@ var CEKIRDEK = [
   'js/intro.js',
   'js/surumUyari.js',
   'js/core.js',
+  'js/gunluk.js',
   'js/reklamAyar.js',
   'js/reklam.js',
   'js/marketKatalog.js',
@@ -84,6 +85,8 @@ var OYUNLAR = [
   'js/hedef2048.js',
   'js/bolumler.js',
   'js/ozel_bolumler.js',
+  'js/kacisKur.js',
+  'js/gunlukBolum.js',
   'js/kacis.js',
   'js/suSirala.js',
   'js/suSiralaBolumler.js',

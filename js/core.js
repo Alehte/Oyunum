@@ -15,6 +15,7 @@
     ssoHarita: document.getElementById('screen-susirala-ozelharita'),
     ssoOyun: document.getElementById('screen-susirala-ozeloyun'),
     market: document.getElementById('screen-market'),
+    gunluk: document.getElementById('screen-gunluk'),
   };
   // Ates Bocegi ekrani: index.html'de yoksa (henuz eklenmediyse) atlanir.
   const atesEkran = document.getElementById('screen-ates');
@@ -73,7 +74,9 @@
     kacisOzel:   () => { if(window.Kacis && window.Kacis.haritaYenile) window.Kacis.haritaYenile(); },
     ssMod:       () => { if(window.SuSiralaOyun) window.SuSiralaOyun.modYenile(); },
     ssHarita:    () => { if(window.SuSiralaOyun) window.SuSiralaOyun.haritaCiz(); },
-    ssoHarita:   () => { if(window.SuSiralaOzelOyun) window.SuSiralaOzelOyun.haritaCiz(); }
+    ssoHarita:   () => { if(window.SuSiralaOzelOyun) window.SuSiralaOzelOyun.haritaCiz(); },
+    // günün görevi: yarım kalan döküm kazanılmış olabilir; önce o işlenir, sonra ekran çizilir
+    gunluk:      () => { if(window.SuSiralaOyun) window.SuSiralaOyun.gunlukCikis(); if(window.Gunluk) window.Gunluk.ekranCiz(); }
   };
   // Ekran degisince ortak efekt tuvali (js/efekt.js, .phone icinde) temizlenir: efekt yeni ekranda surmez.
   // Oyunlar gecikmeli efekti AppEkran.aktif() ile denetler (ekran disindayken efekt baslatmaz; sonuc / odeme ayni).
@@ -119,8 +122,8 @@
   const OYUN_DOSYALARI = {
     // js/efekt.js: ortak gorsel efektler (konfeti, titreme, rekor, his sallama / parlama); her oyunda ilk, bir kez calisir
     h2048:    ['js/efekt.js', 'js/hedef2048.js'],
-    kacis:    ['js/efekt.js', 'js/bolumler.js', 'js/ozel_bolumler.js', 'js/kacis.js'],
-    susirala: ['js/efekt.js', 'js/suSirala.js', 'js/suSiralaBolumler.js', 'js/suSiralaOzel.js', 'js/suSiralaJoker.js',
+    kacis:    ['js/efekt.js', 'js/bolumler.js', 'js/ozel_bolumler.js', 'js/kacisKur.js', 'js/gunlukBolum.js', 'js/kacis.js'],
+    susirala: ['js/efekt.js', 'js/suSirala.js', 'js/suSiralaBolumler.js', 'js/gunlukBolum.js', 'js/suSiralaOzel.js', 'js/suSiralaJoker.js',
                'js/suSiralaOyun.js', 'js/suSiralaOzelOyun.js'],
     tempo:    ['js/efekt.js', 'js/tempoCekirdek.js', 'js/tempoKup.js'],
     ates:     ['js/efekt.js', 'js/atesBocegi.js', 'js/atesBocegiOyun.js']
@@ -210,6 +213,7 @@
       yukleniyor = false;
     });
   }
+  window.AppOyunAc = oyunAc;      // js/gunluk.js
   window.AppYukle = { oyun: oyunYukle, dosyalar: OYUN_DOSYALARI };
 
   document.getElementById('cardHedef2048').addEventListener('click', () => oyunAc('h2048', () => { slideForward('home','boards2048'); window.Boards2048.open(); }));
@@ -229,7 +233,7 @@
   document.getElementById('ssModeBackBtn').addEventListener('click', () => slideBack('ssMod','home'));
   // ekran tazeleme EKRAN_YENILE tablosunda: geri donuste slideBack kendisi cagirir
   document.getElementById('ssHaritaBackBtn').addEventListener('click', () => slideBack('ssHarita','ssMod'));
-  document.getElementById('ssOyunBackBtn').addEventListener('click', () => slideBack('ssOyun','ssHarita'));
+  document.getElementById('ssOyunBackBtn').addEventListener('click', () => slideBack('ssOyun', window.SuSiralaOyun ? window.SuSiralaOyun.haritaAnahtari() : 'ssHarita'));
   document.getElementById('ssoHaritaBackBtn').addEventListener('click', () => slideBack('ssoHarita','ssMod'));
   document.getElementById('ssoOyunBackBtn').addEventListener('click', () => slideBack('ssoOyun','ssoHarita'));
   // Ates Bocegi: eleman yoksa baglanmaz (index.html'e sonra eklenir)
@@ -660,7 +664,7 @@
   // Jeton kutulari. Miktar degisince sayi akarak guncellenir ve GORUNEN ekranin
   // kutusunun altinda yuzen bir +N / -N yazisi cikar (yalnizca transform/opacity).
   const GOLD_PILLS = ['goldPillHome','goldPillMap','goldPillMode','goldPillOzel','goldPillBoards','goldPill2048','goldPillTempo',
-    'goldPillLevel','goldPillSsMode','goldPillSsHarita','goldPillSsOyun','goldPillSsoHarita','goldPillSsoOyun','goldPillMarket','goldPillAtes'];
+    'goldPillLevel','goldPillSsMode','goldPillSsHarita','goldPillSsOyun','goldPillSsoHarita','goldPillSsoOyun','goldPillMarket','goldPillAtes','goldPillGunluk'];
   let goldGorunen = null, goldRaf = 0, goldHedef = 0;
   function goldYaz(deger){
     GOLD_PILLS.forEach(id => {
