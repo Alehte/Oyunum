@@ -71,6 +71,7 @@
 
       <!-- ============ HOME ============ -->
       <div class="app-screen" id="screen-home">
+        <div class="guncelleme-kart" id="guncellemeKart" role="status" hidden><span>Güncelleme hazır</span><button type="button" id="guncellemeBaslat">Yeniden başlat</button></div>
         <div class="hero">
           <div class="app-icon icon-main"></div>
           <h1 class="app-title">
@@ -114,7 +115,6 @@
             <span class="gn-kart-yazi"><b>Günün görevi</b><span id="gunlukKartAlt"></span></span>
             <span class="gn-seri sonuk" id="gunlukKartSeriKutu" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 3.4 5.5 5.2 5.5 10.2A5.5 5.5 0 0 1 12 19a5.5 5.5 0 0 1-5.5-5.6c0-2 .9-3.4 2-4.6.3 1.4 1 2.1 1.8 2.4C10 8.6 10.3 5.5 12 3Z"/></svg><b id="gunlukKartSeri">0</b></span>
           </button>
-          <div class="surum-kart" id="surumKart" role="status" hidden><span class="surum-yazi">Yeni sürüm var</span><span class="surum-dugmeler"><a class="surum-guncelle" id="surumGuncelle" href="https://play.google.com/store/apps/details?id=com.alehte.allintogether" target="_blank" rel="noopener">Güncelle</a><button type="button" class="surum-sonra" id="surumSonra">Sonra</button></span></div>
           <button type="button" class="dg-birincil oyna-btn" id="oynaBtn"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg><span>Oyna</span><span class="oyna-ad" id="oynaAd"></span></button>
           <div class="ana-ikincil">
             <div class="dg-ikincil market-row" id="marketRow" role="button" tabindex="0"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Market</span></div>
@@ -690,7 +690,7 @@
 <script src="js/gecis.js"></script>
 <script src="js/reklamAyar.js"></script>
 <script src="js/reklam.js"></script>
-<script src="js/surumUyari.js"></script>
+<script src="js/guncelleme.js"></script>
 <script src="js/marketKatalog.js"></script>
 <script src="js/market.js"></script>
 <script src="js/yilanCiz.js"></script>

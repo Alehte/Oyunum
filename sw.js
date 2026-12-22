@@ -52,7 +52,7 @@ var CEKIRDEK = [
   'js/bocekCiz.js',
   'js/atesBocegiIsik.js',
   'js/intro.js',
-  'js/surumUyari.js',
+  'js/guncelleme.js',
   'js/core.js',
   'js/gunluk.js',
   'js/gecis.js',
@@ -326,7 +326,7 @@ self.addEventListener('fetch', function (olay) {
   var url = new URL(istek.url);
   if (url.origin !== self.location.origin) return;                 // baska kaynaklara karisma
   if (url.pathname.indexOf('/.well-known/') >= 0) return;          // assetlinks hep agdan
-  // surum.json (yeni surum uyarisi): NETWORK-ONLY. Onbellege hic yazilmaz / okunmaz, her zaman agdan (cache:'no-store');
+  // surum.json (1.0.6 ve oncesindeki "Yeni surum var" karti okur; yeni surumler js/guncelleme.js kullanir): NETWORK-ONLY. Onbellege hic yazilmaz / okunmaz, her zaman agdan (cache:'no-store');
   // ag yoksa istek hata verir (uyari sessizce atlanir). Onbellek listelerinde de yoktur.
   if (url.pathname.slice(-11) === '/surum.json') { olay.respondWith(fetch(istek, { cache: 'no-store' })); return; }
   if (istek.mode === 'navigate') {

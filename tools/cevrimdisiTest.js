@@ -80,7 +80,7 @@ const HARIC = {
   'package-lock.json': 'npm kilit dosyasi; calisma zamaninda istenmez',
   'img/home-bg.webp': 'ana ekran / market zemin gorseli ARTIK KULLANILMIYOR (gece izgarasi css/jetonlar.css); silme yetkisi yok, gorsel donusum son asamasinda silinecek',
   'img/susirala-bg.webp': 'Sirala Dur ekran zemin gorseli ARTIK KULLANILMIYOR (gece izgarasi + oyun rengi isigi); sw.js listesinden ve CSS kuralindan cikti, dosya elle silinecek',
-  'surum.json': 'yeni surum uyarisi verisi; NETWORK-ONLY (sw.js onbellege almaz), yalniz yerel uygulama okur, cevrimdisiyken sessizce atlanir',
+  'surum.json': '1.0.6 ve oncesindeki surum karti icin veri; NETWORK-ONLY (sw.js onbellege almaz)',
   'capacitor.config.json': 'Capacitor yapilandirmasi (appId, webDir); cap sync android/ icine kopyalar, sayfa istemez'
 };
 // Kokte varlik sayilan uzantilar (alt dizinlerde her dosya varlik sayilir)
@@ -94,7 +94,7 @@ const JS_DINAMIK = new RegExp("(['\"])(?:\\./)?(?:" + VARLIK_DIZIN.join('|') + "
 const JS_HARICI = /(['"`])((?:https?:)?\/\/[^'"`\s]+)\1/g;
 const ATLA = /^(#|data:|blob:|mailto:|tel:|javascript:|about:)/i;
 // XML ad alani tanimlayicilari (createElementNS): adres gibi gorunur ama hic istenmez
-// Ayrica js/surumUyari.js'in iki sabit adresi: surum.json (NETWORK-ONLY, onbellege girmez; yalniz yerel uygulamada) ve Play baglantisi.
+// Ayrica eski surumlerin okudugu surum.json (NETWORK-ONLY, onbellege girmez) ve Play baglantisi.
 const AD_ALANI = /^(https?:\/\/www\.w3\.org\/(2000\/svg|1999\/xlink|1999\/xhtml|XML\/1998\/namespace)|https:\/\/alehte\.github\.io\/Oyunum\/surum\.json|https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.alehte\.allintogether)$/;
 
 // Dosya diskte TAM bu adla (buyuk/kucuk harf dahil) var mi? Windows'ta existsSync harf duyarsiz; GitHub Pages duyarli.

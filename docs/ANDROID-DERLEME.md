@@ -151,11 +151,26 @@ Uygulama imzalama** sayfasındaki **Yükleme anahtarı sertifikası** ile karş�
 2. `app-release.aab` dosyasını yükle. versionCode 2 olduğu için önceki (1) sürümün üstüne kabul edilir.
 3. Sürüm notunu yaz, incelemeye gönder.
 4. Yeni sürüm Play'de **YAYINLANDIKTAN sonra** repo kökündeki `surum.json` (`versionCode` / `versionName`, build.gradle ile aynı)
-   güncellenip push edilir; oyundaki "Yeni sürüm var" uyarısı bunu okur. Yayın öncesi güncellenirse oyuncular henüz
-   inemeyen bir sürüm için uyarılır. Dosya GitHub Pages ile yayınlanır: https://alehte.github.io/Oyunum/surum.json
+   güncellenip push edilir; 1.0.6 ve öncesindeki "Yeni sürüm var" kartı bunu okur (sonraki sürümler Play içi güncelleme kullanır).
+   Yayın öncesi güncellenirse o sürümdeki oyuncular henüz inemeyen bir sürüm için uyarılır. Dosya GitHub Pages ile yayınlanır: https://alehte.github.io/Oyunum/surum.json
 
 Her yeni yüklemede `android/app/build.gradle` içindeki `versionCode` değerini **bir artır**
 (3, 4, ...). `versionName` görünen sürümdür, istediğin gibi değiştirebilirsin.
+
+### 6.1 Play içi esnek güncelleme
+
+Eklenti: `@capawesome/capacitor-app-update` 9.0.0 (Capacitor 9 için; Google Play Core `app-update` 2.1.0). Kod: `js/guncelleme.js`.
+Açılışta yeni sürüm varsa Google'ın esnek güncelleme penceresi çıkar, indirme arkada sürer, bitince ana ekranda "Yeniden başlat"
+düğmesi görünür. Reddedilirse uygulama yeniden açılana kadar sorulmaz. Web'de ve Play dışı kurulumda hiçbir şey olmaz.
+
+Yalnız Play'den kurulan uygulamada çalışır (Android Studio'dan kurulan APK'da pencere çıkmaz). Deneme:
+
+1. Bu kodu içeren bir AAB'yi (ör. versionCode 8) **Dahili test** ya da **Dahili uygulama paylaşımı** ile yükle, telefona Play bağlantısından kur.
+2. Yalnız versionCode'u artırılmış ikinci bir AAB'yi (9) aynı yolla yükle. Dahili paylaşımda yeni bağlantıyı aç ama **Güncelle'ye basma**, geri dön.
+3. Uygulamayı kapatıp yeniden aç. Pencere gelmezse Play Store > profil > **Uygulamaları ve cihazı yönet** sayfasını bir kez aç: Play
+   güncellemeyi o zaman fark eder.
+4. "Güncelle" de, oyun oynamayı sürdür. İndirme bitince ana ekrandaki "Yeniden başlat"a bas; uygulama yeni sürümle açılmalı, ilerleme durmalı.
+5. Aynı denemeyi "Hayır, teşekkürler" ile yap: aynı oturumda bir daha sorulmamalı, uygulama yeniden açılınca sorulmalı.
 
 ## 7. Gerçek reklamlara geçiş (kapalı test bittikten sonra, ŞİMDİ DEĞİL)
 

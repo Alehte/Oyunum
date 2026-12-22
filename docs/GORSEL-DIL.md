@@ -67,7 +67,7 @@ C seçim ekranları, D oyun içi çerçeve (HUD / duraklat / sonuç / kutlama), 
 | 11 | **Sandık açılışı** (`#mkSandiklar`, market sandık kartları) | Sandık SVG + açılış animasyonu | Sandık renginde tek ışık (radial-gradient + opacity), blur yok | E |
 | 12 | **Ödül / reklam öncesi** (`#mkReklam`, ödüllü reklam onayı, `anaToast`, `mkToast`) | Cam kart + düğme | Ortak panel + tek birincil eylem; reklam akışına dokunulmaz | E |
 | 13 | **Boş durumlar** (envanter boş, bölüm kilitli, çevrimdışı) | Düz metin | Tek satırlık sakin mesaj + tek eylem, `--yazi-3` | E |
-| 14 | **"Yeni sürüm var" kartı** (`#surumKart`) | Cam kart (kaplama) | Aynı; yüzey jetonları | B |
+| 14 | **"Güncelleme hazır" kartı** (`#guncellemeKart`; eskiden "Yeni sürüm var") | Cam kart (kaplama) | `--yuzey` kart, tek dolu düğme "Yeniden başlat" | B |
 | 15 | **Açılış perdesi** (`#intro`) | Koyu mavi degrade + stüdyo adı | `--gece` + ızgara; ışık tek | E |
 | 16 | **Gizlilik** (`gizlilik.html`) | Ayrı basit stil | Jetonlar + Fredoka | E |
 

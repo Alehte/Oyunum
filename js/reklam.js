@@ -317,7 +317,7 @@ window.Reklam = (function () {
       .then(function () { rizaBitti(); });
   }
 
-  // Riza akisi (UMP formu dahil) sona erdi: js/surumUyari.js gibi dinleyiciler formun ustune binmesin diye haber verilir.
+  // Riza akisi (UMP formu dahil) sona erdi: js/guncelleme.js gibi dinleyiciler formun ustune binmesin diye haber verilir.
   function rizaBitti() {
     try { window.AppRizaBitti = true; window.dispatchEvent(new CustomEvent('riza-bitti')); } catch (e) { /* eski WebView / test */ }
   }
