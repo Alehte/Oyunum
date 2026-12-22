@@ -134,6 +134,7 @@ dene('AndroidManifest.xml: AdMob meta-data @string/admob_app_id, AD_ID ve INTERN
   assert.ok(uygulama.indexOf('com.google.android.gms.ads.APPLICATION_ID') >= 0, 'meta-data <application> disinda');
   assert.ok(/<uses-permission android:name="com\.google\.android\.gms\.permission\.AD_ID"\s*\/>/.test(m), 'AD_ID izni yok');
   assert.ok(/<uses-permission android:name="android\.permission\.INTERNET"\s*\/>/.test(m), 'INTERNET izni yok');
+  assert.ok(/<uses-permission android:name="android\.permission\.VIBRATE"\s*\/>/.test(m), 'VIBRATE izni yok');
   assert.ok(/<application[^>]*android:label="@string\/app_name"/.test(m), 'application label');
   assert.ok(/<string name="app_name">AllTogether<\/string>/.test(oku(RES + '/values/strings.xml')), 'app_name AllTogether degil');
   // ham kimlik manifest'e yazilmamali (tek kaynak: admob.xml)

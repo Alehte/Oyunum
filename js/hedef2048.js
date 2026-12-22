@@ -271,20 +271,10 @@
     }
     let best = 0;
     const domTiles = new Map();
-    let audioCtx = null;
-    function ensureAudio(){ if(!audioCtx){ audioCtx = window.AppFX && window.AppFX.ses ? window.AppFX.ses() : new (window.AudioContext||window.webkitAudioContext)(); }   /* ortak baglam (core.js; onceden kurulur) */ if(audioCtx.state === 'suspended'){ audioCtx.resume(); } return audioCtx; }
-    function playTone(freqStart, freqEnd, duration, type, gainPeak){
-      const ctx = ensureAudio(); const osc = ctx.createOscillator(); const gain = ctx.createGain();
-      osc.type = type; osc.frequency.setValueAtTime(freqStart, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(freqEnd,1), ctx.currentTime + duration);
-      gain.gain.setValueAtTime(0, ctx.currentTime);
-      const v = window.AppFX ? window.AppFX.vol() : 1;
-      if(v <= 0) return;
-      gain.gain.linearRampToValueAtTime(gainPeak * v, ctx.currentTime + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-      osc.connect(gain).connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + duration + 0.03);
-    }
-    function playLoseSound(){ playTone(300, 90, 0.5, 'sine', 0.16); }
+    // sesler core.js'in ortak paletinden (AppFX.olay / tone)
+    function sesOlay(ad){ if(window.AppFX && window.AppFX.olay) window.AppFX.olay(ad); }
+    function playTone(f0, f1, sure, tip, guc){ if(window.AppFX) window.AppFX.tone(f0, f1, sure, tip, guc); }
+    function playLoseSound(){ sesOlay('kaybet'); }
     function showTileReward(amount){
       const host = document.getElementById('screen-game-2048');
       const b = document.createElement('div');
@@ -341,7 +331,7 @@
         setTimeout(() => playTone(f, f, i === 3 ? 0.2 : 0.11, 'triangle', 0.13), d);
       });
     }
-    function playWinSound(){ const notes=[523.25,659.25,783.99]; notes.forEach((f,i)=>setTimeout(()=>playTone(f,f,0.18,'triangle',0.14), i*90)); }
+    function playWinSound(){ sesOlay('kazan'); }
     // KONUM: tahtanin merkezi, ust cubugun altindaki oyun alaninin tepesinden
     // %55'te durur. Kenar; genislikten, skor satirina carpmama ve alttan
     // tasmama kosullarindan hesaplanir. offset* degerleri kullanilir ki ekran
@@ -579,6 +569,8 @@
         spawnTile(); render(); animating = false;
         buyukler.forEach(buyukBirlesme);
         hisBirlesme(enBuyuk);
+        // birlesme: karo buyudukce yari ton yarim ton incelen tek yumusak ses; birlesmesiz hamle sessizdir
+        if(enBuyuk){ const f = 262 * Math.pow(2, Math.min(24, Math.round(Math.log2(enBuyuk)) * 1.5) / 12); playTone(f, f * 1.12, 0.12, 'sine', 0.09); }
         if(acilan){
           // Hedefte oyun BITMEZ. Tahta acilisi hemen kaydedilir; hamle sonu (rekor disinda)
           // "devam et"e kadar bekler. Hamle tahtayi tikadiysa durum YAZILMAZ, kayit silinir

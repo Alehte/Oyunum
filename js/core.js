@@ -90,6 +90,8 @@
   // gecis dili (docs/GORSEL-DIL.md, asama D): giden ekran hizla solar, gelen ekran kisa bir karanliktan sonra isiga cikar.
   // Yalniz transform / opacity; hafif modda style.css transition:none (settle 20 ms).
   const GECIS_PX = 28, GECIS_BEKLE = '0s, .07s';
+  // Yon anlam tasir: ana ekrandan bir ekrana girerken asagidan yukselir (Y), icerideki adimlarda yandan gelir (X); geri donus tersi.
+  const gecisKay = (a, b, px) => (a === 'home' || b === 'home' ? 'translateY(' : 'translateX(') + px + 'px)';
   function slideForward(fromKey, toKey){
     const from = screens[fromKey], to = screens[toKey];
     aktifEkran = toKey;
@@ -97,8 +99,8 @@
     to.classList.remove('offstage'); ekranUyandir(to);
     // kayma + solma (yalniz transform / opacity). Hafif modda gecis yok: style.css html[data-hafif="1"] .app-screen
     // (ve ayni bayraktan turen .phone.reduced-motion) transition:none; settleTimer 20 ms.
-    to.style.transition = 'none'; to.style.transform = 'translateX(' + GECIS_PX + 'px)'; to.style.opacity = '0'; void to.offsetWidth; to.style.transition = ''; to.style.transitionDelay = GECIS_BEKLE;
-    requestAnimationFrame(() => { from.style.transform = 'translateX(-' + GECIS_PX + 'px)'; from.style.opacity = '0'; to.style.transform = 'translateX(0)'; to.style.opacity = ''; });
+    to.style.transition = 'none'; to.style.transform = gecisKay(fromKey, toKey, GECIS_PX); to.style.opacity = '0'; void to.offsetWidth; to.style.transition = ''; to.style.transitionDelay = GECIS_BEKLE;
+    requestAnimationFrame(() => { from.style.transform = gecisKay(fromKey, toKey, -GECIS_PX); from.style.opacity = '0'; to.style.transform = 'translate(0)'; to.style.opacity = ''; });
     armScreenSettle(from, to);
   }
   function slideBack(fromKey, toKey){
@@ -107,8 +109,8 @@
     efektDur(); ekranHaber();
     if(EKRAN_YENILE[toKey]){ try{ EKRAN_YENILE[toKey](); }catch(e){ console.error(e); } }
     to.classList.remove('offstage'); ekranUyandir(to);
-    to.style.transition = 'none'; to.style.transform = 'translateX(-' + GECIS_PX + 'px)'; to.style.opacity = '0'; void to.offsetWidth; to.style.transition = ''; to.style.transitionDelay = GECIS_BEKLE;
-    requestAnimationFrame(() => { from.style.transform = 'translateX(' + GECIS_PX + 'px)'; from.style.opacity = '0'; to.style.transform = 'translateX(0)'; to.style.opacity = ''; });
+    to.style.transition = 'none'; to.style.transform = gecisKay(fromKey, toKey, -GECIS_PX); to.style.opacity = '0'; void to.offsetWidth; to.style.transition = ''; to.style.transitionDelay = GECIS_BEKLE;
+    requestAnimationFrame(() => { from.style.transform = gecisKay(fromKey, toKey, GECIS_PX); from.style.opacity = '0'; to.style.transform = 'translate(0)'; to.style.opacity = ''; });
     armScreenSettle(from, to);
   }
   // ============ OYUN DOSYALARINI TEMBEL YUKLEME ============
@@ -458,27 +460,67 @@
       if(!settings.haptics) return;
       if(navigator.vibrate){ try{ navigator.vibrate(pattern); }catch(e){} }
     },
-    // ortak ton uretici — efekt seviyesine bagli
+    // ortak ton uretici — efekt seviyesine bagli. Yumusak: keskin dalgalar ucgene cevrilir, alcak geciren suzgec tizi kirpar,
+    // ses ~18 ms'de acilir (tiklama duyulmaz). Butun oyunlar buradan gecer: tek ses karakteri.
     tone(f0, f1, dur, type, peak){
       const v = settings.sfx / 100;
       if(v <= 0) return;
       const ctx = ensureUiAudio();
       const osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.type = type || 'triangle';
+      sonTon = Date.now();
+      osc.type = type === 'sine' ? 'sine' : 'triangle';
       osc.frequency.setValueAtTime(f0, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), ctx.currentTime + dur);
       gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(peak * v, ctx.currentTime + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(); osc.stop(ctx.currentTime + dur + 0.03);
+      gain.gain.linearRampToValueAtTime(peak * v, ctx.currentTime + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + Math.max(dur, 0.06));
+      osc.connect(gain).connect(sesCikis(ctx));
+      osc.start(); osc.stop(ctx.currentTime + Math.max(dur, 0.06) + 0.03);
     },
     // ortak ses baglami (tek AudioContext; 2048 de bunu kullanir)
     ses(){ return ensureUiAudio(); },
     seq(notes, type){   // [[freq, dur, peak, delayMs], ...]
       notes.forEach(n => setTimeout(() => window.AppFX.tone(n[0], n[0], n[1], type, n[2]), n[3]));
+    },
+    // Olay sesleri: butun oyunlarda ayni olay ayni ses (re major pentatonik) ve ayni kisa titresim (SES_OLAY)
+    olay(ad){
+      const o = SES_OLAY[ad];
+      if(!o) return;
+      if(settings.sfx > 0) o.nota.forEach(n => {
+        if(n[4]) setTimeout(() => window.AppFX.tone(n[0], n[1], n[2], 'sine', n[3]), n[4]);
+        else window.AppFX.tone(n[0], n[1], n[2], 'sine', n[3]);
+      });
+      if(o.titre) window.AppFX.vibrate(o.titre);
     }
   };
+  // nota: [baslangic Hz, bitis Hz, sure sn, guc, gecikme ms]; titre: navigator.vibrate deseni (ms)
+  const SES_OLAY = {
+    dokun:  { nota: [[880, 830, .06, .05, 0]] },
+    hamle:  { nota: [[440, 587, .14, .11, 0]] },
+    tamam:  { nota: [[740, 740, .16, .13, 0], [880, 880, .22, .12, 80]], titre: 10 },
+    hata:   { nota: [[247, 196, .16, .14, 0]], titre: 24 },
+    kazan:  { nota: [[587, 587, .18, .14, 0], [740, 740, .18, .14, 90], [880, 880, .2, .14, 180], [1175, 1175, .42, .14, 280]], titre: [14, 40, 14] },
+    kaybet: { nota: [[440, 440, .18, .13, 0], [370, 370, .2, .13, 160], [294, 277, .5, .14, 330]], titre: 34 },
+    odul:   { nota: [[880, 880, .14, .13, 0], [1175, 1175, .28, .13, 100]], titre: 12 },
+    seri:   { nota: [[587, 587, .16, .13, 0], [880, 880, .18, .13, 100], [1175, 1175, .2, .13, 200], [1480, 1480, .46, .12, 310]], titre: [12, 40, 12, 40, 18] }
+  };
+  let sonTon = 0, sesSuzgec = null;
+  function sesCikis(ctx){                       // tek suzgec dugumu; butun tonlar ona baglanir
+    if(!ctx.createBiquadFilter) return ctx.destination;
+    if(!sesSuzgec || sesSuzgec.context !== ctx){
+      sesSuzgec = ctx.createBiquadFilter(); sesSuzgec.type = 'lowpass'; sesSuzgec.frequency.value = 2600; sesSuzgec.Q.value = 0.3;
+      sesSuzgec.connect(ctx.destination);
+    }
+    return sesSuzgec;
+  }
+  // Dugme dokunusu: tiklama kendi sesini calmadiysa kisa 'dokun' sesi. Ses baglami henuz kurulmadiysa calmaz (ilk dokunusta
+  // AudioContext kurmak uzun gorevdir; asagidaki sesIsit onu bosta kurar).
+  document.addEventListener('click', (e) => {
+    if(!uiAudioCtx || settings.sfx <= 0 || !e.isTrusted || !e.target.closest) return;
+    const b = e.target.closest('button, [role="button"], .game-card');
+    if(!b || b.disabled) return;
+    setTimeout(() => { if(Date.now() - sonTon > 80) window.AppFX.olay('dokun'); }, 0);
+  });
   window.AppReset = [];   // her oyun kendi sifirlama islevini buraya ekler
   // Ates Bocegi: acik kosuyu atar, HUD'u sifirlar (modul yuklenmediyse bir sey yapmaz)
   window.AppReset.push(function(){ if(window.AtesBocegiOyun && window.AtesBocegiOyun.sifirla) window.AtesBocegiOyun.sifirla(); });
@@ -796,8 +838,7 @@
           if(window.AppHediye.al(oyun, bolum) > 0){
             yaz('alindi');
             k.classList.add('hediye-acildi');
-            window.AppFX.seq([[520, .12, .16, 0], [720, .12, .16, 110], [980, .22, .18, 220]], 'triangle');
-            window.AppFX.vibrate([18, 40, 18]);
+            window.AppFX.olay('odul');
           }
         } else if(d === 'kilitli'){
           k.classList.remove('hediye-salla'); void k.offsetWidth; k.classList.add('hediye-salla');

@@ -42,7 +42,7 @@ function ortam(se) {
     setTimeout: f => { o.zamanlayicilar.push(f); return o.zamanlayicilar.length; },
     matchMedia: () => ({ matches: !!o.azHareket }), CoinSVG: () => '<img>',
     AppProgress: { surum: 3, gold: 10, atesBocegi: null },
-    AppFX: { tone(a, b, sure, tip) { o.ses++; o.sesLog.push(['tone', a, tip]); }, seq(n, tip) { o.ses++; o.sesLog.push(['seq', n[0][0], tip]); }, vibrate(p) { o.titresim.push(p); } }
+    AppFX: { tone(a, b, sure, tip) { o.ses++; o.sesLog.push(['tone', a, tip]); }, seq(n, tip) { o.ses++; o.sesLog.push(['seq', n[0][0], tip]); }, vibrate(p) { o.titresim.push(p); }, olay(ad) { o.ses++; o.sesLog.push(['olay', ad]); } }
   };
   sb.AppSaveProgress = p => { Object.assign(sb.AppProgress, p); o.yazim++; };
   sb.AppGold = { add(n) { sb.AppProgress.gold += n; o.goldAdd.push(n); o.yazim++; } };

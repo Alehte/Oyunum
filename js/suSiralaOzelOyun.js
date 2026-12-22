@@ -126,24 +126,13 @@
 
     } else if (tur === 'camur') {
       /* Cokme: derin kayan ton + akortsuz ikinci ses */
-      T(190, 62, 0.55, 'sawtooth', 0.15);
-      T(203, 68, 0.52, 'square', 0.055, 30);
+      T(190, 62, 0.55, 'sine', 0.15);
+      T(203, 68, 0.52, 'sine', 0.055, 30);
       T(96, 44, 0.60, 'sine', 0.11, 70);
-      global.AppFX.vibrate([40, 60, 90]);
+      global.AppFX.vibrate([24, 40, 40]);
 
-    } else if (tur === 'hata') {
-      T(210, 150, 0.09, 'square', 0.10);
-      T(160, 112, 0.13, 'square', 0.09, 70);
-      global.AppFX.vibrate(28);
-
-    } else if (tur === 'kazan') {
-      var nota = [523, 659, 784, 1046, 1318];
-      for (var i = 0; i < nota.length; i++) {
-        T(nota[i], nota[i] * 1.004, i === 4 ? 0.46 : 0.15, 'triangle', 0.15, i * 105);
-        T(nota[i] / 2, nota[i] / 2, i === 4 ? 0.40 : 0.14, 'sine', 0.06, i * 105);
-      }
-      tinla(2093, 0.06, 470);
-      tinla(2637, 0.05, 620);
+    } else if (global.AppFX.olay) {
+      global.AppFX.olay(tur);                         /* hata / kazan: ortak palet (core.js SES_OLAY) */
     }
   }
 
@@ -237,28 +226,14 @@
       }
     }
 
-    if (sonKazanilan) {
-      var hedefDugum = ic.children[sonKazanilan - 1];
-      if (hedefDugum) {
-        hedefDugum.scrollIntoView({ block: 'center' });
-        /* konfeti kendi katmanina — izgara hucresi olmasin diye absolute */
-        var kat = el('div', 'sso-konfeti-kat', ic);
-        (function (dugum, katman) {
-          setTimeout(function () {
-            var r = dugum.getBoundingClientRect(), ir = ic.getBoundingClientRect();
-            konfetiPatlat(katman,
-                          r.left - ir.left + r.width / 2,
-                          r.top - ir.top + r.height / 2,
-                          14, .85, true);
-            setTimeout(function () {
-              if (katman.parentNode) katman.parentNode.removeChild(katman);
-              dugum.classList.remove('sso-node-yeni');
-            }, 1500);
-          }, 360);
-        })(hedefDugum, kat);
-      }
-      sonKazanilan = 0;
+    /* Bolumden donuste son oynanan (yeni gecildiyse siradaki) bolum ortalanir ve bir kez parlar */
+    var donus = !!oyun && !!global.AppEkran && global.AppEkran.aktif() === 'ssoHarita';
+    var hedefDugum = ic.children[(donus ? (sonKazanilan || oyun.bolum.bolumNo) : Math.min(acik, TOPLAM_OZEL)) - 1];
+    if (hedefDugum && hedefDugum.scrollIntoView) {
+      hedefDugum.scrollIntoView({ block: 'center' });
+      if (donus) hedefDugum.classList.add('kt-vurgu');
     }
+    sonKazanilan = 0;
     if (global.AppGold) global.AppGold.render();
   }
 
@@ -333,21 +308,29 @@
     clearTimeout(otoZ); otoZ = null;
     var e = $('screen-susirala-ozeloyun'); if (e) e.classList.remove('oto-gecis');
   }
+  var atlaBirak = null;      /* kutlamaya dokununca gecme dinleyicisini birakir (js/gecis.js) */
   function otoGecisKur(no) {
     var ms = global.BOLUM_GECIS_MS;
     if (typeof ms !== 'number') return;
     var once = ssoOturum;
     var e = $('screen-susirala-ozeloyun'); if (e) e.classList.add('oto-gecis');
     clearTimeout(otoZ);
-    otoZ = setTimeout(function () {
-      otoZ = null;
+    if (atlaBirak) atlaBirak();
+    var ilerle = function () {              /* sure dolunca ya da karta dokununca, bir kez */
+      clearTimeout(otoZ); otoZ = null;
+      if (atlaBirak) { atlaBirak(); atlaBirak = null; }
       if (ssoOturum !== once || !oyun) return;
       if (global.AppEkran && global.AppEkran.aktif() !== 'ssoOyun') return;
       var s = $('ssoSonuc'); if (s) s.classList.remove('show');
-      if (no < TOPLAM_OZEL) { bolumBaslat2(no + 1); return; }
-      haritaCiz();
+      if (no < TOPLAM_OZEL) {
+        bolumBaslat2(no + 1);
+        if (global.Gecis) global.Gecis.tahta($('ssoSahne'));
+        return;
+      }
       if (global.slideBack) global.slideBack('ssoOyun', 'ssoHarita');
-    }, ms);
+    };
+    otoZ = setTimeout(ilerle, ms);
+    if (global.Gecis) atlaBirak = global.Gecis.atla($('ssoSonuc'), ilerle);
   }
 
   /* ---------- Sikistin ----------
@@ -1283,10 +1266,14 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     var kutu = $('ssoSonuc');
     if (!kutu) return;
     var yEl = $('ssoSonucYildiz');
-    if (yEl) yEl.innerHTML =
-      '<span class="' + (yildiz >= 1 ? 'dolu' : '') + '">★</span>' +
-      '<span class="' + (yildiz >= 2 ? 'dolu' : '') + '">★</span>' +
-      '<span class="' + (yildiz >= 3 ? 'dolu' : '') + '">★</span>';
+    var G = global.Gecis;                /* js/gecis.js */
+    if (G) {
+      G.puan(yEl, 'yildiz', yildiz);
+      G.kivilcim($('ssoSonucIsik'));
+      G.yol($('ssoSonucYol'), no, no >= TOPLAM_OZEL ? 0 : no + 1);
+    }
+    var adEl = $('ssoSonucAd');
+    if (adEl) adEl.textContent = 'Özel ' + no;
     var mEl = $('ssoSonucMetin');
     if (mEl) mEl.textContent = oyun.hamleSayisi + ' hamlede tamamladın';
     var odulEl = $('ssoSonucOdul');
@@ -1303,16 +1290,6 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     hisVer('siralaBolum');
 
     sonKazanilan = Math.min(TOPLAM_OZEL, no + 1);
-
-    setTimeout(function () {
-      var r = kutu.getBoundingClientRect();
-      konfetiPatlat(kutu, r.width / 2, r.height * 0.38, 34, 1.5);
-    }, 120);
-    setTimeout(function () {
-      var r = kutu.getBoundingClientRect();
-      konfetiPatlat(kutu, r.width * 0.2, r.height * 0.45, 16, 1.2);
-      konfetiPatlat(kutu, r.width * 0.8, r.height * 0.45, 16, 1.2);
-    }, 380);
   }
 
   /* ============================================================

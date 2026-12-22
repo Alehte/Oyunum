@@ -188,7 +188,7 @@ function ortamKur(secenek) {
     AppProgress: {},
     AppSaveProgress: () => { sayac.kayit++; },
     AppGold: { render() {}, add(n) { sayac.altin++; sayac.altinToplam += n; } },
-    AppFX: { tone() {}, seq() { sayac.ses++; }, vibrate() { sayac.titresim = (sayac.titresim || 0) + 1; } },   // seq yalniz 'kazan' sesinde
+    AppFX: { tone() {}, seq() {}, olay(ad) { if (ad === 'kazan') sayac.ses++; }, vibrate() { sayac.titresim = (sayac.titresim || 0) + 1; } },
     SuSiralaJoker: {
       TURLER: ['geriAl'], TANIM: { geriAl: { ad: 'Geri Al', fiyat: 25 } },
       adet: () => 9, geriAl: o => ({ ok: o.geriAl() })

@@ -227,6 +227,7 @@
   function ton(a, b, sure, tip, guc) { var f = fx(); if (f) f.tone(a, b, sure, tip, guc); }
   function dizi(notalar, tip) { var f = fx(); if (f) f.seq(notalar, tip); }
   function titret(p) { var f = fx(); if (f) f.vibrate(p); }
+  function sesOlay(ad) { var f = fx(); if (f && f.olay) f.olay(ad); }   // ortak ses paleti (core.js SES_OLAY)
   function yaz(n) { return n.toLocaleString('tr-TR'); }
   function azHareket() {
     var p = document.querySelector('.phone');
@@ -1565,8 +1566,7 @@
     sonAlt.innerHTML = alt;
     sonEl.classList.add('show');
     if (s.yeniRekor) sonucEfekt(s);
-    if (s.yeniRekor) dizi([[523, .15, .13, 0], [659, .15, .13, 90], [784, .15, .13, 180], [1047, .3, .15, 270]], 'triangle');
-    else dizi([[440, .16, .13, 0], [349, .16, .13, 170], [262, .5, .15, 340]], 'sine');
+    sesOlay(s.yeniRekor ? 'kazan' : 'kaybet');
   }
 
   // ---------------------------------------------------------------

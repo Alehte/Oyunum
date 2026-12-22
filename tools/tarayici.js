@@ -81,4 +81,19 @@ async function ac(o) {
   try { await T.boyut(o.boyut[0], o.boyut[1]); } catch (e) { await kapat(); throw e; }
   return T;
 }
-module.exports = { ac, chromeBul };
+// sayfa içinde oynayan betikler: Kaçış? tahtasını dokunarak bitirir / Sırala Dur'da verilen hamle yolunu oynar; dönen: sonuç ekranı açıldı mı
+const KACIS_COZ = `(async function(){ var son = Date.now() + 40000;
+  while(AppEkran.aktif() === 'kacisLevel1' && !document.getElementById('kcOverlay').classList.contains('show') && Date.now() < son){
+    document.getElementById('kcHintBtn').disabled = false;
+    var L = Kacis.yilanlar(), occ = {}; L.forEach(function(s){ s.cells.forEach(function(c){ occ[c[0]+','+c[1]] = s.id; }); });
+    var Y = {U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]};
+    function acik(s){ var k = s.cells[s.cells.length-1], d = Y[s.dir] || Y[String(s.dir)[0].toUpperCase()], r = k[0]+d[0], c = k[1]+d[1]; while(r > -1 && c > -1 && r < 60 && c < 60){ if(occ[r+','+c]) return false; r += d[0]; c += d[1]; } return true; }
+    var h = L.filter(function(s){ return s.isHero; })[0], s = h && acik(h) ? h : L.filter(acik)[0];
+    if(s){ var p = Kacis.dokunmaNoktasi(s.id), el = document.elementFromPoint(p.x, p.y) || document.body;
+      ['pointerdown','pointerup','click'].forEach(function(t){ el.dispatchEvent(new (t === 'click' ? MouseEvent : PointerEvent)(t, {bubbles:true, clientX:p.x, clientY:p.y, pointerId:1, isPrimary:true, pointerType:'touch'})); }); }
+    await new Promise(function(r){ setTimeout(r, 90); });
+  } return document.getElementById('kcOverlay').classList.contains('show'); })()`;
+const SIRALA_COZ = yol => `(async function(){ var yol = ${JSON.stringify(yol)};
+  for(var i = 0; i < yol.length; i++) for(var k = 0; k < 2; k++){ var t = document.querySelector('#ssTahta .ss-tup[data-i="' + yol[i][k] + '"]') || document.querySelectorAll('#ssTahta .ss-tup')[yol[i][k]]; t.click(); await new Promise(function(r){ setTimeout(r, k ? 1500 : 30); }); }
+  return document.getElementById('ssSonuc').classList.contains('show'); })()`;
+module.exports = { KACIS_COZ, SIRALA_COZ, ac, chromeBul };

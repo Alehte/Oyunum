@@ -136,7 +136,7 @@
           <div class="set-block">
             <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9v6M21 9v6"/></svg>Titreşim</div>
             <div class="set-item">
-              <div class="txt"><div class="t">Titreşim geri bildirimi</div><div class="d">Hatalı hamlede kısa titreşim</div></div>
+              <div class="txt"><div class="t">Titreşim geri bildirimi</div><div class="d">Hata, kazanma ve ödülde kısa titreşim</div></div>
               <button class="switch" id="hapticsSwitch" role="switch" aria-checked="true" aria-label="Titreşim"></button>
             </div>
           </div>
@@ -222,7 +222,7 @@
             <div class="tile-layer" id="tileLayer"></div>
             <div class="record-fx" id="recordFx"><div class="edge"></div><div class="core"></div></div>
             <div class="overlay" id="overlay">
-              <div class="rekor-baslik" id="overlayRekor" hidden><span>Yeni</span> <span>Rekor!</span></div>
+              <div class="rekor-baslik" id="overlayRekor" hidden><span>Yeni</span> <span>rekor</span></div>
               <div class="msg" id="overlayMsg">Kaybettin</div>
               <div class="sub" id="overlaySub">Yeni bir tur deneyelim mi?</div>
               <button class="birincil" id="overlayBtn">Yeniden Başla</button>
@@ -421,18 +421,23 @@
           <div class="kc-intro-title" id="kcIntroTitle"></div>
           <div class="kc-intro-goal">Yeşil yılanı kurtar</div>
         </div>
-        <div class="kc-overlay" id="kcOverlay" style="background:rgba(16,34,22,.62);">
-          <div class="kc-confetti" id="kcConfetti"></div>
+        <div class="kc-overlay kt" id="kcOverlay" role="status">
+          <div class="kt-isik" id="kcWinIsik" aria-hidden="true"></div>
+          <div class="kt-puan" id="kcWinPuan"></div>
           <div class="kc-big-text" id="kcWinText"></div>
-          <div class="kc-win-gold" id="kcWinGold" style="display:none;"></div>
           <div class="kc-win-not" id="kcWinNot" hidden></div>
+          <div class="kc-win-gold" id="kcWinGold" style="display:none;"></div>
+          <div class="kt-yol" id="kcWinYol" hidden></div>
+          <div class="kt-atla">Geçmek için dokun</div>
         </div>
-        <div class="kc-overlay" id="kcFailOverlay">
-          <div class="kc-big-text" id="kcFailText"></div>
+        <div class="kc-overlay kt-kayip" id="kcFailOverlay" role="dialog" aria-modal="true" aria-label="Kalplerin bitti">
+          <div class="kt-puan kalp" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M12 21s-7.6-4.9-10-9.6C.5 8.1 2.2 4.6 5.6 4.1c2.2-.3 4.3.8 6.4 3.4 2.1-2.6 4.2-3.7 6.4-3.4 3.4.5 5.1 4 3.6 7.3C19.6 16.1 12 21 12 21Z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M12 21s-7.6-4.9-10-9.6C.5 8.1 2.2 4.6 5.6 4.1c2.2-.3 4.3.8 6.4 3.4 2.1-2.6 4.2-3.7 6.4-3.4 3.4.5 5.1 4 3.6 7.3C19.6 16.1 12 21 12 21Z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M12 21s-7.6-4.9-10-9.6C.5 8.1 2.2 4.6 5.6 4.1c2.2-.3 4.3.8 6.4 3.4 2.1-2.6 4.2-3.7 6.4-3.4 3.4.5 5.1 4 3.6 7.3C19.6 16.1 12 21 12 21Z"/></svg></i></div>
+          <div class="kc-big-text" id="kcFailText"><span>Kalplerin bitti</span></div>
+          <div class="kt-alt" id="kcFailAlt"></div>
           <div class="kc-fail-btns">
-            <button class="kc-btn-retry birincil" id="kcRetryBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 1 0 18 17"/><path d="M20 5v6h-6"/></svg>Tekrar Dene</button>
+            <button class="kc-btn-retry birincil" id="kcRetryBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 1 0 18 17"/><path d="M20 5v6h-6"/></svg>Tekrar dene</button>
             <!-- ikinci sans reklami bu ekrandan ONCE sorulur (kacis.js kcKayip / Reklam.ikinciSans) -->
-            <button class="kc-btn-back" id="kcBackToMapBtn">Bölümlere Dön</button>
+            <button class="kc-btn-back" id="kcBackToMapBtn">Bölümlere dön</button>
           </div>
         </div>
       </div>
@@ -536,13 +541,16 @@
     </div>
   </div>
 
-  <div class="ss-sonuc" id="ssSonuc">
+  <div class="ss-sonuc kt" id="ssSonuc" role="status">
+    <div class="kt-isik" id="ssSonucIsik" aria-hidden="true"></div>
     <div class="ss-sonuc-kart">
-      <div class="ss-sonuc-yildiz" id="ssSonucYildiz"></div>
-      <div class="ss-sonuc-baslik">Tamamlandı</div>
+      <div class="kt-puan ss-sonuc-yildiz" id="ssSonucYildiz"></div>
+      <div class="ss-sonuc-baslik"><span id="ssSonucAd"></span> <span class="soluk">tamamlandı</span></div>
       <div class="ss-sonuc-metin" id="ssSonucMetin"></div>
       <div class="ss-sonuc-odul" id="ssSonucOdul"></div>
+      <div class="kt-yol" id="ssSonucYol" hidden></div>
     </div>
+    <div class="kt-atla">Geçmek için dokun</div>
   </div>
 </div>
 
@@ -609,13 +617,16 @@
     </div>
   </div>
 
-  <div class="sso-sonuc" id="ssoSonuc">
+  <div class="sso-sonuc kt" id="ssoSonuc" role="status">
+    <div class="kt-isik" id="ssoSonucIsik" aria-hidden="true"></div>
     <div class="sso-sonuc-kart">
-      <div class="sso-sonuc-yildiz" id="ssoSonucYildiz"></div>
-      <div class="sso-sonuc-baslik">Karışım tamam!</div>
+      <div class="kt-puan sso-sonuc-yildiz" id="ssoSonucYildiz"></div>
+      <div class="sso-sonuc-baslik"><span id="ssoSonucAd"></span> <span class="soluk">karışım tamam</span></div>
       <div class="sso-sonuc-metin" id="ssoSonucMetin"></div>
       <div class="sso-sonuc-odul" id="ssoSonucOdul"></div>
+      <div class="kt-yol" id="ssoSonucYol" hidden></div>
     </div>
+    <div class="kt-atla">Geçmek için dokun</div>
   </div>
 </div>
 
@@ -675,6 +686,7 @@
      yuklenir. Sira onemli: core -> reklamAyar -> reklam -> marketKatalog -> market -> marketEkran. -->
 <script src="js/core.js"></script>
 <script src="js/gunluk.js"></script>
+<script src="js/gecis.js"></script>
 <script src="js/reklamAyar.js"></script>
 <script src="js/reklam.js"></script>
 <script src="js/surumUyari.js"></script>

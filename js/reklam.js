@@ -672,6 +672,10 @@ window.Reklam = (function () {
       ortu.className = 'rk-ortu';
       ortu.setAttribute('role', 'dialog');
       ortu.setAttribute('aria-modal', 'true');
+      try {                               // yalniz gorunum: pencere o anki oyunun rengini alir (yoksa marka turkuazi)
+        var ekranRenk = getComputedStyle(kok.querySelector('.app-screen:not(.offstage)'));
+        ['--vurgu', '--vurgu-rgb', '--vurgu-yazi'].forEach(function (j) { ortu.style.setProperty(j, ekranRenk.getPropertyValue(j)); });
+      } catch (e) {}
       var kart = document.createElement('div');
       kart.className = 'rk-kart';
       if (o.baslik) {

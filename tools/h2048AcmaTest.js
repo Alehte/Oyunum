@@ -170,7 +170,7 @@ function kur(ilerleme, tohum, secenek) {
     AppSaveProgress: patch => { Object.assign(win.AppProgress, patch); yazimlar.push(kopya(patch)); },
     AppGold: { get: () => P.gold, add: n => { P.gold += n; }, harca() { throw new Error('harca cagrilmamali'); }, render() {} },
     CoinSVG: () => '<img class="app-coin">',
-    AppFX: { vol: () => 0, vibrate() {}, tone() {}, seq() {} },
+    AppFX: { vol: () => 0, vibrate() {}, tone() {}, seq() {}, olay(ad) { sesler.push(ad); } },
     AudioContext: sahteSes(sesler),
     addEventListener: (t, f) => { (winDinle[t] = winDinle[t] || []).push(f); },
     getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', backgroundColor: 'rgb(1,2,3)' }),
@@ -193,7 +193,7 @@ function kur(ilerleme, tohum, secenek) {
   const G = win.Game2048, T = G._test;   // yerel degilse T undefined
   const o = {
     win, P, G, T, zaman, yazimlar, gecis, el: kayit,
-    zaferSesi: () => sesler.filter(f => f === 523.25).length,   // playWinSound cagri sayisi
+    zaferSesi: () => sesler.filter(f => f === 'kazan').length,   // playWinSound cagri sayisi
     tus: k => (winDinle.keydown || []).forEach(f => f({ key: k, preventDefault() {} })),
     kaydir: (dx, dy) => {
       oyunEkran.yay('touchstart', { touches: [{ clientX: 200, clientY: 400 }] });

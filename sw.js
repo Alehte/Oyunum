@@ -54,6 +54,7 @@ var CEKIRDEK = [
   'js/surumUyari.js',
   'js/core.js',
   'js/gunluk.js',
+  'js/gecis.js',
   'js/reklamAyar.js',
   'js/reklam.js',
   'js/marketKatalog.js',

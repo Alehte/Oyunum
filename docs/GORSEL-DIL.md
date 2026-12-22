@@ -168,3 +168,17 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - Tahta: derin gece zemini `--kc-zemin` (#14211A), tepeden oyunun yeşili %10, tek katman çok ince statik nokta dokusu, 3 px soluk kenar (çerçeve boyu hesabı 3 px kenara bağlı) + iç gölge. Hücreler silik yuvarlak kare; ızgara yılanların altında kalır.
 - Orman (`#kcOrman`, `buildOrman`): ekranın en arka katmanı (z-index −1), `pointer-events:none`, ışık yaymaz, renkleri zeminin koyu yeşilleri. Statik: köşe dalları, eğrelti, ot şeridi. Hareketli en çok 8 öğe: 2 dal salınımı (±1,3°, 11–13 sn), 4 süzülen yaprak, 2 polen; yalnız transform / opacity.
 - Durma: ekran dışı (core.js `ekranUyut`), sonuç / kayıp perdesi (MutationObserver, WAAPI duraklatma; `:has()` stil hesabını büyüttüğü için kullanılmadı), hafif kip ve azaltılmış hareket (animasyon yok, statik süs kalır).
+
+## 15. Günün görevi (`js/gunluk.js`, style.css `@@BLOK:N`)
+
+- Ana ekran kartı `--yuzey` üstünde sakin durur (tek ışık Oyna düğmesi); durum yalnız iki küçük noktayla (biten görev = `--isik`) ve seri alevinin rengiyle anlatılır.
+- Görev ekranının vurgusu ateş böceği ışığıdır (`--isik`): seri sayısı `--fs-hero`, haftanın yedi noktası (boş / yarım / dolu), iki görev satırı. Biten satırda ok yerine onay işareti vardır.
+
+## 16. Kutlama, kaybetme ve geçişler (`js/gecis.js`, style.css `@@BLOK:K`)
+
+- Kutlama kartsızdır: karanlık, oyunun tek ışığı, sırayla oturan 3 kalp / yıldız, "Bölüm 12 / tamamlandı", altın ve sıradaki bölüme yürüyen ışık. Çizgi `BOLUM_GECIS_MS` içinde dolar; 350 ms'den sonraki dokunuş beklemeden geçirir. Konfeti ve övgü sözü yok.
+- Kaybetme: sonuç başlığı, tek cümle bilgi, dolu "Tekrar dene", çerçevesiz ikinci yol. İkinci şans penceresi aynı dilde ve o anki oyunun rengindedir; iki düğme aynı boydadır.
+- Haritaya dönüş: son 2,4 düğümlük yol 460 ms'de kayar, son oynanan (yeni geçildiyse sıradaki) düğüm iki kez parlar. Dokunuş kaymayı anında bitirir.
+- Ekran geçişi yön taşır: ana ekrandan girerken 28 px aşağıdan yukarı, içerideki adımlarda yandan; geri dönüş tersi.
+- Ses: olay adı → ses `js/core.js` `SES_OLAY` (dokun, hamle, tamam, hata, kazan, kaybet, odul, seri); re majör pentatonik, tek alçak geçiren süzgeç. Oyuna özgü sesler (döküm, bomba, tava…) aynı süzgeçten geçer.
+- Hafif kip ve azaltılmış harekette bütün hareketler kalkar, son hâl hemen görünür; harita doğrudan yerinde açılır.

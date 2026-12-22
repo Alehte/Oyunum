@@ -253,7 +253,7 @@ function ortam(reklam, ilerleme) {
     requestAnimationFrame: f => { o.rafF = f; return 1; }, cancelAnimationFrame() { o.rafF = null; },
     setTimeout: f => 0, matchMedia: () => ({ matches: false }), CoinSVG: () => '<img>',
     AppProgress: ilerleme || { surum: 3, gold: 10, atesBocegi: null },
-    AppFX: { tone() { o.ses++; }, seq() { o.ses++; }, vibrate() {} }
+    AppFX: { tone() { o.ses++; }, seq() { o.ses++; }, olay() { o.ses++; }, vibrate() {} }
   };
   if (reklam) {
     sb.Reklam = {

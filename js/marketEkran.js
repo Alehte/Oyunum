@@ -421,7 +421,7 @@ window.MarketEkran = (function () {
       var sonuc = M.sandikAc(id);
       if (!sonuc) { mesaj('Kutu açılamadı'); return; }
       if (sonuc.tur === 'kapali') { mesaj(sonuc.durum === 'bos' ? 'Bu kutudan çıkacak tema kalmadı' : 'Koleksiyon tamam'); return; }
-      if (window.AppFX) window.AppFX.seq([[520, .12, .16, 0], [720, .12, .16, 110], [980, .22, .18, 220]], 'triangle');
+      if (window.AppFX) window.AppFX.olay('odul');
       titre([14, 40, 14, 40, 26]);
       acilisGoster(s, sonuc);      // odul zaten kaydedildi; animasyon yalniz gorunum
       ciz();

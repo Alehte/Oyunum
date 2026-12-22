@@ -55,7 +55,8 @@
     let kcCurrentLevel = 1;let kcMode = 'normal';                 // 'normal' | 'ozel' | 'gunluk'
     let kcGunluk = null;                       // günün görevi: { gun, cols, rows, snakes } (js/gunlukBolum.js); ilerlemeye yazılmaz
     function kcLevelSet(){ if(kcMode === 'gunluk') return kcGunluk ? [kcGunluk] : []; return kcMode === 'ozel' ? (window.OZEL_BOLUMLER || []) : kcLevelsData; }
-    let kcUnlockedLevel = (window.AppProgress && window.AppProgress.unlocked) || 1;let kcMapScroll = {normal:null, ozel:null};   // her modun son kaydirma konumu
+    let kcUnlockedLevel = (window.AppProgress && window.AppProgress.unlocked) || 1;
+    let kcHaritaOdak = 0;   // bolumden haritaya donuste gosterilecek bolum (0: siradaki)
 
     // ---- GOVDE: her yilan TEK PARCA bir SVG; cizimi js/yilanCiz.js (oyun + Market onizlemesi ayni kaynak) ----
     // Hucre div'leri gorunmez: yalnizca dokunma alanidir. Govde, kafa (gozler dahil) ve kuyruk ucu SVG'dedir;
@@ -308,20 +309,19 @@
         });
       }
 
-      if(!wrap.dataset.scrollBound){
-        wrap.dataset.scrollBound = '1';
-        wrap.addEventListener('scroll', () => { kcMapScroll[kcMode] = wrap.scrollTop; }, {passive:true});
-      }
       inner.querySelectorAll('.kc-node-active').forEach(node => {
         const lvl = Number(node.dataset.level);
         const go = () => { loadLevel(lvl); slideForward('kacisLevels','kacisLevel1'); };
         node.addEventListener('click', go);
         node.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') go(); });
       });
-      // ilk acilista en altta (1. bolum) basla, sonrasinda kullanicinin biraktiğı yeri koru
-      const sc = kcMapScroll[kcMode];
-      if(sc === null || sc === undefined){ wrap.scrollTop = wrap.scrollHeight; }
-      else { wrap.scrollTop = Math.max(0, Math.min(sc, wrap.scrollHeight - wrap.clientHeight)); }
+      // Bolumden donuste harita kisa bir kaymayla son oynanan bolumu (yeni gecildiyse siradakini) gosterir ve bir kez parlatir
+      // (js/gecis.js; dokunus aninda bitirir). Mod ekranindan gelince ya da ilk acilista dogrudan siradaki bolumde durur.
+      const odak = Math.max(1, Math.min(kcHaritaOdak || Math.min(KC_UNLOCKED, KC_TOTAL), KC_SHOWN_NODES)), donus = !!kcHaritaOdak;
+      kcHaritaOdak = 0;
+      const hedefY = pts[odak-1].y - visH * 0.55;
+      if(donus && window.Gecis) window.Gecis.harita(wrap, hedefY, inner.querySelector('.kc-node[data-level="' + odak + '"]'), spacing * 2.4);
+      else wrap.scrollTop = Math.max(0, hedefY);
     }
 
     // --- Bolum ekrani gece ormani (docs/GORSEL-DIL.md bolum 14). Bir kez kurulur.
@@ -541,8 +541,7 @@
       renderHearts(kcHearts);
       renderHintBtn();
       if(kcHearts === 0){
-        // "dın dın dııın" — kaybetme
-        if(window.AppFX) window.AppFX.seq([[440,.15,.14,0],[370,.15,.14,170],[247,.52,.16,350]], 'sine');
+        if(window.AppFX) window.AppFX.olay('kaybet');
         const oturum = kcOturum;
         setTimeout(() => { if(oturum === kcOturum && kcHearts <= 0 && !kcKazanildi) kcKayip(); }, 520);
       }
@@ -778,47 +777,7 @@
       return payout;
     }
 
-    // ---- sonuc metinleri ----
-    const KC_WIN_TEXTS  = ['Tebrikler!!', 'Bravo', 'Böyle Devam', 'Harika!', 'Yok artık 😲'];
-    const KC_FAIL_TEXTS = ['Başarısız..', 'Tekrar Dene...'];
-    // Tema ici dar gradyan: kazanirken altin -> taze yesil, kaybederken mercan -> kehribar
-    const KC_WIN_GRAD  = ['#FFDD73', '#6FE0A0'];
-    const KC_FAIL_GRAD = ['#FF9A8A', '#FFCE7A'];
-    function lerpHex(a, b, t){
-      const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16);
-      const r = Math.round(((A>>16)&255) + ((((B>>16)&255)) - ((A>>16)&255)) * t);
-      const g = Math.round(((A>>8)&255)  + ((((B>>8)&255))  - ((A>>8)&255))  * t);
-      const bl= Math.round((A&255)       + ((B&255)         - (A&255))       * t);
-      return '#' + ((1<<24) | (r<<16) | (g<<8) | bl).toString(16).slice(1);
-    }
-    function paintBigText(el, text, grad){
-      const chars = Array.from(text);          // emoji'yi bolmemek icin kod noktasi bazli
-      const n = Math.max(chars.length - 1, 1);
-      el.innerHTML = chars.map((ch, i) =>
-        ch === ' ' ? ' ' : '<span style="color:' + lerpHex(grad[0], grad[1], i / n) + '">' + ch + '</span>'
-      ).join('');
-    }
-    function burstConfetti(){
-      const box = document.getElementById('kcConfetti');
-      const cols = ['#FF4D5E','#FFD24D','#4DF08F','#4EA8FF','#B76FF0','#FF8A3D','#FFFFFF'];
-      // Düsme mesafesi piksel olarak verilir: transform içindeki % elemanin
-      // kendi boyutuna göre hesaplandigi icin ise yaramiyor.
-      const fall = Math.round((box.getBoundingClientRect().height || 600) * 1.25);
-      let html = '';
-      for(let i = 0; i < 46; i++){
-        const w = 5 + Math.random() * 7;
-        html += '<i style="left:' + (Math.random()*100).toFixed(1) + '%;' +
-                'background:' + cols[i % cols.length] + ';' +
-                'width:' + w.toFixed(1) + 'px;height:' + (w*0.62).toFixed(1) + 'px;' +
-                'animation-delay:' + (Math.random()*0.02).toFixed(2) + 's;' +
-                'animation-duration:' + (0.75 + Math.random()*0.45).toFixed(2) + 's;' +
-                '--fall:' + fall + 'px;' +
-                '--drift:' + ((Math.random()*2-1)*70).toFixed(0) + 'px;' +
-                '--spin:' + (360 + Math.random()*720).toFixed(0) + 'deg;"></i>';
-      }
-      box.innerHTML = html;
-      setTimeout(() => { box.innerHTML = ''; }, 1400);
-    }
+    // ---- sonuc ekranlari (ortak parcalar js/gecis.js; docs/GORSEL-DIL.md bolum 16) ----
     function showWinCelebration(earned){
       kcKazanildi = true;
       // kahraman cikarken son kalp gittiyse acik ikinci sans / ipucu penceresi kapanir
@@ -831,8 +790,16 @@
       const bolumNo = kcCurrentLevel;
       const gunluk = kcMode === 'gunluk';        // günün görevi geçiş reklamı sayacına girmez
       if(window.Reklam && !gunluk) window.Reklam.bolumTamamlandi({ oyun: 'kacis', bolum: bolumNo });
-      const txt = KC_WIN_TEXTS[Math.floor(Math.random() * KC_WIN_TEXTS.length)];
-      paintBigText(document.getElementById('kcWinText'), txt, KC_WIN_GRAD);
+      const sonBolum = bolumNo >= kcLevelCount();
+      const ad = gunluk ? 'Günün görevi' : kcMode === 'ozel' ? ((window.OZEL_BOLUMLER[bolumNo - 1] || {}).ad || 'Özel ' + bolumNo) : 'Bölüm ' + bolumNo;
+      const tEl = document.getElementById('kcWinText');
+      tEl.innerHTML = '<span></span> <span class="soluk">tamamlandı</span>';
+      tEl.firstChild.textContent = ad;
+      if(window.Gecis){
+        window.Gecis.puan(document.getElementById('kcWinPuan'), 'kalp', kcKalpSayisi());
+        window.Gecis.kivilcim(document.getElementById('kcWinIsik'));
+        window.Gecis.yol(document.getElementById('kcWinYol'), bolumNo, gunluk || sonBolum ? 0 : bolumNo + 1);
+      }
       const gEl = document.getElementById('kcWinGold');
       if(earned > 0){
         gEl.innerHTML = window.CoinSVG(true) + '<span>+' + earned + '</span>';
@@ -843,9 +810,8 @@
       const nEl = document.getElementById('kcWinNot');
       if(nEl){ nEl.hidden = !(gunluk && kcGunlukSonuc); if(!nEl.hidden) nEl.textContent = window.Gunluk.sonucMetni(kcGunlukSonuc); }
       kcOverlayEl.classList.add('show');
-      burstConfetti();
       kcHis('kacisBolum');
-      if(window.AppFX) window.AppFX.seq([[523.25,.16,.13,0],[659.25,.16,.13,90],[783.99,.16,.13,180],[1046.5,.3,.15,270]], 'triangle');
+      if(window.AppFX) window.AppFX.olay(gunluk && kcGunlukSonuc && kcGunlukSonuc.odul > 0 ? 'seri' : 'kazan');
       // Bolum sonu: BOLUM_GECIS_MS (core.js) sonra sonraki bolum ayni ekranda kendiliginden acilir
       // (slideForward yok: geri tusu dogrudan haritaya gider); son bolumde haritaya donulur.
       // Sabit yoksa (test ortami) otomatik gecis kurulmaz. Beklerken cikilir / bolum degisirse (kcOturum, ekran) hicbir sey olmaz.
@@ -855,20 +821,21 @@
       const gecerli = () => oturum === kcOturum && kcEkranda() && (!window.AppEkran || window.AppEkran.aktif() === 'kacisLevel1');
       kcScreenEl().classList.add('oto-gecis');
       clearTimeout(kcOtoZ);
-      kcOtoZ = setTimeout(() => {
-        kcOtoZ = null;
+      if(kcAtlaBirak) kcAtlaBirak();
+      const ilerle = () => {                     // sure dolunca ya da ekrana dokununca, bir kez
+        clearTimeout(kcOtoZ); kcOtoZ = null;
+        if(kcAtlaBirak){ kcAtlaBirak(); kcAtlaBirak = null; }
         if(!gecerli()) return;
         const devam = () => {
           if(!gecerli()) return;
-          const sonBolum = bolumNo >= kcLevelCount();
           if(!sonBolum){
             kcOverlayEl.classList.remove('show');
             loadLevel(bolumNo + 1);
+            if(window.Gecis) window.Gecis.tahta(kcFrameEl.parentNode);
             return;
           }
           kcOverlayEl.classList.remove('show');
           kcOtoSinifKaldir();
-          kcRenderMap();
           slideBack('kacisLevel1', kcMapKey());
         };
         // tamamlandi ekranindan cikarken gecis reklami (kurallar Reklam icinde);
@@ -876,14 +843,19 @@
         if(window.Reklam && !gunluk){
           window.Reklam.gecisGoster({ oyun: 'kacis', bolum: bolumNo }).then(devam, devam);
         } else devam();
-      }, gecisMs);
+      };
+      kcOtoZ = setTimeout(ilerle, gecisMs);
+      if(window.Gecis) kcAtlaBirak = window.Gecis.atla(kcOverlayEl, ilerle);
     }
+    let kcAtlaBirak = null;
     function kcScreenEl(){ return document.getElementById('screen-kacis-level1'); }
     function kcOtoSinifKaldir(){ const e = kcScreenEl(); if(e) e.classList.remove('oto-gecis'); }
     function showFailScreen(){
       kcHideSwipeHint(false);
-      const txt = KC_FAIL_TEXTS[Math.floor(Math.random() * KC_FAIL_TEXTS.length)];
-      paintBigText(document.getElementById('kcFailText'), txt, KC_FAIL_GRAD);
+      // kac yilan kalmisti: "az kalmisti" bilgisi yalniz gercekten azken yazilir
+      const kalan = kcCozumeKalan();
+      const alt = document.getElementById('kcFailAlt');
+      if(alt) alt.textContent = kalan > 0 && kalan <= 5 ? (kalan === 1 ? 'Tek hamle kalmıştı.' : 'Yalnız ' + kalan + ' hamle kalmıştı.') : 'Önü açık yılanla başla, sırayı kur.';
       document.getElementById('kcFailOverlay').classList.add('show');
     }
     function kcMeasure(){ return { stepX: kcAdim, stepY: kcAdim }; }   // olceksiz (yakinlastirma haric) adim
@@ -1004,14 +976,12 @@
         if(kcMode === 'ozel'){
           if(kcSnakes.length === 0){
             const earned = awardOzelGold(kcCurrentLevel, kcKalpSayisi());   // ikinci sansla: 1 kalp
-            if(window.AppFX) window.AppFX.vibrate([18, 45, 18]);
             showWinCelebration(earned);
           }
           return;
         }
         if(snake.isHero){
           const earned = kcKazanimYaz(kcMode, kcCurrentLevel, kcKalpSayisi(), kcGunluk);       // ikinci sansla: 1 kalp
-          if(window.AppFX) window.AppFX.vibrate([18, 45, 18]);
           showWinCelebration(earned);
         }
       };
@@ -1130,11 +1100,12 @@
       const blockerId = findBlocker(snake, occ);
       if(blockerId){
         bumpSnake(snake); flashBlocker(blockerId);
-        if(window.AppFX){ window.AppFX.tone(210, 120, 0.15, 'sine', 0.13); window.AppFX.vibrate(32); }
+        if(window.AppFX) window.AppFX.olay('hata');
         loseHeart();
       }
       else {
         const once = kcIpucuDizi > 0 ? kcCozumeKalan() : 0;
+        if(window.AppFX && !snake.isHero) window.AppFX.olay('hamle');
         exitSnake(snake);
         if(kcIpucuDizi > 0) kcIpucuIlerle(once);             // reklam ipucu dizisi ilerler
       }
@@ -1445,7 +1416,7 @@
       el.className = 'kc-tip';
       const t = document.createElement('div');
       t.className = 'kc-tip-text';
-      paintBigText(t, text, ['#9BE8B0', '#3FA65C']);   // tema yesili gradyani
+      t.textContent = text;
       el.appendChild(t);
       wrap.appendChild(el);
       kcTipEl = el;
@@ -1497,7 +1468,6 @@
     document.getElementById('kcHintBtn').addEventListener('click', kcIpucuTikla);
     document.getElementById('kcBackToMapBtn').addEventListener('click', () => {
       document.getElementById('kcFailOverlay').classList.remove('show');
-      kcRenderMap();
       slideBack('kacisLevel1', kcMapKey());
     });
     document.getElementById('kcRetryBtn').addEventListener('click', () => {
@@ -1577,7 +1547,14 @@
     // Iki modun harita ekrani farkli: normalde patika, ozelde sekil izgarasi.
     function kcMapKey(){ return kcMode === 'gunluk' ? 'gunluk' : kcMode === 'ozel' ? 'kacisOzel' : 'kacisLevels'; }
     function kcRenderMap(){ if(kcMode === 'gunluk'){ if(window.Gunluk) window.Gunluk.ekranCiz(); } else if(kcMode === 'ozel') renderOzelGrid(); else renderLevelNodes(); }
-    window.Kacis = { haritaAnahtari: kcMapKey, haritaYenile: kcRenderMap,
+    window.Kacis = { haritaAnahtari: kcMapKey, haritaYenile: () => {      // core.js EKRAN_YENILE: bolumden donus
+        if(kcMode === 'normal') kcHaritaOdak = kcKazanildi ? Math.min(kcCurrentLevel + 1, kcUnlockedCount(), kcLevelCount()) : kcCurrentLevel;
+        kcRenderMap();
+        if(kcMode === 'ozel'){    // son oynanan (yeni gecildiyse siradaki) sekil ortalanir ve bir kez parlar
+          const el = document.querySelector('#kcOzelGrid .kc-ozel-card[data-level="' + Math.min(kcCurrentLevel + (kcKazanildi ? 1 : 0), kcLevelCount()) + '"]');
+          if(el && window.Gecis) requestAnimationFrame(() => { el.scrollIntoView({ block: 'center' }); el.classList.add('kt-vurgu'); });
+        }
+      },
       gunlukBaslat: (gun) => {
         kcGunluk = window.GunlukBolum.kacis(gun);
         if(!kcGunluk) return;
@@ -1622,7 +1599,7 @@
     document.getElementById('kcModeOzel').addEventListener('click', function(){
       if(!kcOzelAcik()){
         this.classList.remove('shake'); void this.offsetWidth; this.classList.add('shake');
-        if(window.AppFX){ window.AppFX.tone(200, 130, 0.14, 'sine', 0.12); window.AppFX.vibrate(30); }
+        if(window.AppFX) window.AppFX.olay('hata');
         return;
       }
       kcOpenMap('ozel');
@@ -1634,7 +1611,7 @@
       window.AppReset.push(function(){
         kcMode = 'normal'; kcUnlockedLevel = 1;
         clearTimeout(kcOtoZ); kcOtoZ = null; kcOtoSinifKaldir();
-        kcMapScroll = {normal:null, ozel:null};
+        kcHaritaOdak = 0;
         renderModeScreen(); renderLevelNodes(); loadLevel(1);
       });
     }

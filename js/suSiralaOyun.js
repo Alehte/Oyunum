@@ -99,6 +99,7 @@
   var katmanYuksekligi = 30;
   /* Reklam / Sikistin durumu */
   var otoZ = null;           /* bolum sonu otomatik gecis zamanlayicisi */
+  var atlaBirak = null;      /* kutlamaya dokununca gecme dinleyicisini birakir (js/gecis.js) */
   var gorunum = 0;           /* bolum acilinca ve haritaya donunce artar: gec gelen reklam sonucu eski bolume islenmez */
   var jokerBekliyor = false; /* joker satin alma / reklam penceresi acik */
   var gecisBekliyor = false; /* tamamlandi ekranindan cikarken gecis reklami bekleniyor */
@@ -185,9 +186,7 @@
   function ses(tur) {
     if (!global.AppFX) return;
     if (tur === 'dok') global.AppFX.tone(320, 500, 0.16, 'sine', 0.16);
-    else if (tur === 'tamam') global.AppFX.tone(660, 990, 0.22, 'triangle', 0.2);
-    else if (tur === 'hata') { global.AppFX.tone(200, 130, 0.16, 'sawtooth', 0.14); global.AppFX.vibrate(28); }
-    else if (tur === 'kazan') global.AppFX.seq([[523, .16, .2, 0], [659, .16, .2, 130], [784, .3, .22, 260]], 'triangle');
+    else if (global.AppFX.olay) global.AppFX.olay(tur);      /* tamam / hata / kazan / seri: ortak palet (core.js SES_OLAY) */
   }
 
   /* ============================================================
@@ -346,23 +345,18 @@
       }
     } catch (e) { /* yalniz gorunum */ }
 
-    /* Acik olan en ust bolume kaydir */
+    /* Bolumden donuste harita kisa bir kaymayla son oynanan bolumu (yeni gecildiyse siradakini) gosterir ve bir kez parlatir
+       (js/gecis.js; dokunus aninda bitirir). Mod ekranindan gelince dogrudan siradaki bolumde durur. */
     var sarma = $('ssPathWrap');
     if (sarma) {
-      var hedef = noktalar[Math.min(acik, TOPLAM_BOLUM) - 1];
-      sarma.scrollTop = Math.max(0, hedef[1] - sarma.clientHeight * 0.55);
+      var donus = !!oyun && !gunlukMu() && !!global.AppEkran && global.AppEkran.aktif() === 'ssHarita';
+      var odak = Math.max(1, Math.min(donus ? (sonKazanilan || oyun.bolum.bolumNo) : acik, TOPLAM_BOLUM));
+      var hedefY = noktalar[odak - 1][1] - sarma.clientHeight * 0.55;
+      if (donus && global.Gecis) global.Gecis.harita(sarma, hedefY, ic.querySelectorAll('.ss-node')[odak - 1], aralik * 2.4);
+      else sarma.scrollTop = Math.max(0, hedefY);
     }
 
-    /* Yeni acilan bolum: dugum yerine oturur ve konfeti patlar */
-    if (sonKazanilan) {
-      var yeniNokta = noktalar[sonKazanilan - 1];
-      if (yeniNokta) {
-        setTimeout(function () {
-          konfetiPatlat(ic, yeniNokta[0], yeniNokta[1], 26, 1.15);
-        }, 420);
-      }
-      sonKazanilan = 0;
-    }
+    sonKazanilan = 0;
     if (global.AppGold) global.AppGold.render();
   }
 
@@ -1051,14 +1045,18 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     if (!k) return;
     var no = k.no, yildiz = k.yildiz, odul = k.odul;
 
-    ses('kazan');
+    ses(k.gunluk && k.gunluk.odul > 0 ? 'seri' : 'kazan');
 
     var kutu = $('ssSonuc');
     if (!kutu) return;
-    $('ssSonucYildiz').innerHTML =
-      '<span class="' + (yildiz >= 1 ? 'dolu' : '') + '">★</span>' +
-      '<span class="' + (yildiz >= 2 ? 'dolu' : '') + '">★</span>' +
-      '<span class="' + (yildiz >= 3 ? 'dolu' : '') + '">★</span>';
+    var G = global.Gecis;                /* js/gecis.js: yildizlar, isik, siradaki bolume yol */
+    if (G) {
+      G.puan($('ssSonucYildiz'), 'yildiz', yildiz);
+      G.kivilcim($('ssSonucIsik'));
+      G.yol($('ssSonucYol'), no, k.gunluk || no >= TOPLAM_BOLUM ? 0 : no + 1);
+    }
+    var adEl = $('ssSonucAd');
+    if (adEl) adEl.textContent = k.gunluk ? 'Günün görevi' : 'Bölüm ' + no;
     $('ssSonucMetin').textContent = k.gunluk ? global.Gunluk.sonucMetni(k.gunluk) : oyun.hamleSayisi + ' hamlede tamamladın';
     var odulEl = $('ssSonucOdul');
     if (odul > 0) {
@@ -1075,17 +1073,6 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     if (!k.gunluk && global.Reklam && typeof global.Reklam.bolumTamamlandi === 'function') {
       try { global.Reklam.bolumTamamlandi({ oyun: 'ss', bolum: no }); } catch (e) {}
     }
-
-    /* Kart acilirken konfeti: once merkezden, sonra iki yandan */
-    setTimeout(function () {
-      var r = kutu.getBoundingClientRect();
-      konfetiPatlat(kutu, r.width / 2, r.height * 0.38, 34, 1.5);
-    }, 120);
-    setTimeout(function () {
-      var r = kutu.getBoundingClientRect();
-      konfetiPatlat(kutu, r.width * 0.2, r.height * 0.45, 16, 1.2);
-      konfetiPatlat(kutu, r.width * 0.8, r.height * 0.45, 16, 1.2);
-    }, 380);
   }
 
   /* ============================================================
@@ -1191,8 +1178,10 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     };
     var e = $('screen-susirala-oyun'); if (e) e.classList.add('oto-gecis');
     clearTimeout(otoZ);
-    otoZ = setTimeout(function () {
-      otoZ = null;
+    if (atlaBirak) atlaBirak();
+    var ilerle = function () {              /* sure dolunca ya da karta dokununca, bir kez */
+      clearTimeout(otoZ); otoZ = null;
+      if (atlaBirak) { atlaBirak(); atlaBirak = null; }
       if (!gecerli()) return;
       if (gunlukMu()) {
         otoGecisTemizle();
@@ -1201,13 +1190,18 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
       }
       gecisSonra(function () {
         if (!gecerli()) return;
-        if (no < TOPLAM_BOLUM) { bolumBaslat2(no + 1); return; }
+        if (no < TOPLAM_BOLUM) {
+          bolumBaslat2(no + 1);
+          if (global.Gecis) global.Gecis.tahta(hisHedef());
+          return;
+        }
         ogreticiGizle();
         otoGecisTemizle();
-        haritaCiz();
         if (global.slideBack) global.slideBack('ssOyun', 'ssHarita');
       });
-    }, ms);
+    };
+    otoZ = setTimeout(ilerle, ms);
+    if (global.Gecis) atlaBirak = global.Gecis.atla($('ssSonuc'), ilerle);
   }
 
   /* ---------- Disa acilan arayuz ---------- */

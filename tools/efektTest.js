@@ -790,7 +790,7 @@ async function entegrasyon() {
       kacisMode: 'screen-kacis-mode', kacisLevels: 'screen-kacis-levels', kacisLevel1: 'screen-kacis-level1',
       ssMod: 'screen-susirala-mode', ssHarita: 'screen-susirala-harita', ssOyun: 'screen-susirala-oyun' };
     const gecis = (kaynak, hedef) => bekle('(function(){ var k = document.getElementById("' + EKRAN_ID[kaynak] + '"), h = document.getElementById("' + EKRAN_ID[hedef] + '"); ' +
-      'return AppEkran.aktif() === "' + hedef + '" && Math.abs(h.getBoundingClientRect().left) < 1 && !document.getAnimations().some(function(a){ var e = a.effect && a.effect.target; return (e === k || e === h) && a.playState === "running"; }); })()',
+      'return AppEkran.aktif() === "' + hedef + '" && Math.abs(h.getBoundingClientRect().left) < 1 && Math.abs(h.getBoundingClientRect().top - h.parentNode.getBoundingClientRect().top) < 1 && !document.getAnimations().some(function(a){ var e = a.effect && a.effect.target; return (e === k || e === h) && a.playState === "running"; }); })()',
       { ad: 'ekran gecisi bitti: ' + kaynak + ' -> ' + hedef });
     // sayfa ici zaman damgasi: t0 (tetikleme ani)
     const damga = () => deger('window.__t0 = performance.now(), 1');

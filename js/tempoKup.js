@@ -85,6 +85,7 @@
   function ton(a, b, sure, tip, guc) { var f = fx(); if (f) f.tone(a, b, sure, tip, guc); }
   function dizi(notalar, tip) { var f = fx(); if (f) f.seq(notalar, tip); }
   function titre(p) { var f = fx(); if (f) f.vibrate(p); }
+  function olay(ad) { var f = fx(); if (f && f.olay) f.olay(ad); }   // ortak ses paleti (core.js SES_OLAY)
   function azHareket() { return !!document.querySelector('.phone.reduced-motion'); }
   function yaz(n) { return n.toLocaleString('tr-TR'); }
 
@@ -555,8 +556,7 @@
       tepsiCiz(true);
       tempoYaz();
       oyunKaydet();          // is: 1 ile birlikte: yenilemeyle tekrar kullanilamaz
-      dizi([[523, .12, .12, 0], [659, .12, .12, 80], [784, .22, .13, 160]], 'triangle');
-      titre([12, 40, 12]);
+      olay('odul');
       return;
     }
     kayipBitir();
@@ -609,8 +609,7 @@
     bittiEl.classList.add('show');
     ekran.classList.remove('tempo-on');
     oyunKaydet();
-    if (rekorKirildi) dizi([[523, .15, .13, 0], [659, .15, .13, 90], [784, .15, .13, 180], [1047, .3, .15, 270]], 'triangle');
-    else dizi([[440, .16, .13, 0], [349, .16, .13, 170], [262, .5, .15, 340]], 'sine');
+    olay(rekorKirildi ? 'kazan' : 'kaybet');
     if (rekorKirildi) sonucEfekt();
   }
 
