@@ -206,8 +206,8 @@ const durum = async b => JSON.parse(await b.deger(DURUM));
       await b.bekle('document.querySelectorAll(".ates-isik.acik").length === 0', 9000);   // omur (5,2 sn) sonunda solar
     });
 
-    // gecilen yolun isikli kismi tam siradaki dugumde biter (AtesBocegiIsik.onekBoyu: onek yol boyu; ornekleme yok)
-    const yolUcu = (yol, dugum) => '(function(){ var g = document.querySelector("' + yol + '"), s = parseFloat(g.style.strokeDasharray), p = g.getPointAtLength(s), m = g.getScreenCTM(),' +
+    // gecilen yolun isikli kismi tam siradaki dugumde biter (js/gecis.js dilimler: gecilen yol siradaki dugume kadar cizilir)
+    const yolUcu = (yol, dugum) => '(function(){ var G = document.querySelectorAll("' + yol + '"), g = G[G.length - 1], s = g.getTotalLength(), p = g.getPointAtLength(s), m = g.getScreenCTM(),' +
       ' n = document.querySelector("' + dugum + '").getBoundingClientRect(); return Math.hypot(p.x * m.a + m.e - (n.left + n.width / 2), p.y * m.d + m.f - (n.top + n.height / 2)); })()';
     await deneA('bolum haritalari: ates bocegi siradaki bolum dugumunun yaninda (ekran basina tek), gecilen yol isinir, siradaki dugum isikli', async () => {
       await b.git('/?intro=0&isik=1');
@@ -224,7 +224,7 @@ const durum = async b => JSON.parse(await b.deger(DURUM));
       assert.strictEqual(await b.deger(SAY), 1);
       assert.strictEqual(await b.deger('document.querySelectorAll(".ss-node-siradaki").length'), 1);
       assert.strictEqual(await b.deger('document.querySelector(".ss-node-siradaki").textContent'), '8');
-      assert.ok(+(await b.deger('parseFloat(document.querySelector(".ss-yol-gecilen").style.strokeDasharray)')) > 100, 'gecilen yol uzunlugu');
+      assert.ok(+(await b.deger('document.querySelector(".ss-yol-gecilen").getTotalLength()')) > 100, 'gecilen yol uzunlugu');
       const ssUc = await b.deger(yolUcu('.ss-yol-gecilen', '.ss-node-siradaki'));
       assert.ok(ssUc < 3, 'Sirala: gecilen yol siradaki dugumde bitmiyor: ' + ssUc);
       await b.bekle('window.AtesBocegiIsik.durum().mod === "konak"', 16000);

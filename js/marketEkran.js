@@ -812,12 +812,15 @@ window.MarketEkran = (function () {
   function ac() {
     kur();
     if (!kuruldu) return;
+    if (typeof slideForward === 'function' && slideForward('home', 'market') === false) return;
+    if (window.AppEkran && window.AppEkran.sonra) window.AppEkran.sonra('market', vitrin); else vitrin();   // vitrin gecis basladiktan sonra kurulur
+  }
+  function vitrin() {
     sonDilimMs = Infinity;
     modDegistir('magaza');
     sayacYaz();
     clearInterval(sayacId);
     sayacId = setInterval(sayacYaz, 1000);
-    if (typeof slideForward === 'function') slideForward('home', 'market');
     setTimeout(isikAc, 140);   // gecis oturunca: ates bocegi yuvadan kivrilarak gelir
     if (window.Kalite) window.Kalite.olc();   // sessiz otomatik koruma: market acikken kare suresi olcumu (js/kalite.js)
   }

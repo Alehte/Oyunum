@@ -218,6 +218,41 @@
      2) BOLUM HARITASI - virajli yol
      ============================================================ */
 
+  /* Haritanin yolu ve dugumleri: onar dugumluk dilimler (js/gecis.js Gecis.dilimler). Dugum dokunusu dilim basina tek dinleyicide. */
+  var haritaImza = '';
+  var KILIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="ss-kilit-ikon">' +
+    '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  function haritaKur(ic, noktalar, genislik, yukseklik, cur, acik, p, orta) {
+    if (!global.Gecis || !global.Gecis.dilimler) return;
+    var L = global.Gecis.dilimler(noktalar, genislik, yukseklik, cur, 35, { svg: 'ss-path-svg', alt: ['ss-yol-asfalt', 'ss-yol-kenar'], gecilen: 'ss-yol-gecilen', ust: ['ss-yol-serit'] });
+    ic.innerHTML = L.map(function (D) {
+      var h = D.ac;
+      for (var no = D.bas + 1; no <= D.son; no++) {
+        var nk = noktalar[no - 1], acikMi = no <= acik, yildiz = p.ssYildiz[no] || 0, ust = nk[1] - D.ust;
+        h += '<div class="ss-node ' + (acikMi ? 'ss-node-acik' : 'ss-node-kilitli') + (no === cur ? ' ss-node-siradaki' : '') + (no === sonKazanilan && acikMi ? ' ss-node-yeni' : '') + '"' +
+          (acikMi ? ' data-bolum="' + no + '" role="button" tabindex="0" aria-label="Bölüm ' + no + '"' : '') + ' style="left:' + nk[0].toFixed(1) + 'px; top:' + ust + 'px;">' + (acikMi ? no : KILIT) + '</div>';
+        if (yildiz > 0) h += '<div class="ss-node-yildiz" style="left:' + nk[0].toFixed(1) + 'px; top:' + (ust + 30) + 'px;">' + '★★★☆☆☆'.substr(3 - Math.min(3, yildiz), 3) + '</div>';
+      }
+      return h + D.kapa;
+    }).join('');
+    L.forEach(function (D, i) {
+      var kap = ic.children[i];
+      function ac(e) { var d = e.target.closest('.ss-node-acik'); if (d) bolumBaslat(Number(d.dataset.bolum)); }
+      kap.addEventListener('click', ac);
+      kap.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') ac(e); });
+      /* Hediye kutusu: yol dugumden dikey cikar, kutu yaninda durur. Once virajin dis tarafi; ekrana sigmiyorsa ic taraf. */
+      for (var no = D.bas + 1; no <= D.son; no++) {
+        var kutu = global.AppHediye ? global.AppHediye.kutu('ss', no) : null;
+        if (!kutu) continue;
+        var nk = noktalar[no - 1], yon = nk[0] >= orta ? 1 : -1, kx = nk[0] + yon * 54;
+        if (kx < 22 || kx > genislik - 22) kx = nk[0] - yon * 54;
+        kutu.style.left = kx + 'px';
+        kutu.style.top = (nk[1] - D.ust) + 'px';
+        kap.appendChild(kutu);
+      }
+    });
+  }
+
   function haritaCiz() {
     oyundanCikis();   /* oyun ekranindan donuluyorsa yarim dokumleri kapat */
     gorunum++;
@@ -228,15 +263,13 @@
     var p = ilerleme();
     var acik = p.ssAcik || 1;
 
-    ic.innerHTML = '';
-
     var genislik = ic.clientWidth || 320;
     var aralik = 96;                     /* dugumler arasi dikey mesafe */
     var genlik = Math.min(genislik * 0.3, 96);
     var orta = genislik / 2;
     var ustBosluk = 60;
     var yukseklik = ustBosluk * 2 + (TOPLAM_BOLUM - 1) * aralik;
-    ic.style.height = yukseklik + 'px';
+    var cur = Math.min(acik, TOPLAM_BOLUM);
 
     var noktalar = [];
     for (var i = 0; i < TOPLAM_BOLUM; i++) {
@@ -246,100 +279,20 @@
       noktalar.push([x, y]);
     }
 
-    /* Yol: noktalardan gecen yumusak egri */
-    var d = 'M ' + noktalar[0][0].toFixed(1) + ' ' + noktalar[0][1].toFixed(1);
-    var kesit = [d.length];              /* kesit[k]: k. dugume kadar olan onek yolun d uzunlugu (gecilen yol boyu) */
-    for (var k = 1; k < noktalar.length; k++) {
-      var onceki = noktalar[k - 1], simdi = noktalar[k];
-      var ortaY = (onceki[1] + simdi[1]) / 2;
-      d += ' C ' + onceki[0].toFixed(1) + ' ' + ortaY.toFixed(1) +
-           ', ' + simdi[0].toFixed(1) + ' ' + ortaY.toFixed(1) +
-           ', ' + simdi[0].toFixed(1) + ' ' + simdi[1].toFixed(1);
-      kesit.push(d.length);
+    /* Gorunumu belirleyen her sey ayniysa harita yeniden kurulmaz (bolumden kazanmadan donus, ayni haritaya yeniden giris) */
+    var hediye = global.AppHediye && global.AppHediye.takvim ? Object.keys(global.AppHediye.takvim).map(function (b) { return global.AppHediye.durum('ss', b); }) : [];
+    var imza = JSON.stringify([genislik, acik, p.ssYildiz, hediye]);
+    if (imza !== haritaImza || sonKazanilan || !ic.firstChild) {
+      haritaImza = imza;
+      ic.innerHTML = '';
+      ic.style.height = yukseklik + 'px';
+      haritaKur(ic, noktalar, genislik, yukseklik, cur, acik, p, orta);
     }
 
-    var ns = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('class', 'ss-path-svg');
-    svg.setAttribute('width', genislik);
-    svg.setAttribute('height', yukseklik);
-
-    var asfalt = document.createElementNS(ns, 'path');
-    asfalt.setAttribute('class', 'ss-yol-asfalt');
-    asfalt.setAttribute('d', d);
-    svg.appendChild(asfalt);
-
-    var kenar = document.createElementNS(ns, 'path');
-    kenar.setAttribute('class', 'ss-yol-kenar');
-    kenar.setAttribute('d', d);
-    svg.appendChild(kenar);
-
-    var gecilen = document.createElementNS(ns, 'path');       /* gecilen yol: oyun renginde soluk isik (gorunum) */
-    gecilen.setAttribute('class', 'ss-yol-gecilen');
-    gecilen.setAttribute('d', d);
-    svg.appendChild(gecilen);
-
-    var serit = document.createElementNS(ns, 'path');
-    serit.setAttribute('class', 'ss-yol-serit');
-    serit.setAttribute('d', d);
-    svg.appendChild(serit);
-
-    ic.appendChild(svg);
-
-    /* Dugumler */
-    for (var n = 0; n < TOPLAM_BOLUM; n++) {
-      var bolumNo = n + 1;
-      var nokta = noktalar[n];
-      var acikMi = bolumNo <= acik;
-      var yildiz = p.ssYildiz[bolumNo] || 0;
-
-      var dugum = el('div', 'ss-node' + (acikMi ? ' ss-node-acik' : ' ss-node-kilitli'), ic);
-      dugum.style.left = nokta[0] + 'px';
-      dugum.style.top = nokta[1] + 'px';
-      dugum.textContent = acikMi ? bolumNo : '';
-      if (bolumNo === Math.min(acik, TOPLAM_BOLUM)) dugum.classList.add('ss-node-siradaki');
-
-      if (!acikMi) {
-        dugum.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
-          'stroke-linecap="round" stroke-linejoin="round" class="ss-kilit-ikon">' +
-          '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
-      } else {
-        (function (no) {
-          dugum.addEventListener('click', function () { bolumBaslat(no); });
-        })(bolumNo);
-      }
-
-      if (bolumNo === sonKazanilan && acikMi) dugum.classList.add('ss-node-yeni');
-
-      if (yildiz > 0) {
-        var ys = el('div', 'ss-node-yildiz', ic);
-        ys.style.left = nokta[0] + 'px';
-        ys.style.top = (nokta[1] + 30) + 'px';
-        var metin = '';
-        for (var z = 0; z < 3; z++) metin += (z < yildiz ? '★' : '☆');
-        ys.textContent = metin;
-      }
-
-      /* Hediye kutusu: yol dugumden dikey cikar, kutu yaninda durur. Once
-         virajin dis tarafi; ekrana sigmiyorsa ic taraf. */
-      var kutu = global.AppHediye ? global.AppHediye.kutu('ss', bolumNo) : null;
-      if (kutu) {
-        var yon = nokta[0] >= orta ? 1 : -1;
-        var kx = nokta[0] + yon * 54;
-        if (kx < 22 || kx > genislik - 22) kx = nokta[0] - yon * 54;
-        kutu.style.left = kx + 'px';
-        kutu.style.top = nokta[1] + 'px';
-        ic.appendChild(kutu);
-      }
-    }
-
-    /* Gorunum: gecilen yolu sirada kadar isit, ates bocegini siradaki dugumun yanina kondur (oyun mantigina dokunmaz) */
+    /* Gorunum: ates bocegini siradaki dugumun yanina kondur (oyun mantigina dokunmaz) */
     try {
-      var AI = global.AtesBocegiIsik, cur = Math.min(acik, TOPLAM_BOLUM);
+      var AI = global.AtesBocegiIsik;
       if (AI && cur >= 1) {
-        var L = gecilen.getTotalLength(), sb = cur > 1 ? AI.onekBoyu(gecilen, d.slice(0, kesit[cur - 1])) : 0;
-        gecilen.style.strokeDasharray = sb.toFixed(1) + ' ' + (L + 10).toFixed(1);
-        gecilen.style.visibility = cur > 1 ? '' : 'hidden'; /* 1. bolumde yol yok: round linecap basta nokta cizmesin */
         AI.haritaIsik(ic, { x: noktalar[cur - 1][0], y: noktalar[cur - 1][1], yon: noktalar[cur - 1][0] > orta ? -1 : 1 },
           function () { return global.AppEkran && global.AppEkran.aktif() === 'ssHarita'; });
       }

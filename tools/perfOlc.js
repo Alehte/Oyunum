@@ -8,7 +8,7 @@
 //   node tools/perfOlc.js --kisma 4 --sahne market-liste,tempo-temizle
 //   node tools/perfOlc.js --json olcum.json                (sonuclari JSON'a da yaz)
 //   node tools/perfOlc.js --liste                          (sahne adlarini yaz, cik)
-//   Diger: --tohum 12345 (Math.random ve Suzul tohumu), --dpr 3 (deviceScaleFactor), --port 9481 (CDP), --gorunur (headless degil),
+//   Diger: --kok <klasor> (baska bir surumun kopyasini ayni sahnelerle olc), --tohum 12345 (Math.random ve Suzul tohumu), --dpr 3 (deviceScaleFactor), --port 9481 (CDP), --gorunur (headless degil),
 //          --gpu (--disable-gpu verilmez; Chrome'un kendi GPU/SwiftShader yolu),
 //          --kalite yuksek|dusuk (adrese ?kalite=... eklenir: js/kalite.js "Efektleri azalt" bayragi zorlanir: dusuk acik, yuksek kapali;
 //          yalniz yerel adreste gecerli; verilmezse kayitli / varsayilan deger),
@@ -30,7 +30,8 @@
 // sayilar gercek telefonla birebir degil, once/sonra karsilastirmasi icindir.
 'use strict';
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
-const KOK = path.join(__dirname, '..');
+let KOK = path.join(__dirname, '..');              // --kok <klasor>: baska bir surumun kopyasi olculur (once / sonra ayni sahnelerle)
+const { KACIS_COZ } = require('./tarayici.js');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------------------------------------------------------------
@@ -40,7 +41,8 @@ function argOku() {
   const a = process.argv.slice(2), o = { kisma: [4, 6], sahne: null, json: null, tohum: 12345, dpr: 3, port: 9481, liste: false, gorunur: false, gpu: false, tekrar: 1, kalite: null, profil: 0, bellek: 0, tema: null };
   for (let i = 0; i < a.length; i++) {
     const k = a[i], v = a[i + 1];
-    if (k === '--kisma') { o.kisma = v.split(',').map(Number).filter(n => n >= 1); i++; }
+    if (k === '--kok') { KOK = path.resolve(v); i++; }
+    else if (k === '--kisma') { o.kisma = v.split(',').map(Number).filter(n => n >= 1); i++; }
     else if (k === '--sahne') { o.sahne = v.split(',').map(s => s.trim()).filter(Boolean); i++; }
     else if (k === '--json') { o.json = v; i++; }
     else if (k === '--tohum') { o.tohum = Number(v) >>> 0; i++; }
@@ -324,6 +326,39 @@ function sahneler(s) {
         await sleep(2500);
         return { isik: await s.deger('AtesBocegiIsik.durum().mod') };
       } },
+    { ad: 'kacis-bitis', aciklama: 'Kacis bolum 3: oynanip biter, kutlama, sonraki bolume kendiliginden gecis (isik=1)', sorgu: 'isik=1',
+      hazirla: async () => { await s.deger('AppProgress.unlocked = 60; 1'); await kartAc('cardKacis', 'kacis'); await s.deger('document.getElementById("kcModeNormal").click(), 1'); await sleep(900);
+        await s.deger('document.querySelector(".kc-node[data-level=\\"3\\"]").click(), 1'); await sleep(900); },
+      eylem: async () => { const bitti = await s.deger(KACIS_COZ); await sleep(2900); return { bitti, sonra: await s.deger('document.getElementById("kcLevelTitle").textContent') }; } },
+    { ad: 'kacis-giris', aciklama: 'Kacis buyuk bolumlere (150, 200) haritadan giris ve haritaya donus',
+      hazirla: async () => { await s.deger('AppProgress.unlocked = 200; 1'); await kartAc('cardKacis', 'kacis'); await s.deger('document.getElementById("kcModeNormal").click(), 1'); await sleep(1500); },
+      eylem: async () => { for (const n of [150, 200]) { await s.deger('document.querySelector(".kc-node[data-level=\\"' + n + '\\"]").click(), 1'); await sleep(2200); await s.deger('history.back(), 1'); await sleep(1500); } } },
+    { ad: 'sirala-giris', aciklama: 'Sirala Dur bolum 200e giris ve haritaya donus, 2 kez',
+      hazirla: async () => { await s.deger('AppProgress.ssAcik = 200; 1'); await kartAc('cardSuSirala', 'susirala'); await s.deger('document.getElementById("ssModeNormal").click(), 1'); await sleep(1500); },
+      eylem: async () => { for (let i = 0; i < 2; i++) { await s.deger('SuSiralaOyun.bolumBaslat(200), 1'); await sleep(1800); await s.deger('history.back(), 1'); await sleep(1500); } } },
+    { ad: 'gunluk', aciklama: 'Gunun gorevi: ekran, iki goreve giris ve geri (onceki surumde yok)',
+      hazirla: async () => { await sleep(1500); },
+      eylem: async () => { if (!(await s.deger('!!window.Gunluk'))) return { yok: true }; await s.deger('document.getElementById("gunlukKart").click(), 1'); await sleep(900);
+        for (const g of ['kacis', 'sirala']) { await s.deger('document.getElementById("gunluk-' + g + '").click(), 1'); await sleep(2200); await s.deger('history.back(), 1'); await sleep(900); } } },
+    { ad: 'gecis-sure', aciklama: 'dokunustan yeni ekranin ilk karesine kadar gecen sure (ms), 3 turun ortancasi: her ekran ac / geri',
+      hazirla: async () => { await s.deger('AppProgress.unlocked = 60; AppProgress.ssAcik = 60; 1');
+        for (const [kart, oyun] of [['cardHedef2048', 'h2048'], ['cardKacis', 'kacis'], ['cardTempo', 'tempo'], ['cardSuSirala', 'susirala'], ['cardAtes', 'ates']]) { await kartAc(kart, oyun); await s.deger('history.back(), 1'); await sleep(500); } },
+      eylem: async () => {
+        const L = {}, olc = async (ad, ifade) => { (L[ad] = L[ad] || []).push(await s.deger('new Promise(function(r){ var t = performance.now(); (function(){ ' + ifade + ' })(); requestAnimationFrame(function(){ requestAnimationFrame(function(){ r(Math.round(performance.now() - t)); }); }); })')); await sleep(520); };
+        const tik = q => 'document.querySelector(' + JSON.stringify(q) + ').click();', geri = q => tik(q);
+        for (let i = 0; i < 3; i++) {
+          await olc('2048', tik('#cardHedef2048')); await s.deger('history.back(), 1'); await sleep(520);
+          await olc('tempo', tik('#cardTempo')); await olc('tempo-geri', geri('#tempoBackBtn'));
+          await olc('kacis', tik('#cardKacis')); await olc('kacis-harita', tik('#kcModeNormal')); await olc('kacis-bolum', tik('.kc-node-siradaki')); await olc('kacis-bolum-geri', geri('#kc1BackBtn'));
+          await sleep(500); await s.deger('history.back(), 1'); await sleep(520); await s.deger('history.back(), 1'); await sleep(520);
+          await olc('sirala', tik('#cardSuSirala')); await olc('sirala-harita', tik('#ssModeNormal')); await olc('sirala-bolum', tik('.ss-node-siradaki')); await olc('sirala-bolum-geri', geri('#ssOyunBackBtn'));
+          await sleep(500); await s.deger('history.back(), 1'); await sleep(520); await s.deger('history.back(), 1'); await sleep(520);
+          await olc('suzul', tik('#cardAtes')); await olc('suzul-geri', geri('#atesBackBtn'));
+          await olc('market', tik('#marketRow')); await olc('market-geri', geri('#marketBackBtn'));
+          await olc('ayarlar', tik('#settingsRow')); await olc('ayarlar-geri', tik('#sheetBackdrop'));
+        }
+        const o2 = {}; Object.keys(L).forEach(k => { o2[k] = L[k].slice().sort((a, b) => a - b)[1]; }); return o2;
+      } },
     { ad: 'suzul-giris', aciklama: 'Karanlikta Suzul giris ekrani (kosu yok): 4 sn bekleme',
       hazirla: async () => { await kartAc('cardAtes', 'ates'); },
       eylem: async () => { await sleep(4000); } },
@@ -460,6 +495,9 @@ function sahneler(s) {
       } },
     { ad: 'h2048-5', aciklama: 'Hedef 2048 5x5: 48 hizli kaydirma (70 ms arayla)', hazirla: h2048Hazir(5), eylem: h2048Eylem },
     { ad: 'h2048-10', aciklama: 'Hedef 2048 10x10: 48 hizli kaydirma (70 ms arayla)', hazirla: h2048Hazir(10), eylem: h2048Eylem },
+    { ad: 'suzul-uyum', aciklama: 'Suzul: 2,5 sn bekleme ekrani (yavas cihazda tuval cozunurlugu iner), sonra 5 sn kosu', sorgu: 'suzulUyum=1',
+      hazirla: async () => { await kartAc('cardAtes', 'ates'); },
+      eylem: async () => { await sleep(2500); await s.deger('document.getElementById("abAlan").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, isPrimary: true, pointerType: "touch" })), 1'); await sleep(200); await sleep(4800); return { tuval: await s.deger('document.getElementById("abTuval").width') }; } },
     { ad: 'suzul-b5', aciklama: 'Karanlikta Suzul Bolge 5 (mesafe 4100), bas/birak denetimi, 7 sn',
       hazirla: suzulHazir(4100, 3000), eylem: suzulEylem('kontrol', '') },
     { ad: 'suzul-bomba', aciklama: 'Suzul Bolge 5: her 1,2 sn bomba ve patlama (bocek y 47), 7 sn',

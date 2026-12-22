@@ -76,6 +76,12 @@ Liste büyütülmez; yeni kod istisna eklemez.
 10. **Hafif modda oyun aynıdır.** Kurallar, skor, üretim, adalet, ödül ve kayıt bayrağa bağlı değildir; yalnız
     çizim değişir. Seçim `localStorage` içinde ayrı anahtardadır (`ait_efekt`), ilerleme/market kaydına girmez.
 
+11. **Önce geçiş, sonra ağır iş.** Ekran açan dokunuşta tahta / tuval / vitrin kurulumu `slideForward`'dan ÖNCE yapılmaz:
+    `AppEkran.sonra(ekran, fn)` geçişin ilk karelerinden sonra çalıştırır (Kaçış? bölümü, Süzül, Market). O arada içerik gizli ve
+    dokunulmazdır (`.bekle`); ekrandan çıkıldıysa `fn` çalışmaz. Ölçüm: `perfOlc --sahne gecis-sure` (dokunuştan ilk kareye).
+12. **Uzun haritalar dilimlidir.** Yol ve düğümler `Gecis.dilimler` ile onar düğümlük `.kt-dilim` kutularında
+    (`content-visibility:auto`); görünmeyen dilim çizilmez ve canlanmaz. Görünümü belirleyen durum (imza) aynıysa harita yeniden kurulmaz.
+
 ## 2. "Efektleri azalt" (hafif mod, `js/kalite.js`)
 
 Eski üç seviyeli (Yüksek / Orta / Düşük / Otomatik) kalite menüsü, ayrı "Animasyonları azalt" ve "Ekran sallama" anahtarları
@@ -163,7 +169,9 @@ kaldırıldı (SURUM 43). Yerine **tek merkezi bayrak**: `html[data-hafif="1"]`.
   Parçacık sayısı ve nesne havuzu da değerlendirildi: parçacıklar zaten `Float32Array` havuzunda ve <= 24, dünya çizimi karenin
   ~%17'si; ölçülebilir kazanç yok, değiştirilmedi. Gerçek telefonlar canvas'ı çoğunlukla GPU ile çizer (GPU yolunda 16,7 ms);
   bütçe GPU yolunda denetlenir, yazılım yolu önce/sonra karşılaştırması ve kalite seviyelerinin etkisi için ölçülür. Yazılım
-  çizen yavaş cihazda oyun içi izleme Süzül'de ~9 sn'de bir, ~18 sn'de iki seviye düşürür (bölüm 2).
+  çizen yavaş cihazda iki ayrı önlem var: (1) `js/atesBocegiOyun.js` `UYUM`: bekleme ekranında karelerin %70'i 30 ms'yi aşıyorsa tuval
+  çözünürlüğü 1,25'e, yetmezse 1'e iner (koşu sırasında asla; oyun aynı, yalnız keskinlik); 4x'te 12 → 33 kare/sn (`suzul-uyum`).
+  (2) yine yavaşsa `js/kalite.js` koruması efektleri azaltır (bölüm 2).
 
   Süzül yazılım yolu önce / sonra (`node tools/perfOlc.js --sahne suzul-b5,suzul-bomba,suzul-orumcek --kisma 4 --kalite <seviye>
   --tekrar 3`; medyan / p95 ms, kare = 7 sn'de çizilen kare):

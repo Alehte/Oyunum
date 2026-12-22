@@ -626,6 +626,27 @@
   }
 
   function dusukKalite() { return !!(window.Kalite && window.Kalite.seviye() === 'dusuk'); }
+  // Yazılımla çizen yavaş telefon: tuval çözünürlüğü iner (oyun ve düzen aynı, yalnız keskinlik). Ölçüm bekleme ekranında ("Dokun ve başla")
+  // yapılır, basamak orada iner; koşu sırasında yeniden kurulum yapılmaz, koşunun ölçüsü bir sonraki bekleme ekranında uygulanır.
+  // js/kalite.js koruması (bütün efektleri kapatan son çare) bundan bağımsız sürer. Otomasyonda kapalı (testler belirlenimci), ?suzulUyum=1 açar.
+  var UYUM = { dpr: [9, 1.25, 1], yavas: 0.03, isinma: 10, kare: 14, pay: 0.7 };
+  var uyumKat = 0, uyumKare = 0, uyumYavas = 0, uyumOn = (function () {
+    var n = window.navigator || {};
+    if (/[?&]suzulUyum=1/.test((window.location || {}).search || '')) return true;
+    return !n.webdriver && !/HeadlessChrome/.test(String(n.userAgent || ''));
+  })();
+  function uyumSifirla() { uyumKare = uyumYavas = 0; }
+  function uyumIn() {
+    var agir = uyumYavas >= (uyumKare - UYUM.isinma) * UYUM.pay;
+    uyumSifirla();
+    if (agir && uyumKat < UYUM.dpr.length - 1) { uyumKat++; boyutla(); }
+  }
+  function uyumOlc(dt) {
+    if (!uyumOn || dt <= 0 || dt > 0.4 || uyumKat >= UYUM.dpr.length - 1) return;
+    if (++uyumKare > UYUM.isinma && dt > UYUM.yavas) uyumYavas++;
+    if (bekle && uyumKare >= UYUM.isinma + UYUM.kare) uyumIn();
+  }
+
   function boyutla() {
     var r = alan.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return false;
@@ -635,6 +656,7 @@
     // katmani olcekli kopya) zayif telefonda karenin en pahali isiydi (yazilim yolu 4x: ~163 / 90 ms). Yalniz gorunum, oyun ayni.
     var bel = Number((window.navigator || {}).deviceMemory);
     if (!(bel >= 4)) yeniDpr = Math.min(yeniDpr, ARKA_DPR);
+    yeniDpr = Math.min(yeniDpr, UYUM.dpr[uyumKat]);
     kaliteBekliyor = false;                                       // olculen boyut guncel kaliteyle kurulur (ya da zaten kurulu)
     if (cssW && r.width === cssW && r.height === cssH && yeniDpr === dpr && dusukKalite() === kurSade) { sade = kurSade; return true; }   // boyut degismedi: yeniden kurma
     dpr = yeniDpr;
@@ -1627,6 +1649,7 @@
     if (!cssW && !boyutla()) return;
     dt = sonZaman ? Math.max(0, saniye - sonZaman) : 0;
     sonZaman = saniye;
+    uyumOlc(dt);
     dt = Math.min(dt, MAKS_FARK);
     zaman = saniye;
     if ((kare++ & 31) === 0) azHareketOn = azHareket();

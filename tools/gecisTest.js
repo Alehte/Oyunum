@@ -60,12 +60,12 @@ const ri = process.argv.indexOf('--resim'), RESIM = ri > 0 ? process.argv[ri + 1
     await dene('Sırala Dur kutlaması: yıldızlar, ad, yol 2 -> 3; dokununca sonraki bölüm', async () => {
       assert.strictEqual(await T.js(SIRALA_COZ(yol)), true); await resim('sirala-kutlama');
       assert.strictEqual(await T.js('document.getElementById("ssSonucAd").textContent'), 'Bölüm 2'); assert.strictEqual(await T.js('document.getElementById("ssSonucYol").textContent'), '23');
-      await dokun('#ssSonuc'); await T.bekle('document.getElementById("ssLevelTitle").textContent === "Bölüm 3"', 1500);
+      await T.uyu(450); await dokun('#ssSonuc'); await T.bekle('document.getElementById("ssLevelTitle").textContent === "Bölüm 3"', 1500);
     });
     await dene('Sırala Dur haritaya dönüş: kaydırma sürerken dokunuş anında son bölüme (3) götürür', async () => {
       await tikla('#ssOyunBackBtn'); await aktif('ssHarita'); await T.uyu(120);
       await T.js('document.getElementById("ssPathWrap").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); 1');
-      assert.strictEqual(await odak('#ssPathWrap', '.kt-vurgu'), 'ok'); await resim('sirala-harita');
+      assert.strictEqual(await odak('#ssPathWrap', '#ssPathWrap .kt-vurgu'), 'ok'); await resim('sirala-harita');
     });
     await dene('ikinci şans penceresi oyunun renginde, iki düğme aynı boyda', async () => {
       await T.git('reklamTest=1'); await T.js('document.getElementById("cardKacis").click()'); await aktif('kacisMode'); await T.uyu(450);

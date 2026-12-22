@@ -81,7 +81,22 @@
   // Ekran degisince ortak efekt tuvali (js/efekt.js, .phone icinde) temizlenir: efekt yeni ekranda surmez.
   // Oyunlar gecikmeli efekti AppEkran.aktif() ile denetler (ekran disindayken efekt baslatmaz; sonuc / odeme ayni).
   function efektDur(){ if(window.Efekt){ try{ window.Efekt.dur(); }catch(e){ console.error(e); } } }
-  window.AppEkran = { aktif: function(){ return aktifEkran; } };
+  // Agir hazirlik (buyuk tahta, tuval, market vitrini) dokunusu bekletmesin: once gecis baslar ve ilk kareleri cizilir, fn sonra calisir.
+  // O arada ekranin ust cubugu ve basligi disindaki icerigi gorunmez ve dokunulmaz (.bekle, style.css); ekrandan cikildiysa fn calismaz.
+  // rAF gizli sekmede durur: en gec 160 ms'de calisir.
+  function ekranSonra(anahtar, fn){
+    const el = screens[anahtar]; let bitti = false;
+    if(!el){ fn(); return; }
+    el.classList.add('bekle');
+    const calis = () => {
+      if(bitti) return;
+      bitti = true; clearTimeout(z); el.classList.remove('bekle');
+      if(aktifEkran === anahtar) fn();
+    };
+    const z = setTimeout(calis, 160);
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(calis, 0)));
+  }
+  window.AppEkran = { aktif: function(){ return aktifEkran; }, sonra: ekranSonra };
   // Bolum sonu bekleme suresi (ms): kutlama / his / odul gorunsun, sonra sonraki bolum kendiliginden acilir.
   // Kacis (normal + ozel) ve Sirala Dur (normal + ozel) ayni sabiti okur.
   window.BOLUM_GECIS_MS = 1800;
@@ -175,9 +190,10 @@
     if(location.protocol === 'file:' || !window.fetch){
       soz = dosyalar.reduce((zincir, d) => zincir.then(() => etiketleYukle(d)), Promise.resolve());
     } else {
-      soz = Promise.all(dosyalar.map(metinGetir)).then(metinler => {
-        dosyalar.forEach((d, i) => calistir(d, metinler[i]));
-      });
+      // her dosya ayri gorevde calisir: zayif telefonda tek uzun gorev (bolum verisi + oyun) yukleme isigini dondurmasin
+      const nefes = () => new Promise(r => setTimeout(r, 0));
+      soz = Promise.all(dosyalar.map(metinGetir)).then(metinler =>
+        dosyalar.reduce((zincir, d, i) => zincir.then(() => { calistir(d, metinler[i]); return nefes(); }), Promise.resolve()));
     }
     oyunSozu[ad] = soz.then(() => { oyunHazir[ad] = true; delete oyunSozu[ad]; },
                             e => { delete oyunSozu[ad]; throw e; });
@@ -243,7 +259,7 @@
   // start() yalniz gecis kabul edildiyse; odak kartta kalirsa Bosluk tusu koşuyu sifirlamasin
   if(cardAtes) cardAtes.addEventListener('click', () => {
     cardAtes.blur();
-    oyunAc('ates', () => { if(slideForward('home','ates')) window.AtesBocegiOyun.start(); });
+    oyunAc('ates', () => { if(slideForward('home','ates')) ekranSonra('ates', () => window.AtesBocegiOyun.start()); });
   });
   if(atesBackBtn) atesBackBtn.addEventListener('click', () => {
     if(window.AtesBocegiOyun) window.AtesBocegiOyun.dur();

@@ -5,6 +5,7 @@
 //   Gecis.kivilcim(el)              sabit 12 öğelik ışık saçılması (Math.random yok, öğeler bir kez kurulur)
 //   Gecis.atla(el, fn)              örtüye dokununca fn bir kez çağrılır (ilk 350 ms yanlış dokunuş sayılmaz); dönen: bırakma işlevi
 //   Gecis.tahta(el)                 yeni bölümün tahtası karanlıktan yerine oturur (260 ms)
+//   Gecis.dilimler(noktalar, W, H, cur, periyot, S)  harita yolu 10 düğümlük dilimlere bölünür: ekran dışı dilim çizilmez, canlandırılmaz (aşağıda)
 //   Gecis.harita(sarma, hedef, dugum, kayma)  harita kısa bir kaymayla son bölümü gösterir, düğüm bir kez parlar; dokunuş anında bitirir
 // Animasyonlar yalnız transform / opacity; hafif kipte (html[data-hafif="1"]) ve azaltılmış harekette son hâl hemen görünür.
 (function (global) {
@@ -68,13 +69,43 @@
   }
 
   var kayan = null;
+  // Harita yolu tek parça SVG iken (250 bölüm, ~24.000 px) kesikli çizginin her adımı bütün yolu yeniden boyatıyordu; geçilen kısmın boyu
+  // da getTotalLength ile ölçülüyordu. Şimdi yol ve düğümler DILIM düğümlük kutularda (.kt-dilim, content-visibility:auto): görünmeyen kutu
+  // stil, yerleşim, boyama ve animasyondan çıkar. Her kutunun SVG'si komşu düğümlere kadar uzanır ve kutuda kesilir: ek yeri görünmez;
+  // kesikli çizginin evresi (--faz) yolun başından ölçülür. noktalar: [x, y], y aşağıdan yukarı azalır. cur: geçilen yolun bittiği düğüm (1'den).
+  // S: { svg, alt:[sınıf], gecilen, ust:[sınıf] }. Dönen: [{ bas, son, ust, ac, kapa }]: düğüm sırası [bas, son), kutunun üst kenarı (px),
+  // açılış HTML'i (yol dahil) ve kapanışı; aradaki öğeler top = y - ust ile konur.
+  var DILIM = 10;
+  function egri(a, b) { var m = ((a[1] + b[1]) / 2).toFixed(1); return ' C' + a[0].toFixed(1) + ',' + m + ' ' + b[0].toFixed(1) + ',' + m + ' ' + b[0].toFixed(1) + ',' + b[1].toFixed(1); }
+  function egriBoyu(a, b) {      // kübik Bezier (denetim noktaları yarı yükseklikte) boyu, 5 noktalı Gauss-Legendre
+    var dx = b[0] - a[0], dy = b[1] - a[1], G = [[.5, .284444], [.230765, .239314], [.769235, .239314], [.04691, .118463], [.95309, .118463]], t = 0;
+    G.forEach(function (g) { var u = g[0], v = 1 - u; t += g[1] * Math.hypot(6 * u * v * dx, 1.5 * (v * v + u * u) * dy); });
+    return t;
+  }
+  function dilimler(noktalar, W, H, cur, periyot, S) {
+    var n = noktalar.length, L = [], boy = [0], i;
+    for (i = 1; i < n; i++) boy.push(boy[i - 1] + egriBoyu(noktalar[i - 1], noktalar[i]));
+    for (var bas = 0; bas < n; bas += DILIM) {
+      var son = Math.min(n, bas + DILIM), ilk = Math.max(0, bas - 1), uc = Math.min(n - 1, son);
+      var alt = bas ? Math.round((noktalar[bas - 1][1] + noktalar[bas][1]) / 2) : H, ust = son < n ? Math.round((noktalar[son - 1][1] + noktalar[son][1]) / 2) : 0;
+      var d = 'M' + noktalar[ilk][0].toFixed(1) + ',' + noktalar[ilk][1].toFixed(1), g = '', gUc = Math.min(uc, cur - 1);
+      for (i = ilk + 1; i <= uc; i++) { d += egri(noktalar[i - 1], noktalar[i]); if (i === gUc) g = d; }
+      var yol = function (s) { return '<path class="' + s + '" d="' + d + '" style="--faz:' + (boy[ilk] % periyot).toFixed(1) + 'px"/>'; };
+      L.push({ bas: bas, son: son, ust: ust, kapa: '</div>',
+        ac: '<div class="kt-dilim" style="top:' + ust + 'px; height:' + (alt - ust) + 'px;"><svg class="' + S.svg + '" width="' + W + '" height="' + (alt - ust) + '" viewBox="0 ' + ust + ' ' + W + ' ' + (alt - ust) + '">' +
+          S.alt.map(yol).join('') + (g ? '<path class="' + S.gecilen + '" d="' + g + '"/>' : '') + S.ust.map(yol).join('') + '</svg>' });
+    }
+    return L;
+  }
+
   function harita(sarma, hedef, dugum, kayma) {
     if (!sarma) return;
     if (kayan) kayan();
     var son = Math.max(0, Math.min(hedef, sarma.scrollHeight - sarma.clientHeight));
     function vurgula() {
       if (!dugum) return;
-      dugum.classList.remove('kt-vurgu'); void dugum.offsetWidth; dugum.classList.add('kt-vurgu');
+      sarma.querySelectorAll('.kt-vurgu').forEach(function (e) { e.classList.remove('kt-vurgu'); });   // harita artık her dönüşte yeniden kurulmuyor
+      void dugum.offsetWidth; dugum.classList.add('kt-vurgu');
     }
     if (sakin()) { sarma.scrollTop = son; return; }
     // Uzaktan geliniyorsa yolun tamamı değil son parçası kayar: süre hep aynı ve kısa
@@ -99,5 +130,5 @@
     id = requestAnimationFrame(kare);
   }
 
-  global.Gecis = { yol: yol, puan: puan, kivilcim: kivilcim, atla: atla, tahta: tahta, harita: harita, sakin: sakin };
+  global.Gecis = { yol: yol, puan: puan, kivilcim: kivilcim, atla: atla, tahta: tahta, harita: harita, dilimler: dilimler, sakin: sakin };
 })(window);

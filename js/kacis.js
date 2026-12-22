@@ -227,6 +227,7 @@
         '<path d="M12 40 C10 33 13 27 18 24 C22 30 20 38 15 42Z" fill="#4E8A46"/>' +
         '</g></svg>';
     }
+    let kcHaritaImza = '';     // son kurulan haritanin durumu (renderLevelNodes)
     function renderLevelNodes(){
       const wrap = document.getElementById('kcPathWrap');
       const inner = document.getElementById('kcPathInner');
@@ -239,29 +240,28 @@
       const visH = wrap.clientHeight || 620;
       const spacing = visH / KC_VISIBLE_NODES;
       const contentH = Math.round(spacing * KC_SHOWN_NODES);
-      inner.style.height = contentH + 'px';
-
       const amp = W * 0.23, cx = W / 2;
       const pts = [];
       for(let i = 0; i < KC_SHOWN_NODES; i++){
         const off = [0, 1, 0, -1][i % 4];
         pts.push({ x: cx + off * amp, y: contentH - spacing * (i + 0.5) });
       }
-      let d = 'M' + pts[0].x.toFixed(1) + ',' + pts[0].y.toFixed(1);
-      const kesit = [d.length];   // kesit[k]: k. dugume kadar onek yolun d uzunlugu (gecilen yol boyu, AtesBocegiIsik.onekBoyu)
-      for(let i = 1; i < pts.length; i++){
-        const a = pts[i-1], b = pts[i], my = (a.y + b.y) / 2;
-        d += ' C' + a.x.toFixed(1) + ',' + my.toFixed(1) + ' ' + b.x.toFixed(1) + ',' + my.toFixed(1) + ' ' + b.x.toFixed(1) + ',' + b.y.toFixed(1);
-        kesit.push(d.length);
-      }
-      let html = '<svg class="kc-path-svg" width="' + W + '" height="' + contentH + '" viewBox="0 0 ' + W + ' ' + contentH + '">' +
-                 '<path class="kc-path-base" d="' + d + '"/><path class="kc-path-gecilen" d="' + d + '"/><path class="kc-path-glow" d="' + d + '"/></svg>';
+      const cur = Math.min(KC_UNLOCKED, KC_TOTAL), H = window.AppHediye;
+      const hediyeler = kcMode !== 'ozel' && H ? Object.keys(H.takvim).map(Number).filter(n => n <= KC_TOTAL) : [];
+      // Gorunumu belirleyen her sey ayniysa (bolumden kazanmadan donus, ayni haritaya yeniden giris) harita yeniden kurulmaz
+      const imza = JSON.stringify([kcMode, W, visH, KC_SHOWN_NODES, KC_TOTAL, KC_UNLOCKED, (window.AppProgress || {}).kacisHearts, hediyeler.map(n => H.durum('kacis', n))]);
+      if(imza !== kcHaritaImza || !inner.firstChild){
+      kcHaritaImza = imza;
+      inner.style.height = contentH + 'px';
+      let html = '';
+      const dilimler = window.Gecis.dilimler(pts.map(p => [p.x, p.y]), W, contentH, cur, 30, { svg: 'kc-path-svg', alt: ['kc-path-base'], gecilen: 'kc-path-gecilen', ust: ['kc-path-glow'] });
+      const lockSvg = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 
-      for(let n = 1; n <= KC_SHOWN_NODES; n++){
-        const pt = pts[n-1];
+      dilimler.forEach(D => { html += D.ac;
+      for(let n = D.bas + 1; n <= D.son; n++){
+        const pt = { x: pts[n-1].x, y: pts[n-1].y - D.ust };
         const soon = n > KC_TOTAL;
         const unlocked = !soon && n <= KC_UNLOCKED;
-        const lockSvg = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
         // her 2-3 bolumde bir dal + yaprak detayi
         if(n % 3 === 2 || n === KC_SHOWN_NODES){
           const flip = pt.x > cx;
@@ -270,7 +270,7 @@
         }
         if(unlocked){
           const col = KC_NODE_COLORS[(n * 5 + 2) % KC_NODE_COLORS.length];
-          html += '<div class="kc-node kc-node-active' + (n === Math.min(KC_UNLOCKED, KC_TOTAL) ? ' kc-node-siradaki' : '') + '" data-level="' + n + '" role="button" tabindex="0" ' +
+          html += '<div class="kc-node kc-node-active' + (n === cur ? ' kc-node-siradaki' : '') + '" data-level="' + n + '" role="button" tabindex="0" aria-label="Bölüm ' + n + '" ' +
                   'style="left:' + pt.x + 'px; top:' + pt.y + 'px; background:' + col.bg + '; color:' + col.fg + '; border:3px solid ' + col.ring + ';"><span>' + n + '</span></div>';
           // toplanan altin gostergesi: 3 sikke, kac kalple gecildiyse o kadari dolu
           const got = kcBestFor(n);
@@ -284,37 +284,30 @@
           }
         }
       }
+      html += D.kapa; });
       inner.innerHTML = html;
-      // gorsel: gecilen yol (siradaki bolume kadar) oyun renginde soluk isik; ates bocegi siradaki dugumun yaninda (yalniz gorunum)
-      try {
-        const A = window.AtesBocegiIsik, gec = inner.querySelector('.kc-path-gecilen'), cur = Math.min(KC_UNLOCKED, KC_TOTAL);
-        if(A && gec && cur >= 1){
-          const L = gec.getTotalLength(), s = cur > 1 ? A.onekBoyu(gec, d.slice(0, kesit[cur-1])) : 0;
-          gec.style.strokeDasharray = s.toFixed(1) + ' ' + (L + 10).toFixed(1);
-          gec.style.visibility = cur > 1 ? '' : 'hidden'; // 1. bolumde yol yok: round linecap basta nokta cizmesin
-          A.haritaIsik(inner, { x: pts[cur-1].x, y: pts[cur-1].y, yon: pts[cur-1].x > cx ? -1 : 1 }, () => window.AppEkran && window.AppEkran.aktif() === 'kacisLevels');
-        }
-      } catch(e) { /* yalniz gorunum: hata oyunu etkilemez */ }
-
       // hediye kutulari (yalniz normal mod): dugumun dal susu OLMAYAN yaninda.
       // Dal, sagdaki dugumde saga, digerlerinde sola cizilir; kutu tersine durur.
-      if(kcMode !== 'ozel' && window.AppHediye){
-        Object.keys(window.AppHediye.takvim).map(Number).filter(n => n <= KC_TOTAL).forEach(n => {
-          const k = window.AppHediye.kutu('kacis', n);
-          if(!k) return;
-          const pt = pts[n-1];
-          k.style.left = (pt.x + (pt.x > cx ? -54 : 54)) + 'px';
-          k.style.top = pt.y + 'px';
-          inner.appendChild(k);
-        });
-      }
+      hediyeler.forEach(n => {
+        const k = H.kutu('kacis', n);
+        if(!k) return;
+        const pt = pts[n-1], di = dilimler.findIndex(D => n <= D.son);
+        k.style.left = (pt.x + (pt.x > cx ? -54 : 54)) + 'px';
+        k.style.top = (pt.y - dilimler[di].ust) + 'px';
+        inner.children[di].appendChild(k);
+      });
 
       inner.querySelectorAll('.kc-node-active').forEach(node => {
         const lvl = Number(node.dataset.level);
-        const go = () => { loadLevel(lvl); slideForward('kacisLevels','kacisLevel1'); };
+        const go = () => kcBolumAc('kacisLevels', lvl);
         node.addEventListener('click', go);
         node.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') go(); });
       });
+      }
+      // gorsel: ates bocegi siradaki dugumun yaninda (yalniz gorunum: hata oyunu etkilemez)
+      try {
+        if(window.AtesBocegiIsik && cur >= 1) window.AtesBocegiIsik.haritaIsik(inner, { x: pts[cur-1].x, y: pts[cur-1].y, yon: pts[cur-1].x > cx ? -1 : 1 }, () => window.AppEkran && window.AppEkran.aktif() === 'kacisLevels');
+      } catch(e) { /* yalniz gorunum */ }
       // Bolumden donuste harita kisa bir kaymayla son oynanan bolumu (yeni gecildiyse siradakini) gosterir ve bir kez parlatir
       // (js/gecis.js; dokunus aninda bitirir). Mod ekranindan gelince ya da ilk acilista dogrudan siradaki bolumde durur.
       const odak = Math.max(1, Math.min(kcHaritaOdak || Math.min(KC_UNLOCKED, KC_TOTAL), KC_SHOWN_NODES)), donus = !!kcHaritaOdak;
@@ -1230,7 +1223,7 @@
           .some(id => !document.getElementById(id).classList.contains('offstage'));
         if(!sahnede) return;
         if(kcSnakes.length){ buildKcCells(); kcRenderAll(); if(kcIpucuDizi > 0) kcIpucuIsaretle(); }
-        renderLevelNodes();
+        if(!document.getElementById('screen-kacis-levels').classList.contains('offstage')) renderLevelNodes();   // digerlerinde haritaya girilince kurulur
       }, 150);
     });
     function kcViewForLevel(n){
@@ -1247,16 +1240,30 @@
     }
     // GIRIS-SONU
     let kcIntroTimer = null;
+    // Haritadan / izgaradan bolume giris: gecis hemen baslar, tahta (90+ yilan) ilk karelerden sonra kurulup yerine oturur (AppEkran.sonra)
+    function kcBolumAc(nereden, n){
+      if(window.AppEkran.aktif() !== nereden) return;        // cift dokunus: ikinci istek yok sayilir, tahta degismez
+      kcTahtaBosalt();                                       // onceki tahtanin yerlesimi gecisin ilk karesini geciktirmesin
+      if(!slideForward(nereden, 'kacisLevel1')) return;
+      if(kcLevelTitleEl) kcLevelTitleEl.textContent = (kcMode === 'ozel' ? 'Özel ' : 'Bölüm ') + n;
+      window.AppEkran.sonra('kacisLevel1', () => { loadLevel(n); if(window.Gecis) window.Gecis.tahta(kcFrameEl.parentNode); });
+    }
+    function kcTahtaBosalt(){
+      kcOturum++;                // onceki tahtanin suren cikisi / bekleyen isi bos tahtayi "bitti" saymasin
+      kcGliding = 0; kcTapQueue.length = 0;
+      kcSnakes = [];
+      kcBodyEls.forEach(g => g.h.kaldir());   // goz kirpma / dil zamanlayicilari
+      kcSnakeLayerEl.innerHTML = '';
+      kcArrowEl = null;          // katman temizlendi, ok elemani da gitti
+      kcBodyEls.clear();
+    }
     function loadLevel(n, yeniden){
       kcCurrentLevel = n;
       kcGliding = 0; kcTapQueue.length = 0;      // önceki tahtanın süren çıkışı / bekleyen dokunuşu yeni tahtaya geçmesin
       kcOturum++;                // gec gelen reklam sonucu eski denemeye uygulanmasin
       kcIpucuDizi = 0; kcIpucuHedef = null;
       kcIkinciSansSoruldu = false; kcIkinciSansAlindi = false; kcKazanildi = false;
-      kcBodyEls.forEach(g => g.h.kaldir());   // goz kirpma / dil zamanlayicilari
-      kcSnakeLayerEl.innerHTML = '';
-      kcArrowEl = null;          // katman temizlendi, ok elemani da gitti
-      kcBodyEls.clear();
+      kcTahtaBosalt();
       const data = kcLevelSet()[n-1];
       if(!data) return;
       const view = (kcMode === 'ozel') ? (data.view || KC_VIEW_END) : kcMode === 'gunluk' ? { cols: data.cols, rows: data.rows } : kcViewForLevel(n);
@@ -1539,7 +1546,7 @@
       grid.innerHTML = html;
       grid.querySelectorAll('.kc-ozel-card').forEach(el => {
         const lvl = Number(el.dataset.level);
-        const go = () => { loadLevel(lvl); slideForward('kacisOzel', 'kacisLevel1'); };
+        const go = () => kcBolumAc('kacisOzel', lvl);
         el.addEventListener('click', go);
         el.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') go(); });
       });
@@ -1556,11 +1563,11 @@
         }
       },
       gunlukBaslat: (gun) => {
-        kcGunluk = window.GunlukBolum.kacis(gun);
-        if(!kcGunluk) return;
-        kcMode = 'gunluk';
-        loadLevel(1);
-        slideForward('gunluk', 'kacisLevel1');
+        const bolum = window.GunlukBolum.kacis(gun);
+        if(!bolum || !slideForward('gunluk', 'kacisLevel1')) return;
+        kcGunluk = bolum; kcMode = 'gunluk';
+        if(kcLevelTitleEl) kcLevelTitleEl.textContent = 'Günün görevi';
+        window.AppEkran.sonra('kacisLevel1', () => { loadLevel(1); if(window.Gecis) window.Gecis.tahta(kcFrameEl.parentNode); });
       },
       // salt okunur: tahtadaki yilanlar (kopya) ve bir yilanin kafa hucresinin ekran noktasi (dokunma hesabiyla ayni)
       adim: () => kcAdim,                       // hucre + aralik (px, yakinlastirmasiz)
@@ -1622,7 +1629,5 @@
     buildJungleDecor('kcOzelJungle','kcOzelRain');
     renderModeScreen();
     // Ozel bolum izgarasi (20 kart, ~3400 oge) acilista KURULMAZ: ozel harita her acilista (kcOpenMap) ve oraya her
-    // donuste (core.js EKRAN_YENILE -> Kacis.haritaYenile) zaten yeniden kurulur.
-    renderLevelNodes();
-    loadLevel(1);
+    // donuste (core.js EKRAN_YENILE -> Kacis.haritaYenile) zaten yeniden kurulur. Normal harita da ilk acilista kurulur.
   })();

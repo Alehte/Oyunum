@@ -94,6 +94,7 @@
      girilince belge ~7000 ogeye cikiyor; her global stil degisikliginde hepsi yeniden hesaplaniyordu). Betik olcumleri
      (getBoundingClientRect, offsetWidth) gizli agacta da zorunlu yerlesimle dogru deger verir; ekranin kendi kutusu
      inset:0 ile verildigi icin boyut kapsamasi gorunumu degistirmez. */
+  .app-screen.bekle > :not(.kc-topbar):not(.ekran-baslik):not(.kc-orman):not(.leaf-corner){visibility:hidden !important; pointer-events:none;}   /* js/core.js ekranSonra */
   .app-screen.offstage{visibility:hidden; pointer-events:none; content-visibility:hidden;}
   /* Sahne disindaki ekranlar gorunmuyor ama DOM'da duruyor: icerideki sonsuz
      animasyonlar (yagmur, yildiz, nabiz, tema isigi) bosa donmesin. Not: content-visibility:hidden alt agacin stil
@@ -2945,9 +2946,12 @@ html[data-hafif="1"] .ates-isik i, .phone.reduced-motion .ates-isik i{animation:
 /* kesikli çizgi çok yavaş akar (6-8 sn döngü; iki dash periyodu = kesintisiz). steps(): her adım 1 px (saniyede ~9 adım);
    sürekli akış tüm uzun yolu (250 düğüm) her karede yeniden boyatıyordu. Görünüm aynı. */
 .kc-path-glow{stroke:rgb(var(--vurgu-rgb) / .16); animation:kcYolAk 7s steps(60) infinite;}   /* tum yolda soluk; gecilen kisim ustteki dolgu ile parlar, kilitli kisim karanlik kalir */
-@keyframes kcYolAk{to{stroke-dashoffset:-60;}}
+@keyframes kcYolAk{from{stroke-dashoffset:var(--faz, 0px);} to{stroke-dashoffset:calc(var(--faz, 0px) - 60px);}}
 .ss-yol-serit{stroke:rgb(var(--vurgu-rgb) / .18); animation:ssYolAk 8s steps(70) infinite;}
-@keyframes ssYolAk{to{stroke-dashoffset:-70;}}
+@keyframes ssYolAk{from{stroke-dashoffset:var(--faz, 0px);} to{stroke-dashoffset:calc(var(--faz, 0px) - 70px);}}
+/* harita dilimi (js/gecis.js dilimler): görünmeyen on düğümlük parça stil, yerleşim, boyama ve animasyondan çıkar. Taşan parıltı / sikke için pay. */
+.kt-dilim{position:absolute; left:0; width:100%; content-visibility:auto; overflow:clip; overflow-clip-margin:64px;}
+.ss-node:focus-visible{outline:var(--odak-halka); outline-offset:var(--s-1);}
 #kcPathInner, #ssPathInner{position:relative;}
 
 /* dekor: sabit, düşük opaklıklı; yalnız radial-gradient (hareketsiz) */
