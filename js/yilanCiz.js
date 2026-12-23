@@ -84,7 +84,7 @@
         { renk: acik(c, 0.45), op: 0.55, kal: 1, dash: [0.1, 0.26], uc: 'butt' },                   // kum dalgacigi
         { renk: koyu(c, 0.42), op: 0.6, kal: 0.09, dash: [0.001, 0.09], uc: 'round', ofset: 0.04 }    // kum taneleri
       ];
-      s.kafa.gozBuyuk = 1.18; s.kafa.gozAk = '#2A1E14'; s.kafa.bebekRenk = '#0C0805';
+      s.kafa.gozBuyuk = 1.12; s.kafa.gozAk = '#2A1E14'; s.kafa.bebekRenk = '#0C0805';
     },
     murekkep: function (s, c) {                        // murekkep: farkli boyda murekkep lekeleri + ince kalem cizgisi, kafada damla
       s.ana = acik(c, 0.14); s.yan = c;   // yan: kara konturdan ayrilsin (siluet)
@@ -213,7 +213,7 @@
   function f(v) { return Math.round(v * 100) / 100; }
   // kafa (yerel: +x ileri, merkez = kafa hucresi merkezi). B: govde yari genisligi, H: kafa yari genisligi (k biriminde)
   function kafaYolu(sekil, k, B, H, kapali) {
-    var n = sekil === 'sivri' ? 0.5 : 0.47, b = sekil === 'sivri' ? 0.12 : 0.24;
+    var n = sekil === 'sivri' ? 0.485 : 0.45, b = sekil === 'sivri' ? 0.12 : 0.24;
     var d = 'M' + f(-0.3 * k) + ',' + f(-B * k) +
       ' C' + f(-0.12 * k) + ',' + f(-B * k) + ' ' + f(-0.06 * k) + ',' + f(-H * k) + ' ' + f(0.1 * k) + ',' + f(-H * k) +
       ' C' + f(0.32 * k) + ',' + f(-H * k) + ' ' + f(n * k) + ',' + f(-b * k) + ' ' + f(n * k) + ',0' +
@@ -290,7 +290,7 @@
   //   tanim (paylasilan <defs>; yoksa kabin icinde kendi <defs>'i kurulur: Market onizlemesi tek basina serilestirilir) }
   // Donen tutamac: guncelle(noktalar [[x,y],...] kuyruk -> kafa, px), kirp(), dil(), dugumler
   function kur(kap, o) {
-    var k = o.k, s = o.stil, BW = 0.8, B = BW / 2, H = 0.47, bw = k * BW, cizgiler = [], i, ay = ayrintiNo(o.ayrinti);
+    var k = o.k, s = o.stil, BW = 0.8, B = BW / 2, H = 0.43, bw = k * BW, cizgiler = [], i, ay = ayrintiNo(o.ayrinti);
     var sade = ay >= 2, yalin = sade && !s.hedef;   // yalin: sade ayrintida kahraman disi yilan (asagida)
     kurulum = { kaplar: [], dugumler: [] };
     // paylas: kafa / goz / kuyruk <defs> + <use> (o.tanim verilince); yoksa ayni tanim kabin icinde satir ici kurulur
@@ -315,7 +315,7 @@
     // Iki goz ayni path'lerde (renk basina bir path); kirpma x ekseninde basar, iki gozun merkezi ayni x'te (transform-box: fill-box)
     function gozler(t) {
       var L = [], ek = function (a, b, c) { var v = el(a, b, c); L.push(v); return v; };
-      var gr = 0.125 * k * gb, hk = Math.max(0.6, k * 0.02), cx = 0.15 * k, Y = [-0.255 * k, 0.255 * k];
+      var gr = 0.104 * k * gb, hk = Math.max(0.6, k * 0.02), cx = 0.14 * k, Y = [-0.222 * k, 0.222 * k];
       function iki(fn) { return Y.map(fn).join(' '); }
       ek('path', t, { d: iki(function (cy) { return daire(cx, cy, gr, gr); }), style: 'fill:var(--yg);stroke:var(--yh)', 'stroke-opacity': 0.55, 'stroke-width': f(hk * 2), 'paint-order': 'stroke' });
       if (iris) ek('path', t, { d: iki(function (cy) { return daire(cx + 0.02 * k, cy, gr * 0.72, gr * 0.72); }), style: 'fill:var(--yi)' });
@@ -323,7 +323,7 @@
       var bs = 'fill:var(' + (sade && kf.iris ? '--yi' : '--yb') + ')';
       if (kf.bebek === 'yarik') ek('path', t, { d: iki(function (cy) { return daire(cx + 0.025 * k, cy, gr * 0.2, gr * 0.62); }), style: bs });
       else ek('path', t, { d: iki(function (cy) { return daire(cx + 0.03 * k, cy, gr * 0.5 * bb, gr * 0.5 * bb); }), style: bs });
-      if (!sade) ek('path', t, { d: Y.map(function (cy, j) { var r = Math.max(0.5, gr * 0.26); return daire(cx - 0.02 * k, cy - (j ? 1 : -1) * 0.035 * k - 0.025 * k, r, r); }).join(' '), fill: '#FFFFFF' });
+      if (!sade) ek('path', t, { d: Y.map(function (cy, j) { var r = Math.max(0.5, gr * 0.26); return daire(cx - 0.017 * k, cy - (j ? 1 : -1) * 0.029 * k - 0.021 * k, r, r); }).join(' '), fill: '#FFFFFF' });
       return L;
     }
 
@@ -340,7 +340,7 @@
       var d0 = s.desen[0];
       if (d0) cizgi(kap, d0.renk, bw * d0.kal, d0.op, 'yc-desen', d0.dash, d0.uc || 'butt', d0.ofset || 0);
       else cizgi(kap, s.sirt, bw * sk, s.sirtOp, 'yc-sirt', null, 'round');
-      gb *= 1.15;
+      gb *= 1.12;
       ka.gz = gozler(kap);
       tekKafa = true;
     } else {

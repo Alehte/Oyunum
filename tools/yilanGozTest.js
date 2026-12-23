@@ -100,5 +100,18 @@ function de2000(p, q) {
   }
 })();
 
+// Oran (guncelleme 2): kafa govdeden en cok %10 genis; iki goz de kafanin icinde, birbirine degmez, kafanin ucte birini gecmez (her tema)
+(function () {
+  const kod = fs.readFileSync(path.join(KOK, 'js', 'yilanCiz.js'), 'utf8');
+  const al = (ad, d) => { const m = d.exec(kod); if (!m) { hata++; console.log('  HATA oran okunamadi: ' + ad); return NaN; } return +m[1]; };
+  const B = al('govde', /BW = ([\d.]+), B = BW \/ 2/) / 2, H = al('kafa', /BW \/ 2, H = ([\d.]+)/), r0 = al('goz', /var gr = ([\d.]+) \* k \* gb/), y = al('goz yeri', /Y = \[-([\d.]+) \* k/), yalin = al('sade goz', /gb \*= ([\d.]+)/);
+  if (!(H >= B && H <= B * 1.1)) { hata++; console.log('  HATA kafa / govde orani ' + (H / B).toFixed(2)); }
+  TEMALAR.forEach(t => ['govde', 'hedef'].forEach(p => {
+    const s = YC.stil(t.id, t.varsayilan ? null : t.deri, '#888888', p === 'hedef', 0), r = r0 * (s.kafa.gozBuyuk || 1) * yalin;
+    if (!(y + r < H - 0.03 && y - r > 0.05 && 2 * r <= 2 * H / 3)) { hata++; console.log('  HATA goz orani ' + t.id + '/' + p + ' r=' + r.toFixed(3)); }
+  }));
+  console.log('  kafa / govde ' + (H / B).toFixed(3) + ', goz yaricapi ' + r0);
+})();
+
 console.log('\nZorunlu hata: ' + hata + ' | diger temalarda bilgi satiri: ' + bilgi);
 process.exit(hata ? 1 : 0);
