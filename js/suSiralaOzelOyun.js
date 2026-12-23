@@ -1352,8 +1352,8 @@ kapak.innerHTML = (global.AppMarket && global.AppMarket.siseKapakSvg ? global.Ap
     if (geri) geri.addEventListener('click', geriAl);
 
     function bastanBasla() {
-      if (!oyun || mesgul() || oyun.kazandiMi()) return;
-      oyun.bastanBasla();
+      if (!oyun || mesgul()) return;
+      oyun.bastanBasla();      /* kutlama beklemesinde de calisir: kazanim sonKontrol'de yazildi, sifirlaDurum bekleyen kutlamayi iptal eder */
       sifirlaDurum();
       tahtaKur(); barYenile();
       var s = $('ssoSonuc'); if (s) s.classList.remove('show');

@@ -247,6 +247,12 @@ if (require.main === module) {
     const uret = require('./kacisUret.js');
     assert.strictEqual(uret.dosyaMetni(), metin);
   });
+  dene('ozel: 20 sekil cozuluyor ve kolaydan zora dizili (tools/zorlukOlc.js Z)', () => {
+    const L = require('./zorlukOlc.js').kacisOzel();
+    assert.strictEqual(new Set(L.map(x => x.ad)).size, 20);
+    assert.deepStrictEqual(L.filter(x => x.Z < 0).map(x => x.ad), [], 'cozulemeyen');
+    assert.deepStrictEqual(L.filter((x, i) => i && x.Z < L[i - 1].Z).map(x => x.n + ' ' + x.ad + ' Z' + x.Z), [], 'oncekinden kolay');
+  });
   const sure = ((Date.now() - bas) / 1000).toFixed(1);
   dene('sure < 120 sn (' + sure + ' sn)', () => assert.ok(Date.now() - bas < 120000));
 

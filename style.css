@@ -2725,6 +2725,7 @@ html[data-hafif="1"] :is(#screen-2048-boards, #screen-game-2048, #screen-tempo, 
 :is(.kc-mode-card, .ss-mode-card).locked :is(.kc-mode-name, .ss-mode-name, .kc-mode-desc, .ss-mode-desc){color:var(--yazi-pasif);}
 :is(.kc-mode-card, .ss-mode-card).locked :is(.kc-mode-meta, .ss-mode-meta){color:var(--yazi-pasif); background:var(--cizgi);}
 :is(.kc-mode-lock, .ss-mode-lock){color:var(--yazi-2);}
+:is(.kc-mode-card, .ss-mode-card).locked{padding-right:calc(14px + 22px + var(--s-2));}   /* kilit simgesinin yeri (right 14, 22 genis): yazi altina girmesin */
 
 /* Kaçış? özel bölüm kartları */
 .kc-ozel-card{color:var(--yazi-1); background:var(--yuzey); border:1px solid var(--cizgi); border-radius:var(--r-lg); box-shadow:none;}
