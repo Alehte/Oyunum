@@ -40,17 +40,21 @@ function argOku() {
 const kart = (id, hazir) => [['(function(){ var k = document.getElementById("' + id + '"); k.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, isPrimary: true, pointerType: "touch" })); k.click(); return 1; })()', 0],
   ['bekle:' + hazir, 1200]];
 const tikla = (sec, ms) => ['(function(){ var e = document.querySelector(' + JSON.stringify(sec) + '); if (!e) throw new Error("yok: ' + sec.replace(/"/g, "'") + '"); e.click(); return 1; })()', ms || 1000];
+const gunlukAc = ['Object.assign(AppProgress, { unlocked: Math.max(37, AppProgress.unlocked), ssAcik: Math.max(24, AppProgress.ssAcik) }), Gunluk.yenile(), 1', 100];   // kilit esikleri gecilmis
+const GUNLUK = '#gunlukDugme, #gunlukKart';
 const EKRANLAR = {
   'ana':            { ac: 'ana ekran', adim: [] },
+  'ana-gunluk-acik': { ac: 'ana ekran, gunluk gorev acik', adim: [gunlukAc, ['1', 300]] },
+  'ana-gunluk-kilit': { ac: 'ana ekran, kilitli gorev kosullari (Kacis gecilmis)', adim: [['AppProgress.unlocked = 37, Gunluk.yenile(), 1', 100], tikla('#gunlukDugme', 400)] },
   'ayarlar':        { ac: 'ayarlar paneli', adim: [tikla('#settingsRow', 900)] },
   'market':         { ac: 'Market (magaza vitrini)', adim: [['MarketEkran.ac(), 1', 1200]] },
   'envanter':       { ac: 'Market envanteri', adim: [['MarketEkran.ac(), 1', 900], tikla('#mkUstSekme [data-mod=envanter]', 900)] },
   '2048-tahta':     { ac: '2048 tahta secimi', adim: kart('cardHedef2048', 'window.Game2048') },
   '2048-oyun':      { ac: '2048 oyun ekrani (5x5)', adim: kart('cardHedef2048', 'window.Game2048').concat([tikla('.bd-tile[data-size="5"]', 900), tikla('.bd-tile[data-size="5"]', 1400)]) },
-  'gunluk':         { ac: 'Gunun gorevi ekrani', adim: [tikla('#gunlukKart', 900)] },
-  'gunluk-dolu':    { ac: 'Gunun gorevi, ornek seri (biri bitmis)', adim: [['(function(){ var g = Gunluk.bugun(), k = { surum: 1, sonGun: g, seri: 6, enIyi: 11, odulGun: g, gecmis: {} }; k.gecmis[g] = 1; for(var i = 1; i < 6; i++) k.gecmis[g - i] = i % 2 ? 3 : 2; localStorage.setItem("ait_gunluk", JSON.stringify(k)); location.reload(); return 1; })()', 2500], ['bekle:document.readyState === "complete" && !!window.Gunluk', 900], tikla('#gunlukKart', 900)] },
-  'gunluk-kacis':   { ac: 'Gunun gorevi: Kacis?', adim: [tikla('#gunlukKart', 700), tikla('#gunluk-kacis', 2500)] },
-  'gunluk-sirala':  { ac: 'Gunun gorevi: Sirala Dur', adim: [tikla('#gunlukKart', 700), tikla('#gunluk-sirala', 2500)] },
+  'gunluk':         { ac: 'Gunun gorevi ekrani', adim: [gunlukAc, tikla(GUNLUK, 900)] },
+  'gunluk-dolu':    { ac: 'Gunun gorevi, ornek seri (biri bitmis)', adim: [['(function(){ var g = Gunluk.bugun(), k = { surum: 1, sonGun: g, seri: 6, enIyi: 11, odulGun: g, gecmis: {} }; k.gecmis[g] = 1; for(var i = 1; i < 6; i++) k.gecmis[g - i] = i % 2 ? 3 : 2; localStorage.setItem("ait_gunluk", JSON.stringify(k)); location.reload(); return 1; })()', 2500], ['bekle:document.readyState === "complete" && !!window.Gunluk', 900], gunlukAc, tikla(GUNLUK, 900)] },
+  'gunluk-kacis':   { ac: 'Gunun gorevi: Kacis?', adim: [gunlukAc, tikla(GUNLUK, 700), tikla('#gunluk-kacis', 2500)] },
+  'gunluk-sirala':  { ac: 'Gunun gorevi: Sirala Dur', adim: [gunlukAc, tikla(GUNLUK, 700), tikla('#gunluk-sirala', 2500)] },
   'kacis-mod':      { ac: 'Kacis? mod secimi', adim: kart('cardKacis', 'window.KacisMod') },
   'kacis-harita':   { ac: 'Kacis? bolum haritasi', adim: kart('cardKacis', 'window.KacisMod').concat([tikla('#kcModeNormal', 1300)]) },
   'kacis-oyun':     { ac: 'Kacis? bolum 1', adim: kart('cardKacis', 'window.KacisMod').concat([tikla('#kcModeNormal', 1100), tikla('.kc-node-active', 3500)]) },

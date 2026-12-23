@@ -338,7 +338,7 @@ function sahneler(s) {
       eylem: async () => { for (let i = 0; i < 2; i++) { await s.deger('SuSiralaOyun.bolumBaslat(200), 1'); await sleep(1800); await s.deger('history.back(), 1'); await sleep(1500); } } },
     { ad: 'gunluk', aciklama: 'Gunun gorevi: ekran, iki goreve giris ve geri (onceki surumde yok)',
       hazirla: async () => { await sleep(1500); },
-      eylem: async () => { if (!(await s.deger('!!window.Gunluk'))) return { yok: true }; await s.deger('document.getElementById("gunlukKart").click(), 1'); await sleep(900);
+      eylem: async () => { if (!(await s.deger('!!window.Gunluk'))) return { yok: true }; await s.deger('Object.assign(AppProgress, { unlocked: 37, ssAcik: 24 }), Gunluk.yenile(), document.querySelector("#gunlukDugme, #gunlukKart").click(), 1'); await sleep(900);
         for (const g of ['kacis', 'sirala']) { await s.deger('document.getElementById("gunluk-' + g + '").click(), 1'); await sleep(2200); await s.deger('history.back(), 1'); await sleep(900); } } },
     { ad: 'gecis-sure', aciklama: 'dokunustan yeni ekranin ilk karesine kadar gecen sure (ms), 3 turun ortancasi: her ekran ac / geri',
       hazirla: async () => { await s.deger('AppProgress.unlocked = 60; AppProgress.ssAcik = 60; 1');

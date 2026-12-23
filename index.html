@@ -107,14 +107,14 @@
         </div>
 
         <div class="gold-pill" id="goldPillHome"></div>
+        <!-- günün görevi (js/gunluk.js): sol üstte küçük simge; iki nokta = günün iki bölümü. Kilitliyken koşul kutusu açılır -->
+        <button type="button" class="gn-dugme" id="gunlukDugme" data-durum="kilitli" aria-expanded="false" aria-controls="gunlukKilit" aria-label="Günün görevi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M8 3v3.4M16 3v3.4M3.5 10h17"/><circle class="n1" cx="8.9" cy="15.2" r="1.6"/><circle class="n2" cx="15.1" cy="15.2" r="1.6"/><path class="tik" d="m8.6 15.2 2.4 2.3 4.4-4.5"/></svg>
+          <svg class="gn-kilit-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5" fill="currentColor"/><path d="M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11"/></svg>
+        </button>
+        <div class="gn-kilit" id="gunlukKilit" role="status" hidden></div>
         <!-- birincil eylem: secili (ortadaki) oyunu acar (js/core.js oynaBtn); ikincil: Market, Ayarlar -->
         <div class="ana-eylem">
-          <!-- günün görevi: her gün Kaçış? ve Sırala Dur için birer bölüm, ortak seri (js/gunluk.js) -->
-          <button type="button" class="gn-kart" id="gunlukKart" data-durum="yeni">
-            <span class="gn-kart-isaret" aria-hidden="true"><i></i><i></i></span>
-            <span class="gn-kart-yazi"><b>Günün görevi</b><span id="gunlukKartAlt"></span></span>
-            <span class="gn-seri sonuk" id="gunlukKartSeriKutu" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 3.4 5.5 5.2 5.5 10.2A5.5 5.5 0 0 1 12 19a5.5 5.5 0 0 1-5.5-5.6c0-2 .9-3.4 2-4.6.3 1.4 1 2.1 1.8 2.4C10 8.6 10.3 5.5 12 3Z"/></svg><b id="gunlukKartSeri">0</b></span>
-          </button>
           <button type="button" class="dg-birincil oyna-btn" id="oynaBtn"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg><span>Oyna</span><span class="oyna-ad" id="oynaAd"></span></button>
           <div class="ana-ikincil">
             <div class="dg-ikincil market-row" id="marketRow" role="button" tabindex="0"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Market</span></div>
@@ -355,6 +355,7 @@
             <div class="gn-seri-ust"><b class="gn-seri-sayi" id="gunlukSeri">0</b><span class="gn-seri-yazi"><b>günlük seri</b><span id="gunlukSeriAlt"></span></span><span class="gn-eniyi" id="gunlukEnIyi"></span></div>
             <div class="gn-hafta" id="gunlukHafta" aria-hidden="true"></div>
           </div>
+          <div class="gn-tek">
           <button type="button" class="gn-gorev" id="gunluk-kacis">
             <span class="gn-gorev-ikon icon-kacis" aria-hidden="true"></span>
             <span class="gn-gorev-yazi"><span class="gn-gorev-ad">Kaçış?</span><span class="gn-gorev-alt"></span></span>
@@ -367,6 +368,7 @@
             <span class="gn-gorev-durum" aria-hidden="true"></span>
             <svg class="kc-mode-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
           </button>
+          </div>
           <div class="gn-alt"><span id="gunlukOdul"></span><span id="gunlukKalan"></span></div>
         </div>
       </div>

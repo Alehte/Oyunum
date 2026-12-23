@@ -21,13 +21,25 @@ const { KACIS_COZ, SIRALA_COZ } = require('./tarayici.js');
     await T.git();
     await T.js('localStorage.setItem("ait_progress", JSON.stringify(Object.assign(AppKayitGoc.varsayilan(), { unlocked: 37, gold: 500, kacisHearts: { 1: 3 }, ssAcik: 24, ssYildiz: { 1: 3 } })))'); await T.yenile();
     const once = await ilerleme();
-    await dene('ana ekran kartı görev ekranını açar', async () => { await T.js('document.getElementById("gunlukKart").click()'); await aktif('gunluk'); assert.strictEqual(await T.js('document.getElementById("gunlukTarih").textContent'), '22 Aralık'); });
-    await dene('Kaçış? görevi oynanır, biter: seri 1, +40 altın, görev ekranına kendiliğinden döner', async () => {
+    await dene('yeni oyuncu: simge kilitli; dokununca iki koşul; biri geçilince işaretlenir; dışarı dokununca kapanır', async () => {
+      await T.js('Object.assign(AppProgress, { unlocked: 1, ssAcik: 1, kacisHearts: {}, ssYildiz: {} }); Gunluk.yenile(); document.getElementById("gunlukDugme").click()');
+      const kutu = () => T.js('[document.getElementById("gunlukDugme").dataset.durum, document.getElementById("gunlukKilit").hidden, [].map.call(document.querySelectorAll("#gunlukKilit .gn-kosul"), function(e){ return (e.classList.contains("tamam") ? "+" : "-") + e.textContent; })]');
+      assert.deepStrictEqual(await kutu(), ['kilitli', false, ['-Kaçış’ta 20. bölümü geç', '-Sırala Dur’da 22. bölümü geç']]);
+      assert.strictEqual(await T.js('AppEkran.aktif()'), 'home');
+      await T.js('document.body.click(); AppProgress.unlocked = 21; Gunluk.yenile(); document.getElementById("gunlukDugme").click()');
+      assert.deepStrictEqual((await kutu())[2], ['+Kaçış’ta 20. bölümü geç, tamam', '-Sırala Dur’da 22. bölümü geç']);
+      await T.js('document.body.click()'); assert.strictEqual((await kutu())[1], true); await T.js('Gunluk.oyna("kacis")'); await T.uyu(400); assert.strictEqual(await T.js('AppEkran.aktif()'), 'home');
+      await T.yenile(); assert.strictEqual((await kutu())[0], 'yeni', 'eşiği geçmiş kayıtta açık başlar');
+    });
+    await dene('ana ekran simgesi görev ekranını açar', async () => { await T.js('document.getElementById("gunlukDugme").click()'); await aktif('gunluk'); assert.strictEqual(await T.js('document.getElementById("gunlukTarih").textContent'), '22 Aralık'); });
+    await dene('Kaçış? bölümü biter: yarım saklanır, altın ve seri henüz yok, görev ekranına kendiliğinden döner', async () => {
       await T.js('document.getElementById("gunluk-kacis").click()'); await aktif('kacisLevel1'); await T.uyu(500);
       assert.strictEqual(await T.js('document.getElementById("kcLevelTitle") ? document.getElementById("kcLevelTitle").textContent : "Günün görevi"'), 'Günün görevi');
       assert.strictEqual(await T.js(KACIS_COZ), true, 'kazanma ekranı');
-      const d = await durum(); assert.deepStrictEqual([d.seri, d.odulGun, d.gecmis[gun]], [1, gun, 1]);
-      assert.strictEqual(await T.js('AppGold.get()'), 540); await aktif('gunluk');
+      const d = await durum(); assert.deepStrictEqual([d.seri, d.odulGun, d.gecmis[gun]], [0, -1, 1]);
+      assert.strictEqual(await T.js('JSON.parse(localStorage.getItem("ait_gunluk")).gecmis[' + gun + ']'), 1);
+      assert.strictEqual(await T.js('document.getElementById("kcWinNot").textContent'), 'Yarısı tamam, bir bölüm kaldı');
+      assert.strictEqual(await T.js('AppGold.get()'), 500); await aktif('gunluk');
       assert.ok(await T.js('document.getElementById("gunluk-kacis").classList.contains("bitti")'));
     });
     await dene('uygulama açıkken gece yarısı: 23:59 da başlayan Sırala Dur görevi 22 Aralık a sayılır, ekran yeni güne geçer', async () => {
@@ -36,26 +48,26 @@ const { KACIS_COZ, SIRALA_COZ } = require('./tarayici.js');
       const w = U.yukle(), yol = S.enKisaCozum(w.GunlukBolum.sirala(gun)).yol;
       assert.strictEqual(await T.js(SIRALA_COZ(yol)), true, 'sonuç kartı');
       const d = await durum(); assert.deepStrictEqual([d.gecmis[gun], d.gecmis[gun + 1], d.seri], [3, undefined, 1]);
-      assert.strictEqual(await T.js('AppGold.get()'), 540, 'ikinci görev ek altın vermez'); await aktif('gunluk');
+      assert.strictEqual(await T.js('AppGold.get()'), 700, 'iki bölüm bitince +200'); await aktif('gunluk');
       await T.bekle('document.getElementById("gunlukTarih").textContent === "23 Aralık"');
       assert.ok(!(await T.js('document.getElementById("gunluk-sirala").classList.contains("bitti")')));
     });
     await dene('saat geri alınınca (22 Aralık) altın ve seri yeniden verilmez', async () => {
       await T.js('__saat(-60000)'); assert.strictEqual((await T.js(`Gunluk.bitti('kacis', ${gun}).odul`)), 0);
-      assert.strictEqual(await T.js('AppGold.get()'), 540); await T.js('__saat(3 * 60000)');
+      assert.strictEqual(await T.js('AppGold.get()'), 700); await T.js('__saat(3 * 60000)');
     });
     await dene('telefonun geri tuşu: oyundan görev ekranına, oradan ana ekrana', async () => {
       await T.js('document.getElementById("gunluk-kacis").click()'); await aktif('kacisLevel1'); await T.uyu(500);
       await T.js('history.back()'); await aktif('gunluk'); await T.uyu(500); await T.js('history.back()'); await aktif('home');
-      assert.strictEqual(await T.js('document.getElementById("gunlukKart").dataset.durum'), 'yeni');
+      assert.strictEqual(await T.js('document.getElementById("gunlukDugme").dataset.durum'), 'yeni');
     });
     await dene('görevden sonra normal Kaçış? bölümü yerinde: harita 37. bölümde', async () => {
       await T.js('document.getElementById("cardKacis").click()'); await aktif('kacisMode'); await T.uyu(450); await T.js('document.getElementById("kcModeNormal").click()'); await aktif('kacisLevels');
       assert.ok(await T.js('!!document.querySelector(".kc-node-siradaki")')); await T.js('document.getElementById("kacisLevelsBackBtn").click()'); await aktif('kacisMode');
     });
     await dene('normal ilerleme (altın dışında) hiç değişmedi; yeniden açılışta seri durur', async () => {
-      assert.deepStrictEqual(await ilerleme(), once); await T.yenile(); assert.strictEqual((await durum()).seri, 1);
-      assert.strictEqual(await T.js('document.getElementById("gunlukKartSeri").textContent'), '1');
+      assert.deepStrictEqual(await ilerleme(), once); await T.yenile(); await T.js('Gunluk.ekranCiz()'); assert.strictEqual((await durum()).seri, 1);
+      assert.strictEqual(await T.js('document.getElementById("gunlukSeri").textContent'), '1');
     });
     await dene('konsol hatası yok', async () => assert.deepStrictEqual(T.hatalar, []));
   } finally { await T.kapat(); }

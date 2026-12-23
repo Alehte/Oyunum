@@ -171,8 +171,9 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 
 ## 15. Günün görevi (`js/gunluk.js`, style.css `@@BLOK:N`)
 
-- Ana ekran kartı `--yuzey` üstünde sakin durur (tek ışık Oyna düğmesi); durum yalnız iki küçük noktayla (biten görev = `--isik`) ve seri alevinin rengiyle anlatılır.
-- Görev ekranının vurgusu ateş böceği ışığıdır (`--isik`): seri sayısı `--fs-hero`, haftanın yedi noktası (boş / yarım / dolu), iki görev satırı. Biten satırda ok yerine onay işareti vardır.
+- Ana ekranda yalnız küçük bir takvim simgesi vardır (sol üst, 44 px dokunma alanı, 28 px çizgi, altın sayacıyla aynı hizada). Kutusu ve ışığı yoktur; oyun kartlarını ve alttaki eylemleri itmez. Takvimdeki iki nokta günün iki bölümüdür: biten bölüm `--isik`, ikisi bitince onay işareti.
+- Kilitliyken simge `--yazi-soluk` tonunda ve kilitlidir. Dokununca altında küçük bir kutu iki koşulu yazar; geçilen koşul işaretlidir. Kutu dışarı dokununca, Escape ile ya da ekran değişince kapanır.
+- Görev ekranının vurgusu ateş böceği ışığıdır (`--isik`): seri sayısı `--fs-hero`, 7 günlük yol (dolu / yarım / boş nokta; 7. gün altın renkli bonus), iki bölüm TEK kartta ince çizgiyle ayrılır. Biten satırda ok yerine onay işareti vardır.
 
 ## 17. Ateş böceği çizimi (`js/bocekCiz.js`, tek kaynak)
 
