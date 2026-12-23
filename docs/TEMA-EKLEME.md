@@ -24,7 +24,7 @@ Tema, kendi kademesinin sonuna eklenir. Alanlar:
 | `ton.css` | Ana ekran ve market parıltısı | Yarı saydam üç duraklı `linear-gradient`. |
 | `karo` | Hedef 2048 | `zemin`, 11 sayı, `wild`, `kilit`, `duvar`. Rakam zeminine en az 4,5:1, hedef 6:1. 2048'den büyük karolar 2048 rengini alır. |
 | `deri.govde` | Kaçış | 4 renk ve kontur. |
-| `deri.hedef` | Kaçış, kahraman | `vurgu` yeşil olmalı. Değilse `market.js` temayı devre dışı bırakır. Gövde de yeşile yakın olsun. |
+| `deri.hedef` | Kaçış, kahraman | `vurgu` yeşil olmalı. Değilse `market.js` temayı devre dışı bırakır. Gövde rengi de yeşil olmalı (ton 85–160) ve öteki yılanların tonundan ayrılmalı; `temaTamlikTest.js` denetler. |
 | `blok` | Tempo Küp | 7 ayrı renk, `kenar`, `koseYaricap`, `parlama`. Renkler boş hücreden ayrılmalı. |
 | `sise` | Sırala Dur | `cam`, `kenar`, `kapak`, `kapakRenk`, nadir ve üstünde `siluet`. Sıvı renkleri değişmez. |
 | `isik` | Karanlıkta Süzül | `isik`, `toz`, `vurgu`, `karanlik`, `iz`, 4 `bolgeler` tonu, `engel`, `uzak`, `govde`, `halo`, `haloHalka`, `tehlike`. |

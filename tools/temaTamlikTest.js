@@ -69,6 +69,14 @@ dene('yılan: her temanın gövdesi ve kahramanı varsayılan yılandan farklı 
   const a = JSON.stringify(Y.stil(t.id, t.deri, '#888888', h, 0)), v = JSON.stringify(Y.stil(null, null, '#888888', h, 0));
   assert.notStrictEqual(a, v, t.id);
 })));
+dene('yılan: kurtarılacak yılanın GÖVDESİ her temada yeşil, diğer yılanlarınki ondan ayrı ("Yeşil yılanı kurtar")', () => {
+  const hsl = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255), u = Math.max(r, g, b), a = Math.min(r, g, b), d = u - a; if (!d) return [0, 0];
+    return [((u === r ? (g - b) / d + 6 : u === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6) * 60, d / (1 - Math.abs(u + a - 1))]; };
+  TEMALAR.forEach(t => {
+    const k = hsl(t.deri.hedef.renkler[0]); assert.ok(k[0] >= 85 && k[0] <= 160 && k[1] >= .25, t.id + ' kahraman gövdesi yeşil değil: ' + k);
+    t.deri.govde.renkler.forEach(r => { const c = hsl(r); assert.ok(c[1] < .2 || Math.abs(c[0] - k[0]) > 20, t.id + ' gövde ' + r + ' kahramana yakın'); });
+  });
+});
 dene('nadirlik: siluetler ve cümleler tekrar etmez; hareket yalnız efsanevide; ender üstü temada desen var', () => {
   const sl = TEMALAR.map(t => t.sise.siluet).filter(Boolean); assert.strictEqual(new Set(sl).size, sl.length, 'aynı siluet iki temada');
   assert.strictEqual(new Set(TEMALAR.map(t => t.ad)).size, TEMALAR.length, 'aynı ad');

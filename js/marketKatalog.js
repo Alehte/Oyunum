@@ -108,7 +108,7 @@ window.AppMarketKatalog = (function () {
       deri: {
         govde: { tip: 'duz', renkler: ['#BBD4E4', '#9CBBD0', '#D8E9F2', '#8AA9C0'], kontur: '#3E5C74', parlak: true },
         // hedef: buzun altindan gorunen tek canli renk — parlak yesil kontur
-        hedef: { tip: 'duz', renkler: ['#A9CFD4'], kontur: '#2FA97A', vurgu: '#35D98A', vurguTip: 'kontur', parlak: true }
+        hedef: { tip: 'duz', renkler: ['#7CCFA4'], kontur: '#2FA97A', vurgu: '#35D98A', vurguTip: 'kontur', parlak: true }
       },
       karo: {
         zemin: '#0E1620',
@@ -141,7 +141,7 @@ window.AppMarketKatalog = (function () {
       deri: {
         govde: { tip: 'duz', renkler: ['#E0C79B', '#C9A87A', '#8FC7C2', '#EFDCBC'], kontur: '#6E5B41' },
         // hedef: govdeye sarilmis deniz yosunu seridi
-        hedef: { tip: 'duz', renkler: ['#CBBE96'], kontur: '#3E5245', vurgu: '#3FB98C', vurguTip: 'cizgi' }
+        hedef: { tip: 'duz', renkler: ['#7DBB6E'], kontur: '#2C4A30', vurgu: '#2F8A4C', vurguTip: 'cizgi' }
       },
       karo: {
         zemin: '#141C1E',
@@ -207,7 +207,7 @@ window.AppMarketKatalog = (function () {
       deri: {
         govde: { tip: 'benekli', renkler: ['#4A4A8C', '#42427E', '#5E5EA6', '#3A3A74'], kontur: '#16162E' },
         // hedef: kagida dusen ikinci renk — govde boyunca yesil murekkep cizgisi
-        hedef: { tip: 'benekli', renkler: ['#4E5D8B'], kontur: '#1E3A32', vurgu: '#3FD98E', vurguTip: 'cizgi' }
+        hedef: { tip: 'benekli', renkler: ['#2F7F5C'], kontur: '#12281F', vurgu: '#5CE8A0', vurguTip: 'cizgi' }
       },
       karo: {
         zemin: '#101226',
@@ -273,7 +273,7 @@ window.AppMarketKatalog = (function () {
       deri: {
         govde: { tip: 'kristal', renkler: ['#F0E3EA', '#E6D8E8', '#DCE7F2', '#F2E6D8'], kontur: '#B596B0', parlak: true },
         // hedef: inci icindeki yesil su — ince yesil cizgi
-        hedef: { tip: 'kristal', renkler: ['#DDEEE2'], kontur: '#6FAE8C', vurgu: '#3FB57C', vurguTip: 'cizgi', parlak: true }
+        hedef: { tip: 'kristal', renkler: ['#9FDDB4'], kontur: '#3F9A68', vurgu: '#2E9A63', vurguTip: 'cizgi', parlak: true }
       },
       karo: {
         zemin: '#CBB9CE',
@@ -345,7 +345,7 @@ window.AppMarketKatalog = (function () {
       deri: {
         govde: { tip: 'seritli', renkler: ['#2E5FA8', '#3F79C6', '#2E9E9E', '#25518E'], kontur: '#F4EEDF' },
         // hedef: beyaz cini uzerine yesil firca borduru
-        hedef: { tip: 'seritli', renkler: ['#EDE6D2'], kontur: '#2E5FA8', vurgu: '#2E9E63', vurguTip: 'cizgi' }
+        hedef: { tip: 'seritli', renkler: ['#6CC488'], kontur: '#F4EEDF', vurgu: '#1F7A48', vurguTip: 'cizgi' }
       },
       karo: {
         zemin: '#E2D7BC',
