@@ -96,11 +96,14 @@
     toprak: 'Islak toprak kokusu, sıcak ışık.',
     buz: 'Donmuş gölün üstünde süzül.',
     kumsal: 'Sığ suyun parıltısıyla ilerle.',
+    limon: 'Limon bahçesinde serin bir gece.',
     murekkep: 'Mürekkep dağılmadan yolunu çiz.',
     kiraz: 'Kiraz çiçekleri arasından süzül.',
     sedef: 'İnci ışığı yolunu gösterir.',
+    obsidyen: 'Kara camın parıltısında yol al.',
     cini: 'Çini desenleri arasından geç.',
     vitray: 'Renkli camların ardından ışık sızar.',
+    tavus: 'Tavus tüylerinin ışıltısını izle.',
     lav: 'Lav akarken serin kal.'
   };
   // Kayit (ayri anahtar): { v:1, enYuksek: 1..5 tamsayi, son: 1..enYuksek }. Yok / bozuk: enYuksek 1, son 1 (ilk ilerlemede yazilir).

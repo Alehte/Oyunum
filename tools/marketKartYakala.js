@@ -56,7 +56,8 @@ function bitir(kod, hata) {
   let n = 0; const bek = {};
   ws.onmessage = m => { const d = JSON.parse(m.data); if (bek[d.id]) bek[d.id](d); };
   const gonder = (method, params) => new Promise(r => { bek[++n] = r; ws.send(JSON.stringify({ id: n, method, params: params || {} })); });
-  await gonder('Emulation.setDeviceMetricsOverride', { width: GENISLIK, height: 2400, deviceScaleFactor: 1, mobile: true });
+  // boy butun kartlari alir (kart basina ~176 px + ust kisim; 4000 px yaklasik 20 temaya yeter): sigmayan kart ekran goruntusunun disinda kalir
+  await gonder('Emulation.setDeviceMetricsOverride', { width: GENISLIK, height: 4000, deviceScaleFactor: 1, mobile: true });
   await gonder('Emulation.setAutoDarkModeOverride', { enabled: oto === '1' });
   await gonder('Page.navigate', { url: require('url').pathToFileURL(path.join(dizin, 'sayfa.html')).href });
   await sleep(2500);

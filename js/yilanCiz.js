@@ -133,6 +133,32 @@
       if (s.hedef) s.desen.splice(0, 2);
       s.kafa.gozAk = '#0E1018'; s.kafa.iris = '#F0C25C'; s.kafa.isaret = 'kursun'; s.kafa.isaretRenk = v.kontur || '#0E1018';
     },
+    limon: function (s, c) {                           // limon: ak zar dilimleri + kabuk gozenekleri, yaprak yesili goz
+      s.sirt = '#FFFFFF'; s.sirtOp = 0.45; s.sirtKal = 0.14;
+      s.desen = [
+        { renk: '#FFFDE6', op: 0.62, kal: 0.86, dash: [0.05, 0.37], uc: 'butt' },
+        { renk: koyu(c, 0.34), op: 0.5, kal: 0.08, dash: [0.001, 0.14], uc: 'round', ofset: 0.07 }
+      ];
+      s.kafa.gozAk = '#23260C'; s.kafa.iris = '#A6D84A'; s.kafa.isaret = 'parlak';
+    },
+    obsidyen: function (s, c) {                        // obsidyen: kesik cam yuzeyleri (acik / koyu plaka), mor yansima, sivri kafa
+      s.sirt = '#FFFFFF'; s.sirtOp = 0.8; s.sirtKal = 0.07;
+      s.desen = [
+        { renk: acik(c, 0.3), op: 0.75, kal: 0.66, dash: [0.26, 0.3], uc: 'butt' },
+        { renk: koyu(c, 0.5), op: 0.8, kal: 1, dash: [0.04, 0.52], uc: 'butt', ofset: 0.3 },
+        { renk: '#C3B2F5', op: 0.5, kal: 0.24, dash: [0.14, 0.42], uc: 'butt', ofset: 0.5 }
+      ];
+      s.kafa.sekil = 'sivri'; s.kafa.gozAk = '#EDF1F8'; s.kafa.iris = '#6A55B8'; s.kafa.isaret = 'parilti';
+    },
+    tavus: function (s, c) {                           // tavus: altin halkali tuy gozleri, kafada altin sorguc
+      s.sirtOp = 0.3;
+      s.desen = [
+        { renk: '#F0C24C', op: 0.95, kal: 0.52, dash: [0.001, 0.56], uc: 'round', ofset: 0.1 },
+        { renk: '#1FC4B2', op: 1, kal: 0.36, dash: [0.001, 0.56], uc: 'round', ofset: 0.1 },
+        { renk: '#101C48', op: 1, kal: 0.17, dash: [0.001, 0.56], uc: 'round', ofset: 0.1 }
+      ];
+      s.kafa.isaret = 'lale'; s.kafa.isaretRenk = '#F0C24C'; s.kafa.gozAk = s.hedef ? '#0B2A18' : '#F7F1DC'; s.kafa.iris = s.hedef ? '#8FF5B0' : '#137F8C';
+    },
     lav: function (s, c) {                             // lav: akkor govde ustunde duzensiz kara kabuk plakalari; araliklar parlayan dikis
       var kor = s.hedef ? '#5FE586' : (rgb(c)[0] > 180 ? acik(c, 0.12) : '#F07A2A');
       var kabuk = s.hedef ? '#0F2A18' : koyu(c, 0.66), A = [0.34, 0.05, 0.2, 0.07, 0.46, 0.04, 0.26, 0.06];

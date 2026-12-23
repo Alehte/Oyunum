@@ -196,7 +196,7 @@ window.MarketEkran = (function () {
     for (i = 0; i < 4; i++) {
       x = 24 - i * 5.5; a = (0.6 - i * 0.12).toFixed(2);
       if (iz.sekil === 'damla') {
-        s += '<path d="M' + x + ' 26.2C' + (x + 1.8) + ' 28.4 ' + (x + 1.8) + ' 30.2 ' + x + ' 30.6C' + (x - 1.8) + ' 30.2 ' + (x - 1.8) + ' 28.4 ' + x + ' 26.2Z" fill="' + iz.renk + '" opacity="' + a + '"/>';
+        s += '<path d="M' + x + ' 26.2C' + (x + 1.8) + ' 28.4 ' + (x + 1.8) + ' 30.2 ' + x + ' 30.6C' + (x - 1.8) + ' 30.2 ' + (x - 1.8) + ' 28.4 ' + x + ' 26.2Z" fill="' + (iz.renkler ? r[i % r.length] : iz.renk) + '" opacity="' + a + '"/>';
       } else if (iz.sekil === 'baklava') {
         s += '<path d="M' + x + ' 26.6L' + (x + 2.2) + ' 29L' + x + ' 31.4L' + (x - 2.2) + ' 29Z" fill="' + r[i % r.length] + '" stroke="#0E1018" stroke-width=".5" opacity="' + a + '"/>';
       } else if (iz.sekil === 'akkor') {

@@ -58,6 +58,7 @@ function yukle(oyunVar, katalogDegis) {
 const { win: W, doc: DOC, ctx: CTX } = yukle(false);
 const KAT = W.AppMarketKatalog, M = W.AppMarket;
 const TEMALAR = KAT.TEMALAR.filter(t => !t.varsayilan);
+const TN = TEMALAR.length, HN = TN + 1;                  // satilik tema sayisi, varsayilanla birlikte (sayilar katalogdan; yeni tema testi bozmaz)
 const OYUN = oku('js/atesBocegiOyun.js'), CEKIRDEK = oku('js/atesBocegi.js');
 
 // ---- renk yardimcilari ----
@@ -131,8 +132,9 @@ function tehlikeRenk(P) {   // ad -> sRGB 0-1
 
 console.log('Ates Bocegi tema katalogu');
 
-dene('9 aktif tema ve her birinde tam, gecerli isik alani', () => {
-  assert.strictEqual(TEMALAR.length, 9);
+dene(TN + ' aktif tema ve her birinde tam, gecerli isik alani', () => {
+  assert(TN >= 12, 'tema eksildi: ' + TN);
+  assert.strictEqual(M.temalar().length, HN, 'devre disi kalan tema var');
   const IZ = ['cizgi', 'damla', 'baklava', 'akkor'];
   TEMALAR.forEach(t => {
     const i = t.isik;
@@ -145,7 +147,7 @@ dene('9 aktif tema ve her birinde tam, gecerli isik alani', () => {
   });
 });
 
-dene('tema gorselligi alanlari (12.3): 9 temada bolgeler (4), engel, govde, halo, haloHalka, uzak, tehlike tam ve gecerli', () => {
+dene('tema gorselligi alanlari (12.3): her temada bolgeler (4), engel, govde, halo, haloHalka, uzak, tehlike tam ve gecerli', () => {
   TEMALAR.forEach(t => {
     const i = t.isik;
     assert(Array.isArray(i.bolgeler) && i.bolgeler.length === 4 && i.bolgeler.every(c => HEX.test(c)), t.id + ': bolgeler');
@@ -244,8 +246,8 @@ kontrastHesapla('yerlesik', YERLESIK_PALET, sonuclar);
 
 const ESIK = { K1: 3.0, K2: 3.0, K3: 3.0, K4: 3.0, K5: 4.5, K6: 4.5 };
 
-dene('540 oran (9 tema x 4 bolge x K1-K5 x 3 gorme bicimi) esik ustunde (temanin bolge tonu + engel renkleri)', () => {
-  assert.strictEqual(ana, 540);
+dene(TN * 60 + ' oran (' + TN + ' tema x 4 bolge x K1-K5 x 3 gorme bicimi) esik ustunde (temanin bolge tonu + engel renkleri)', () => {
+  assert.strictEqual(ana, TN * 60);
   const kotu = sonuclar.slice(0, ana).filter(s => s.oran < ESIK[s.kural]);
   assert.strictEqual(kotu.length, 0, kotu.map(s => s.tema + ' bolge' + s.bolge + ' ' + s.kural + ' ' + s.bicim + ' ' + s.oran.toFixed(2)).join('; '));
 });
@@ -351,13 +353,13 @@ const TUM_TEMA = Object.keys(PALET).map(id => ({ id, p: PALET[id], th: tehlikeRe
 const KATMAN = {};
 { const m = /var KATMAN = \{([^}]*)\}/.exec(OYUN); assert(m, 'KATMAN tablosu yok'); m[1].split(',').forEach(p => { const k = /(\w+):\s*([0-9.]+)/.exec(p); KATMAN[k[1]] = +k[2]; }); }
 
-dene('bomba / unlem / sarmasik renkleri (temanin tehlike tonuyla) zemine >= 3,0 (10 palet x 4 bolge x 3 gorme bicimi, 600 oran)', () => {
+dene('bomba / unlem / sarmasik renkleri (temanin tehlike tonuyla) zemine >= 3,0 (' + HN + ' palet x 4 bolge x 3 gorme bicimi)', () => {
   const kotu = []; let n = 0;
   TUM_TEMA.forEach(t => Object.keys(t.th).forEach(ad => t.p.bolgeler.forEach((ton, bi) => BICIMLER.forEach(b => {
     const o = oran(t.th[ad], zeminOf(t.p, bi), b); n++; izle(ad, o);
     if (o < 3.0) kotu.push(ad + ' ' + t.id + ' bolge' + bi + ' ' + b + ' ' + o.toFixed(2));
   }))));
-  assert.strictEqual(n, 600); assert.strictEqual(kotu.length, 0, kotu.join('; '));
+  assert.strictEqual(n, HN * 60); assert.strictEqual(kotu.length, 0, kotu.join('; '));
 });
 
 dene('bomba kenari ile toz renk korlugunde de ayrisir: parlaklik orani >= 1,5 (cekirdek >= 1,4), 3 gorme bicimi', () => {
@@ -520,7 +522,7 @@ dene('O-3: tehlike renkleri x (zemin + her katman rengi) x 10 palet x 4 bolge x 
       if (o < 3.0) kotu.push('siluet ' + t.id + ' b' + bi + ' ' + b + ' ' + o.toFixed(2));
     }));
   }));
-  assert.strictEqual(n, 6000, 'oran sayisi ' + n);       // 5 renk x 10 palet x 4 bolge x 3 bicim x 10 zemin/katman
+  assert.strictEqual(n, HN * 600, 'oran sayisi ' + n);       // 5 renk x HN palet x 4 bolge x 3 bicim x 10 zemin/katman
   assert.strictEqual(kotu.length, 0, kotu.join('; '));
   console.log('       kontur gerektiren cift (tehlike x katman, 3,0 altinda): ' + Object.keys(konturGereken).length);
 });
@@ -625,7 +627,7 @@ dene('sec -> temayiYay AtesBocegiOyun.temaDegisti cagirir; oyun yokken hatasiz',
 dene('indeksle: isik alani silinen tema devre disi kalmaz, aktifken yerlesige duser', () => {
   const degis = k => { assert(k.indexOf("isik: { isik: '#F2C078'") > 0); return k.replace("isik: { isik: '#F2C078'", "xisik: { isik: '#F2C078'"); };
   const { win } = yukle(false, degis), m = win.AppMarket;
-  assert.strictEqual(m.temalar().length, 10);
+  assert.strictEqual(m.temalar().length, HN);
   assert(m.bul('toprak').isik === undefined);
   win.AppProgress.market.s.push('toprak');
   assert(m.sec('toprak'), 'toprak secilemedi');
@@ -706,6 +708,7 @@ dene('ana ekran Karanlikta Suzul etiketi: acik renk, kontrast >= 4.5, zemin seff
 let atlandi = 0;
 const ONIZ_ESIK = { ort: 0.065, kose: 0.065 };
 function chromeBul() {
+  if (process.env.CHROME_YOK) return null;               // yalniz tarayicisiz denemeler (renk ayari yaparken hizli tur)
   const adaylar = [process.env.CHROME_YOL, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -753,17 +756,18 @@ function onizlemeOlc(chrome, kaynak) {   // kaynak: {ekran, css} verilirse (HEAD
     hucre += '<div class="mk-onizleme' + (tonVar ? ' ton-var' : '') + '" style="' + (tonVar ? '--tema-ton:' + t.ton.css + ';' : '') + 'width:120px;height:100px;box-sizing:border-box">' +
       '<div class="' + s.className + '">' + s.innerHTML + (win.MarketEkran.atesGovdeCiz ? '<canvas class="mo-ates-govde"></canvas>' : '') + '</div></div>';
   });
+  const satir = Math.ceil(temalar.length / 3);           // 3 sutun; pencere butun satirlari almali
   const dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'ates-onizleme-'));
   try {
     fs.writeFileSync(path.join(dizin, 'a.html'), '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000}' +
       '.g{display:grid;grid-template-columns:repeat(3,120px);grid-auto-rows:100px;width:360px;align-items:start}' + kural + '</style><div class="g">' + hucre + '</div>' +
       // govde + dal canvas'a cizilir (sayfadaki atesGovdeCiz, sahte DOM'da calismadigi icin burada ayni kodla)
       (win.MarketEkran.atesGovdeCiz ? '<script>' + oku('js/bocekCiz.js') + '</script><script>var P=' + JSON.stringify(paletler) + ';' + win.MarketEkran.atesGovdeCiz.toString() + ';Array.prototype.forEach.call(document.querySelectorAll("canvas.mo-ates-govde"),function(c,i){atesGovdeCiz(c,P[i])})</script>' : ''));
-    const r = cp.spawnSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--force-color-profile=srgb', '--window-size=360,300',
+    const r = cp.spawnSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--force-color-profile=srgb', '--window-size=360,' + satir * 100,
       '--screenshot=' + path.join(dizin, 'a.png'), require('url').pathToFileURL(path.join(dizin, 'a.html')).href], { timeout: 90000, encoding: 'utf8' });
     assert(r.status === 0 && fs.existsSync(path.join(dizin, 'a.png')), 'Chrome ekran goruntusu uretmedi (' + (r.error ? r.error.message : 'cikis ' + r.status) + ') ' + String(r.stderr || '').slice(0, 300));
     const im = pngCoz(fs.readFileSync(path.join(dizin, 'a.png')));
-    assert(im.w === 360 && im.h >= 300, 'ekran goruntusu boyutu ' + im.w + 'x' + im.h);
+    assert(im.w === 360 && im.h >= satir * 100, 'ekran goruntusu boyutu ' + im.w + 'x' + im.h);
     const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     const lum = (x0, y0, w, h) => {
       let s = 0;
@@ -799,7 +803,7 @@ dene('onizleme zemini temanin orman tonundan (12.3): oyunla ayni kaynak, temalar
     win.MarketEkran.atesGovdeCiz({ getContext: () => x2 }, P);
     [P.govde.koyu, P.govde.kin, P.isik, P.engel.dolgu].forEach(r => assert(boya.has(r.toUpperCase()), t.id + ': canvas boyasi temadan degil ' + r));
   });
-  assert.strictEqual(goruldu.size, 10, 'onizleme zeminleri temalar arasi farkli olmali');
+  assert.strictEqual(goruldu.size, HN, 'onizleme zeminleri temalar arasi farkli olmali');
 });
 
 dene('onizleme halo (Chrome disi, statik): merkez opaklik <= .35, r 11.6-14.5 (58 px sahnenin %20-25i), renk p.isik', () => {
@@ -828,7 +832,7 @@ dene('onizleme sahnesi gercek tarayicida koyu: 9 tema ortalama <= ' + ONIZ_ESIK.
     onizlemeOlc(chrome, { ekran: g('js/marketEkran.js'), css: g('style.css') }).forEach(o => console.log('       HEAD ' + o.id + ' ort ' + o.ort.toFixed(3) + ' kose ' + o.kose.toFixed(3)));
   }
   const olcum = onizlemeOlc(chrome);
-  assert.strictEqual(olcum.length, 9);
+  assert.strictEqual(olcum.length, TN);
   // sahne gercekten cizildi mi: bocek feneri parlak (isik rengi) olmali
   const bos = olcum.filter(o => !(o.ic > 0.3));
   assert.strictEqual(bos.length, 0, 'bocek feneri parlak degil (sahne cizilmedi?): ' + bos.map(o => o.id + ' ' + o.ic.toFixed(3)).join('; '));
@@ -883,7 +887,7 @@ const marketOlcumu = (chrome, oto, port, genislik, head, gizle) => { const a = [
   const chrome = chromeBul();
   if (!chrome) { console.log('       ATLANDI (Chrome yok)'); atlandi++; return; }
   const olcum = marketOlcumu(chrome, oto, 9440 + mi);
-  assert.strictEqual(olcum.length, 10, 'kart sayisi ' + olcum.length);
+  assert.strictEqual(olcum.length, HN, 'kart sayisi ' + olcum.length);
   olcum.forEach(o => assert(o.w === 68 && o.h === 68, o.ad + ' kutu boyutu ' + o.w + 'x' + o.h + ' (Tempo ile ayni 68)'));
   olcum.forEach(o => assert(o.ates.br === '10px' && o.ates.kenar === '0px', o.ad + ' kose/kenarlik ' + JSON.stringify(o.ates)));
   const kotu = olcum.filter(o => !(o.en < 60));
@@ -947,7 +951,7 @@ const marketKontrastlari = (olcum) => {
   if (!chrome) { console.log('       ATLANDI (Chrome yok)'); atlandi++; return; }
   const olcum = marketOlcumu(chrome, oto, 9440 + mi), K = marketKontrastlari(olcum);
   if (process.env.ONIZ_OLCUM) console.log(K.map((k, i) => '       ' + k.ad + ' zemin ' + olcum[i].zemin.map(v => v.toFixed(0)) + ' kart ' + olcum[i].kart.map(v => v.toFixed(0)) + ' dE ' + k.de.toFixed(2) + ' tempoDE ' + k.deTempo.toFixed(2) + ' tempoZemin ' + olcum[i].tempoZemin.map(v => v.toFixed(0)) + ' fark ' + k.fark.toFixed(2) + ' isik ' + k.isik.toFixed(1) + ' toz ' + k.toz.toFixed(1) + ' dal ' + k.dal.toFixed(1) + ' dolgu ' + k.dolgu.toFixed(1)).join('\n'));
-  assert.strictEqual(K.length, 10);
+  assert.strictEqual(K.length, HN);
   const kotu = K.filter(k => !(k.de >= KARTFARK.alt && k.de <= KARTFARK.ust && Math.abs(k.de - k.deTempo) <= KARTFARK.tempoSapma && k.isik >= KONTRAST_ALT && k.toz >= KONTRAST_ALT && k.dal >= KONTRAST_ALT));
   assert.strictEqual(kotu.length, 0, kotu.map(k => k.ad + ' dE ' + k.de.toFixed(2) + ' (Tempo ' + k.deTempo.toFixed(2) + ') isik ' + k.isik.toFixed(1) + ' toz ' + k.toz.toFixed(1) + ' dal ' + k.dal.toFixed(1)).join('; '));
   olcum.forEach(o => assert(Math.max.apply(null, o.zemin) < 60, o.ad + ' mini zemini beyazimsi ' + o.zemin));
@@ -975,7 +979,11 @@ const yesilBaskin = d => { let n = 0; for (let j = 0; j < d.a.length; j += 3) if
   const yeniG = marketOlcumu(chrome, oto, 9500 + mi, 390, false, true), eskiG = marketOlcumu(chrome, oto, 9520 + mi, 390, true, true);
   assert.strictEqual(eski.length, yeni.length);
   const sonuc = [];
-  yeni.forEach((o, i) => ['k2048', 'kacis', 'tempo', 'sirala'].forEach(a => {
+  // referanstan sonra eklenen temalar (Limon, Obsidyen, Tavus...) orada yok: eski CSS onlarin desenini bilmez, karsilastirilmaz
+  const refKat = require('child_process').execFileSync('git', ['show', '9d29413:js/marketKatalog.js'], { cwd: KOK, encoding: 'utf8' });
+  const refVar = ad => refKat.indexOf("ad: '" + ad + "'") >= 0;
+  assert(yeni.filter(o => refVar(o.ad)).length >= 10, 'referans temalari bulunamadi');
+  yeni.forEach((o, i) => refVar(o.ad) && ['k2048', 'kacis', 'tempo', 'sirala'].forEach(a => {
     const n = o.digerleri[a], e = eski[i].digerleri[a], ng = yeniG[i].digerleri[a], eg = eskiG[i].digerleri[a];
     assert(n && e && ng && eg, o.ad + ' ' + a + ' yok');
     assert(n.w === e.w && n.h === e.h, o.ad + ' ' + a + ' boyut ' + n.w + 'x' + n.h + ' / referans ' + e.w + 'x' + e.h);
@@ -1010,7 +1018,7 @@ const sagDizi = o => {
   const chrome = chromeBul();
   if (!chrome) { console.log('       ATLANDI (Chrome yok)'); atlandi++; return; }
   const yeni = marketOlcumu(chrome, oto, 9440 + mi), eski = marketOlcumu(chrome, oto, 9460 + mi, 390, true);
-  assert.strictEqual(yeni.length, 10); assert.strictEqual(eski.length, 10);
+  assert.strictEqual(yeni.length, HN); assert.strictEqual(eski.length, HN);
   const y = yeni.map(o => ({ ad: o.ad, n: sagDizi(o) })), e = eski.map(o => ({ ad: o.ad, n: sagDizi(o), h: o.h }));
   if (process.env.ONIZ_OLCUM) console.log('       sag kenar en uzun parlak dizi: yeni ' + y.map(r => r.ad + ' ' + r.n).join(', ') + ' | referans ' + e.map(r => r.ad + ' ' + r.n).join(', '));
   const kotu = y.filter(r => !(r.n < SAG_DIZI));
@@ -1024,7 +1032,7 @@ dene('gercek market karti: 360 px genisliginde Karanlikta Suzul mini 68 px, kart
   const chrome = chromeBul();
   if (!chrome) { console.log('       ATLANDI (Chrome yok)'); atlandi++; return; }
   const olcum = marketOlcumu(chrome, false, 9480, 360);
-  assert.strictEqual(olcum.length, 10);
+  assert.strictEqual(olcum.length, HN);
   olcum.forEach(o => {
     assert(o.w === 68 && o.h === 68, o.ad + ' boyut ' + o.w + 'x' + o.h);
     // (.mk-onizleme scrollWidth'i Lav kartinda referans surumde (9d29413) de tasiyor: efsanevi parilti katmani; bu yuzden kutu konumlari denetlenir)
@@ -1076,13 +1084,13 @@ function temaUzakliklari(sonuclar) {
   temalar.forEach(t => { for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) { const A = lab[t + '|' + i], C = lab[t + '|' + j]; let s = 0; for (let k = 0; k < A.length; k++) s += de2000(A[k], C[k]); bolgeEn = Math.min(bolgeEn, s / A.length); } });
   return { temalar, ciftler: ciftler.sort((x, y) => x.de - y.de), bolgeEn };
 }
-dene('tema gorselligi: ayni sahne 10 palet x 4 bolge gercek cizimle; temalar arasi ortalama CIEDE2000' + (DE_SINIR ? ' >= ' + DE_SINIR : ' (olcum)') + ' (headless Chrome)', () => {
+dene('tema gorselligi: ayni sahne ' + HN + ' palet x 4 bolge gercek cizimle; temalar arasi ortalama CIEDE2000' + (DE_SINIR ? ' >= ' + DE_SINIR : ' (olcum)') + ' (headless Chrome)', () => {
   const chrome = chromeBul();
   if (!chrome) { console.log('       ATLANDI (Chrome yok)'); atlandi++; return; }
   const sonuclar = temaGoruntuleri(chrome, 9446, process.env.ATES_TEMA_KAYIT || '');
-  assert.strictEqual(sonuclar.length, 40, 'goruntu sayisi ' + sonuclar.length);
+  assert.strictEqual(sonuclar.length, HN * 4, 'goruntu sayisi ' + sonuclar.length);
   const { temalar, ciftler, bolgeEn } = temaUzakliklari(sonuclar);
-  assert.strictEqual(temalar.length, 10); assert.strictEqual(ciftler.length, 45);
+  assert.strictEqual(temalar.length, HN); assert.strictEqual(ciftler.length, HN * (HN - 1) / 2);
   assert(bolgeEn > 1, 'ayni temada bolge goruntuleri ayni (bolge uygulanmadi?): ' + bolgeEn.toFixed(2));
   const en = ciftler[0], ort = ciftler.reduce((x, c) => x + c.de, 0) / ciftler.length;
   console.log('       en dusuk cift ' + en.a + '/' + en.b + ' dE00 ' + en.de.toFixed(2) + ' (bolgeler ' + en.bol.map(v => v.toFixed(2)).join(' ') + '), ciftlerin ortalamasi ' + ort.toFixed(2) + ', ayni temada bolgeler arasi en az ' + bolgeEn.toFixed(2));

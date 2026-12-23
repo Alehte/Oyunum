@@ -254,7 +254,7 @@ dene('gercek market.js + katalog: 10 temanin palet sonucu isikCoz ile birebir (p
   assert(a > 0 && qi > a && h > 0 && pt > 0 && c > pt, 'oyun palet kodu bulunamadi');
   const kod = KAYNAK.slice(a, qi) + KAYNAK.slice(h, KAYNAK.indexOf('\n', h) + 1) + KAYNAK.slice(pt, c);
   const M = win.AppMarket, temalar = M.temalar();
-  assert.strictEqual(temalar.length, 10);
+  assert.ok(temalar.length >= 13, 'tema sayisi ' + temalar.length);
   temalar.forEach(t => {
     win.AppProgress.market.s.push(t.id); assert(M.sec(t.id), t.id);
     const ic = { window: win, AppMarket: M };
@@ -1084,8 +1084,10 @@ dene('sifirla: bellekteki bolge kaydi bosalir (anahtari core.js siler: kaynakta 
   const core = fs.readFileSync(path.join(__dirname, '..', 'js', 'core.js'), 'utf8');
   assert.ok(/Store\.del\('ait_progress'\);\s*\n\s*Store\.del\('ait_suzul_bolge'\);/.test(core), 'core.js sifirlamasi bolge anahtarini silmiyor');
 });
-dene('tema cumleleri: 9 tema + varsayilan, her biri <= 6 kelime; bilinmeyen tema varsayilana duser', () => {
-  const ids = ['varsayilan', 'toprak', 'buz', 'kumsal', 'murekkep', 'kiraz', 'sedef', 'cini', 'vitray', 'lav'], gor = {};
+dene('tema cumleleri: katalogdaki her tema, her biri <= 6 kelime; bilinmeyen tema varsayilana duser', () => {
+  const katalog = fs.readFileSync(path.join(__dirname, '..', 'js', 'marketKatalog.js'), 'utf8');
+  const ids = Array.from(katalog.matchAll(/\bid: '([a-zA-Z]+)', ad: '[^']+', nadirlik:/g)).map(m => m[1]), gor = {};
+  assert.ok(ids.length >= 13, 'katalogdan okunan tema sayisi ' + ids.length);
   ids.concat(['yok-boyle']).forEach(id => {
     const o = ortam({ depo: { [ANAHTAR7]: JSON.stringify({ v: 1, enYuksek: 2, son: 1 }) }, market: id }); o.O.start();
     gor[id] = o.el('abSecimTema').textContent;
@@ -1093,9 +1095,6 @@ dene('tema cumleleri: 9 tema + varsayilan, her biri <= 6 kelime; bilinmeyen tema
   ids.forEach(id => { assert.ok(gor[id] && gor[id].split(/\s+/).length <= 6, id + ': ' + gor[id]); });
   assert.strictEqual(new Set(ids.map(id => gor[id])).size, ids.length, 'cumleler farkli');
   assert.strictEqual(gor['yok-boyle'], gor.varsayilan);
-  const katalog = fs.readFileSync(path.join(__dirname, '..', 'js', 'marketKatalog.js'), 'utf8');
-  const temalar = Array.from(katalog.matchAll(/\bid: '([a-z]+)', ad: '[^']+', nadirlik:/g)).map(m => m[1]);
-  assert.deepStrictEqual(temalar.sort(), ids.slice().sort(), 'katalogdaki temalar');
 });
 dene('acilis yazilari: 5 bolge metni; Bolge 3 metninde "örümcek ve çekirge"; bolge secilince yazi o bolgenin', () => {
   for (let n = 1; n <= 5; n++) {

@@ -16,7 +16,7 @@ const KOK = path.join(__dirname, '..'), CIKTI = process.argv[2];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const AB = require(path.join(KOK, 'js', 'atesBocegi.js'));
 const KAD = AB.AYAR.zorluk.KADEME;
-const TEMALAR = ['varsayilan', 'toprak', 'buz', 'kumsal', 'murekkep', 'kiraz', 'sedef', 'cini', 'vitray', 'lav'];
+const TEMALAR = (() => { const w = {}; new Function('window', fs.readFileSync(path.join(__dirname, '..', 'js', 'marketKatalog.js'), 'utf8'))(w); return w.AppMarketKatalog.TEMALAR.map(t => t.id); })();
 
 function chromeBul() {
   const adaylar = [process.env.CHROME_YOL, 'C:/Program Files/Google/Chrome/Application/chrome.exe',

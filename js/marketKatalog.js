@@ -8,8 +8,9 @@
 //   sise : Sirala Dur cam sisesi + kapagi  (sivi renkleri oyunun kendi paleti)
 //          siluet (govde bicimi) nadirlikle zenginlesir:
 //            siradan  -> standart tup
-//            nadir    -> omuzlu (Murekkep), bombeli (Kiraz), damla (Sedef)
-//            ender    -> vazo (Cini), iksir (Vitray)
+//            nadir    -> omuzlu (Murekkep), bombeli (Kiraz), damla (Sedef),
+//                         koseli (Obsidyen)
+//            ender    -> vazo (Cini), iksir (Vitray), bogumlu (Tavus)
 //            efsanevi -> kum saati (Lav)
 //          Siluet yalnizca gorseldir; kapasite ve dokme degismez.
 //   isik : Ates Bocegi isigi, tozu, izi ve karanlik tonu; ayrica (tasarim 12.3) 4 bolge zemin tonu,
@@ -159,6 +160,39 @@ window.AppMarketKatalog = (function () {
     },
 
     // #############################################################
+    // LIMON (siradan) — limon bahcesi: sari kabuk, ak zar, yaprak yesili.
+    // #############################################################
+    {
+      id: 'limon', ad: 'Limon', nadirlik: 'siradan',
+      ton: { css: 'linear-gradient(176deg, rgba(200,182,52,.38) 0%, rgba(106,112,36,.40) 52%, rgba(28,34,14,.60) 100%)' },
+      isik: { isik: '#FFF07A', toz: '#FFFBD0', vurgu: '#B8E05A', karanlik: '#0E1206',
+              iz: { renk: '#E8D23A', sekil: 'cizgi' },
+              bolgeler: ['#37390A', '#473205', '#20391A', '#403A24'],
+              engel: { dolgu: '#121406', kenar: '#FFF9D2' }, uzak: '#D8CC6A',
+              govde: { koyu: '#1A1C08', kin: '#34380F', plaka: '#464B16', kanat: '#FFFDE8' },
+              halo: '#F2DC4A', haloHalka: 0.16, tehlike: { ton: '#FF6A3C', bitki: '#A8E05A' } },
+      deri: {
+        govde: { tip: 'duz', renkler: ['#F0D23C', '#D9B62A', '#F7E57A', '#CDBE3A'], kontur: '#6B5A12' },
+        // hedef: dalinda ham limon — yesil kabuk, parlak yesil kontur
+        hedef: { tip: 'duz', renkler: ['#3F9A4A'], kontur: '#5FE57A', vurgu: '#5FE57A', vurguTip: 'kontur' }
+      },
+      karo: {
+        zemin: '#171808',
+        palet: {
+          '2': ['#22230F', '#A4A59D'], '4': ['#2B2D13', '#B1B1A8'], '8': ['#373A17', '#C1C2B7'],
+          '16': ['#454A1B', '#D4D5CB'], '32': ['#575C1F', '#F3F4EF'], '64': ['#6B6F22', '#FFFFFF'],
+          '128': ['#7F8024', '#000000'], '256': ['#A39F2A', '#181806'], '512': ['#BDB22A', '#2F2C0A'],
+          '1024': ['#D9C62F', '#433D0F'], '2048': ['#FBE24A', '#584F1A'], 'wild': ['#BFE58A', '#3F4C2E'],
+          'kilit': ['#303026', '#B7B7B3'], 'duvar': ['#1C1C12', '#454534']
+        }
+      },
+      blok: { renkler: ['#F2D43C', '#A8C24A', '#F7EDB0', '#E0A52E', '#7FA23A', '#D6C25E', '#F0B85A'],
+              kenar: 'rgba(80,70,10,.5)', koseYaricap: '34%', parlama: false },
+      sise: { cam: 'rgba(232,214,96,.15)', kenar: 'rgba(244,232,140,.74)', parlama: 0.28,
+              kapak: 'mantar', kapakRenk: '#9BB84A' }
+    },
+
+    // #############################################################
     // MUREKKEP (nadir) — kagida dagilan indigo murekkep.
     // #############################################################
     {
@@ -260,6 +294,42 @@ window.AppMarketKatalog = (function () {
     },
 
     // #############################################################
+    // OBSIDYEN (nadir) — kesilmis kara volkan cami, gumus kenar, mor yansima.
+    // Katalogdaki tek renksiz (kara / gumus) tema.
+    // #############################################################
+    {
+      id: 'obsidyen', ad: 'Obsidyen', nadirlik: 'nadir',
+      ton: { css: 'linear-gradient(172deg, rgba(150,158,176,.34) 0%, rgba(70,74,90,.40) 50%, rgba(10,11,16,.70) 100%)' },
+      isik: { isik: '#E6ECF5', toz: '#FFFFFF', vurgu: '#C3B2F5', karanlik: '#07080B',
+              iz: { renk: '#C2CBDD', sekil: 'cizgi' },
+              bolgeler: ['#17181B', '#2A2130', '#122326', '#2E2623'],
+              engel: { dolgu: '#050608', kenar: '#E9EDF4' }, uzak: '#8D94A4',
+              govde: { koyu: '#0A0B0E', kin: '#1E2128', plaka: '#2A2E37', kanat: '#F4F7FF' },
+              halo: '#AEB8D0', haloHalka: 0.14, tehlike: { ton: '#FF5A5A', bitki: '#7FE0A8' } },
+      deri: {
+        govde: { tip: 'kristal', renkler: ['#3A3E4A', '#5A6072', '#2E313C', '#7A8296'], kontur: '#C9D0DE', parlak: true },
+        // hedef: icinden yesil gecen cam — yesil govde, yesil kontur
+        hedef: { tip: 'kristal', renkler: ['#1F6A44'], kontur: '#4FE08A', vurgu: '#4FE08A', vurguTip: 'kontur', parlak: true }
+      },
+      karo: {
+        zemin: '#0B0C10',
+        motif: { tip: 'kesik', renk: '#FFFFFF', opaklik: .10, boy: '100%', yerlesim: 'merkez' },
+        palet: {
+          '2': ['#17191F', '#9B9C9F'], '4': ['#1E2129', '#A3A4A7'], '8': ['#272B35', '#AFB1B4'],
+          '16': ['#323743', '#BBBDC1'], '32': ['#404655', '#D3D4D8'], '64': ['#505769', '#EFF0F2'],
+          '128': ['#5F677B', '#FFFFFF'], '256': ['#8992A6', '#0A0A0C'], '512': ['#A2ABBE', '#25272C'],
+          '1024': ['#BBC3D3', '#36393D'], '2048': ['#EEF2F9', '#535557'], 'wild': ['#C9B8FF', '#3A354A'],
+          'kilit': ['#26282E', '#AAABAD'], 'duvar': ['#101116', '#3C404A']
+        }
+      },
+      blok: { renkler: ['#AEB6C8', '#6C7488', '#E4E9F2', '#8C7FB4', '#5E8794', '#4C5364', '#B39AAE'],
+              kenar: 'rgba(226,234,250,.55)', koseYaricap: '10%', parlama: true,
+              motif: { tip: 'kesik', renk: '#FFFFFF', opaklik: .22, boy: '100%', yerlesim: 'merkez' } },
+      sise: { cam: 'rgba(150,160,184,.18)', kenar: 'rgba(214,222,238,.82)', parlama: 0.55,
+              kapak: 'duz', kapakRenk: '#6C7488', siluet: 'koseli' }
+    },
+
+    // #############################################################
     // CINI (ender) — Iznik. Krem zemin, kobalt, turkuaz, mercan vurgu.
     // Acik karolarda sayilar siyaha yakin (okunurluk).
     // #############################################################
@@ -328,6 +398,41 @@ window.AppMarketKatalog = (function () {
               motif: { tip: 'bolme', renk: '#08090E', opaklik: .26, boy: '50%', yerlesim: 'doseme' } },
       sise: { cam: 'rgba(126,58,180,.18)', kenar: 'rgba(232,194,74,.86)', parlama: 0.5,
               kapak: 'halka', kapakRenk: '#7E3AB4', siluet: 'iksir' }
+    },
+
+    // #############################################################
+    // TAVUS (ender) — tavus kusu tuyu: zumrut-turkuaz, gece mavisi, mor, altin goz.
+    // #############################################################
+    {
+      id: 'tavus', ad: 'Tavus', nadirlik: 'ender',
+      ton: { css: 'linear-gradient(174deg, rgba(16,140,140,.50) 0%, rgba(44,60,160,.46) 50%, rgba(206,160,52,.38) 100%)' },
+      isik: { isik: '#FFE08A', toz: '#F2FFF6', vurgu: '#4FE8D0', karanlik: '#03100F',
+              iz: { renkler: ['#18B6A6', '#5A7CF0', '#E8BC4A'], sekil: 'damla' },
+              bolgeler: ['#073E3D', '#341F6E', '#0A4024', '#46340A'],
+              engel: { dolgu: '#031614', kenar: '#FFF0C0' }, uzak: '#4FC8C0',
+              govde: { koyu: '#061C22', kin: '#0E3A44', plaka: '#17508A', kanat: '#E9FFF6' },
+              halo: '#2FC8B8', haloHalka: 0.18, tehlike: { ton: '#FF5A4A', bitki: '#9CE86A' } },
+      deri: {
+        govde: { tip: 'benekli', renkler: ['#157A8C', '#2B50B4', '#6A3AA8', '#0E5E78'], kontur: '#E8BC4A', parlak: true },
+        // hedef: boyundaki zumrut parlaklik — yesil govde, yesil kontur
+        hedef: { tip: 'benekli', renkler: ['#1E8F4E'], kontur: '#6FF598', vurgu: '#6FF598', vurguTip: 'kontur', parlak: true }
+      },
+      karo: {
+        zemin: '#061A1E',
+        motif: { tip: 'tuy', renk: '#F2CF6A', opaklik: .18, boy: '88%', yerlesim: 'merkez' },
+        palet: {
+          '2': ['#0B2A30', '#A0ACAE'], '4': ['#0C343C', '#AAB8BB'], '8': ['#0D424C', '#B9C8CB'],
+          '16': ['#0F5260', '#D1DEE1'], '32': ['#126674', '#F8FAFB'], '64': ['#12707C', '#FFFFFF'],
+          '128': ['#1B5FA0', '#FDFDFE'], '256': ['#2E4CB4', '#ECEFF8'], '512': ['#5B3DB0', '#EDEAF6'],
+          '1024': ['#8A3A9E', '#FBF9FC'], '2048': ['#F0C24C', '#4A3C18'], 'wild': ['#BFF5DE', '#43564E'],
+          'kilit': ['#24312F', '#AEB3B2'], 'duvar': ['#081315', '#30444A']
+        }
+      },
+      blok: { renkler: ['#17A398', '#2F5FD0', '#F0C24C', '#7A46C0', '#2FBF86', '#1C7FA8', '#E8E2C0'],
+              kenar: 'rgba(242,207,106,.75)', koseYaricap: '30%', parlama: true,
+              motif: { tip: 'tuy', renk: '#0A1E3A', opaklik: .28, boy: '84%', yerlesim: 'merkez' } },
+      sise: { cam: 'rgba(40,180,170,.18)', kenar: 'rgba(240,198,92,.9)', parlama: 0.5,
+              kapak: 'halka', kapakRenk: '#2F5FD0', siluet: 'bogumlu' }
     },
 
     // #############################################################
