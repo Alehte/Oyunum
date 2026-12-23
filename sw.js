@@ -39,7 +39,7 @@
 // yayinlansa da calisir.
 'use strict';
 
-var SURUM = '68';
+var SURUM = '69';
 var ONBELLEK = 'ait-v' + SURUM;
 
 var CEKIRDEK = [
@@ -57,6 +57,8 @@ var CEKIRDEK = [
   'js/gunluk.js',
   'js/gecis.js',
   'js/reklamAyar.js',
+  'js/siralamaAyar.js',
+  'js/siralama.js',
   'js/reklam.js',
   'js/marketKatalog.js',
   'js/market.js',

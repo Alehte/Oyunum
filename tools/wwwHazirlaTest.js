@@ -192,6 +192,21 @@ dene('simge ve acilis: mipmap ikonlari dogru boyutta, uyarlanabilir simge inset 
   assert.ok(/<meta name="theme-color" content="#0B1220">/.test(oku('index.html')), 'index.html theme-color degismis');
 });
 
+dene('siralama.xml: kimlik js/siralamaAyar.js\'den; yer tutucu / bozuk deger 0; manifest ve gradle baglantisi', () => {
+  const k = oku('js/siralamaAyar.js'), yaz = id => k.replace(/UYGULAMA_ID = '[^']*'/, "UYGULAMA_ID = '" + id + "'");
+  assert.strictEqual(H.siralamaIdOku(yaz('YAPISTIR_ID')), '0');
+  assert.strictEqual(H.siralamaIdOku(yaz('123456789012')), '123456789012');
+  assert.strictEqual(H.siralamaIdOku(yaz('12</string>')), '0');
+  assert.ok(oku('android/app/src/main/res/values/siralama.xml').indexOf('name="game_services_project_id" translatable="false">' + H.siralamaIdOku() + '<') > 0, 'siralama.xml guncel degil (npm run hazirla)');
+  const m = oku('android/app/src/main/AndroidManifest.xml');
+  assert.ok(/com\.google\.android\.gms\.games\.APP_ID"\s+android:value="@string\/game_services_project_id"/.test(m), 'APP_ID');
+  assert.ok(/PlayGamesInitProvider"[^>]*tools:node="remove"/.test(m), 'SDK kimlik bosken de kendiliginden baslar');
+  assert.ok(/android:name="\.OyunUygulama"/.test(m), 'OyunUygulama');
+  assert.ok(/SUPPRESS_GAME_PROFILE_CREATION"\s+android:value="true"/.test(m), 'acilista profil ekrani');
+  assert.ok(/registerPlugin\(SiralamaEklenti\.class\);[\s\S]*super\.onCreate/.test(oku('android/app/src/main/java/com/alehte/allintogether/MainActivity.java')), 'eklenti kaydi super.onCreate oncesinde olmali');
+  assert.ok(/play-services-games-v2:\d+\.\d+\.\d+"/.test(oku('android/app/build.gradle')), 'surum sabit olmali');
+});
+
 dene('MainActivity.java: geri tusu WebView gecmisine bagli (canGoBack -> goBack, yoksa varsayilan cikis); yalniz metin denetimi, derleme YOK', () => {
   const m = oku('android/app/src/main/java/com/alehte/allintogether/MainActivity.java');
   ['android.os.Bundle', 'android.webkit.WebView', 'androidx.activity.OnBackPressedCallback', 'com.getcapacitor.BridgeActivity']

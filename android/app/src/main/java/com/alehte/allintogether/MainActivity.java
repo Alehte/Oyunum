@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(SiralamaEklenti.class);   // Play Games siralamasi (js/siralama.js); kopru kurulmadan once
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 

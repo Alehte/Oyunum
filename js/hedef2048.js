@@ -466,7 +466,7 @@
       liveSession = null;
     }
     // Oyuncu kendi istegiyle bastan baslarsa diskteki yarim oyun da silinir
-    function yenidenBasla(){ clearActive(); newGame(); }
+    function yenidenBasla(){ siralamayaYolla(); clearActive(); newGame(); }
     let lastCw = 0;
     function render(){
       const cw = measure();
@@ -653,7 +653,9 @@
       recordFxEl.classList.remove('show'); void recordFxEl.offsetWidth; recordFxEl.classList.add('show');
       setTimeout(() => recordFxEl.classList.remove('show'), 1600);
     }
-    function showLoseOverlay(){ overlayMsg.textContent='Hamle kalmadı'; overlaySub.textContent='Skorun: '+score; overlayBtn.style.display='inline-block'; overlayBtn.textContent='Yeniden Başla'; overlayEl.classList.add('show'); sonucEfekt(); }
+    // Siralama (js/siralama.js): yalniz 5x5; kosu bitince ya da yarim kosu birakilip yeniden baslaninca
+    function siralamayaYolla(){ if(window.Siralama && score > 0) window.Siralama.gonder('h2048', score, { tahta: SIZE }); }
+    function showLoseOverlay(){ siralamayaYolla(); overlayMsg.textContent='Hamle kalmadı'; overlaySub.textContent='Skorun: '+score; overlayBtn.style.display='inline-block'; overlayBtn.textContent='Yeniden Başla'; overlayEl.classList.add('show'); sonucEfekt(); }
     // Kayip ekrani, bu kosuda rekor kirildiysa: "Yeni Rekor!" basligi + konfeti + skor sayarak artar. Kirilmadiysa ekran aynen.
     // Yalniz kayip ekraninda (ikinci sans teklifi suresince cagrilmaz: showLoseOverlay teklif reddedilince gelir).
     const overlayRekorEl = document.getElementById('overlayRekor');

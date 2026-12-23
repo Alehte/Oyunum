@@ -571,6 +571,7 @@
   }
 
   function kazanciOde() {
+    if (window.Siralama) window.Siralama.gonder('tempo', oyun.skor, { hamle: oyun.hamle });
     var rekorKirildi = oyun.skor > rekorBasta;
     var esik = esikOdulu(rekorBasta, oyun.skor, AYAR);
     sonKazanc = {

@@ -15,6 +15,8 @@
 //    AndroidManifest.xml meta-data com.google.android.gms.ads.APPLICATION_ID bu kaynagi (@string/admob_app_id) kullanir.
 //    Test / gercek gecisi YALNIZ reklamAyar.js'deki REKLAM_TEST bayragiyla yapilir; sonra npm run sync.
 //    android/ yoksa (npx cap add android oncesi) bu adim atlanir, uyari verilir.
+// 4) Play Games proje kimligi: js/siralamaAyar.js SiralamaAyar.uygulamaId() -> values/siralama.xml game_services_project_id
+//    (yer tutucuysa "0": SDK baslatilmaz). Ayrinti: docs/SIRALAMA.md
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
@@ -75,6 +77,28 @@ function admobYaz(secenek) {
     fs.writeFileSync(hedef, icerik);
   }
   return { id, test, dosya: hedef, yazildi: eski !== icerik, atlandi: false };
+}
+
+// Play Games proje kimligi -> siralama.xml. Yer tutucu / gecersiz: "0" (OyunUygulama.java SDK'yi baslatmaz).
+const SIRALAMA_XML = path.join('android', 'app', 'src', 'main', 'res', 'values', 'siralama.xml');
+function siralamaIdOku(kaynak) {
+  if (kaynak === undefined) kaynak = fs.readFileSync(path.join(KOK, 'js', 'siralamaAyar.js'), 'utf8');
+  const ctx = { window: {} };
+  vm.runInNewContext(kaynak, ctx, { filename: 'js/siralamaAyar.js' });
+  const id = ctx.window.SiralamaAyar.uygulamaId();
+  return /^\d{6,20}$/.test(id) ? id : '0';
+}
+function siralamaYaz(secenek) {
+  secenek = secenek || {};
+  const kok = secenek.kok || KOK, id = siralamaIdOku(secenek.siralamaKaynagi);
+  if (!secenek.hedef && !fs.existsSync(path.join(kok, 'android'))) return { id, yazildi: false, atlandi: true };
+  const hedef = secenek.hedef || path.join(kok, SIRALAMA_XML);
+  const icerik = '<?xml version="1.0" encoding="utf-8"?>\n' +
+    '<!-- tools/wwwHazirla.js uretir; ELLE DUZENLEME. Kaynak: js/siralamaAyar.js. 0 = siralama kapali -->\n' +
+    '<resources>\n    <string name="game_services_project_id" translatable="false">' + id + '</string>\n</resources>\n';
+  const eski = fs.existsSync(hedef) ? fs.readFileSync(hedef, 'utf8') : null;
+  if (eski !== icerik) fs.writeFileSync(hedef, icerik);
+  return { id, yazildi: eski !== icerik, atlandi: false };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -235,10 +259,11 @@ function hazirla(secenek) {
   const surum = surumYaz(kok, path.join(kok, WWW));
   const d = denetle(path.join(kok, WWW));
   const admob = admobYaz({ kok, ayarKaynagi: secenek.ayarKaynagi });
-  return { kopyalanan, beklenenSayi: d.beklenen.size, eksik: d.eksik, admob, surum };
+  const siralama = siralamaYaz({ kok });
+  return { kopyalanan, beklenenSayi: d.beklenen.size, eksik: d.eksik, admob, siralama, surum };
 }
 
-module.exports = { hazirla, surumOku, surumYaz, admobIdOku, admobXml, admobYaz, denetle, htmlReferanslari, oyunDosyalari, BEYAZ_LISTE, ADMOB_XML, UYGULAMA_ID };
+module.exports = { hazirla, surumOku, surumYaz, admobIdOku, admobXml, admobYaz, siralamaIdOku, siralamaYaz, SIRALAMA_XML, denetle, htmlReferanslari, oyunDosyalari, BEYAZ_LISTE, ADMOB_XML, UYGULAMA_ID };
 
 if (require.main === module) {
   try {
@@ -250,6 +275,7 @@ if (require.main === module) {
       console.log('admob.xml: ' + (r.admob.test ? 'TEST' : 'GERCEK') + ' uygulama kimligi ' + r.admob.id +
         (r.admob.yazildi ? ' (yazildi)' : ' (degismedi)'));
     }
+    if (!r.siralama.atlandi) console.log('siralama.xml: ' + (r.siralama.id === '0' ? 'KAPALI (kimlik girilmemis)' : 'proje ' + r.siralama.id));
     if (r.eksik.length) {
       console.error('HATA: www icinde eksik dosya (' + r.eksik.length + '):\n  ' + r.eksik.join('\n  '));
       process.exitCode = 1;

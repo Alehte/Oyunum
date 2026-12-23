@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools/wwwHazirla.js uretir; ELLE DUZENLEME. Kaynak: js/siralamaAyar.js. 0 = siralama kapali -->
+<resources>
+    <string name="game_services_project_id" translatable="false">0</string>
+</resources>

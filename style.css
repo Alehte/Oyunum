@@ -3114,6 +3114,11 @@ html[data-hafif="1"] .giris-ikon::after, .phone.reduced-motion .giris-ikon::afte
 .mk-sandik-cubuk{opacity:.7;}
 .mk-kart, .mk-izgara .mk-kart{border-color:transparent;}   /* kademe rengi yalnız etikette; tek çizgi seçili temada */
 .mk-kart.secili, .mk-izgara .mk-kart.secili{border-color:var(--vurgu);}
+/* sıralama düğmesi (js/siralama.js): ikincil eylem, sonuç ekranında birincilin altında; Ayarlar'da tam genişlik */
+.phone .sira-btn{min-height:var(--dokunma); margin-top:0; padding:0 var(--s-5); background:rgb(255 255 255 / .1); color:var(--yazi-1); border:none; box-shadow:none; border-radius:var(--r-md);
+  font-family:var(--font); font-size:var(--fs-orta); font-weight:600; cursor:pointer;}
+.phone .sira-btn.genis{width:100%; margin-top:0;}
+.phone .sira-btn[hidden], .ab-ortu button[hidden]{display:none;}
 /* tema kartı: fiyat / seçili hapı kenarsız; nadirlik küçük harf (renkli etiket yeter) */
 .mk-btn.fiyat, .mk-btn.secili{border-color:transparent;}
 .phone .mk-btn.secili:disabled{background:rgb(255 255 255 / .06); color:var(--yazi-2); border-color:transparent;}   /* "Kullanılıyor" hep disabled: ortak pasif kuralından özgül */

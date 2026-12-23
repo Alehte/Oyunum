@@ -1523,6 +1523,7 @@
       return;
     }
     sonSonuc = odemeUygula(ab, puan, toz);
+    if (window.Siralama) window.Siralama.gonder('ates', puan, { sure: durum.t });
   }
   // Rekor, esik odulu, kosu jetonu ve kosu sayaci; bekleyen odeme (bo) AYNI yazimda silinir
   // (ne kaybolur ne iki kez odenir). Donus: sonuc karti verisi.

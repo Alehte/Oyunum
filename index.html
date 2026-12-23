@@ -152,6 +152,12 @@
             <div class="bilgi-metin" id="efektBilgi" hidden>Bulanıklık, parlama, yağmur ve süzülme efektlerini ve ekran sallamayı kapatır; oyun aynı kalır. Cihaz zorlanırsa kendiliğinden açılabilir.</div>
           </div>
 
+          <!-- yalniz Android uygulamasinda ve Play Games kimligi girilmisse gorunur: js/siralama.js -->
+          <div class="set-block" id="siralamaSatir" hidden>
+            <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 20v-7h4v7M10 20V5h4v15M14 20v-10h4v10"/></svg>Sıralama</div>
+            <button type="button" class="sira-btn genis" id="siralamaBtn">Google Play Games ile bağlan</button>
+          </div>
+
           <div class="set-block">
             <div class="set-block-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>İlerleme</div>
             <div class="set-item">
@@ -227,6 +233,7 @@
               <div class="msg" id="overlayMsg">Kaybettin</div>
               <div class="sub" id="overlaySub">Yeni bir tur deneyelim mi?</div>
               <button class="birincil" id="overlayBtn">Yeniden Başla</button>
+              <button type="button" class="sira-btn" data-siralama="h2048" hidden>Sıralama</button>
             </div>
           </div>
         </div>
@@ -252,6 +259,7 @@
               <div class="big" id="tpOverBig"></div>
               <div class="sub" id="tpOverSub"></div>
               <button class="birincil" id="tpAgain">Yeniden Başla</button>
+              <button type="button" class="sira-btn" data-siralama="tempo" hidden>Sıralama</button>
             </div>
           </div>
         </div>
@@ -299,6 +307,7 @@
             <div class="ab-ortu-baslik" id="abSonBaslik"></div>
             <div class="ab-sonalt" id="abSonAlt" aria-live="polite"></div>
             <button class="birincil" id="abTekrar">Tekrar</button>
+            <button type="button" class="ikincil" data-siralama="ates" hidden>Sıralama</button>
             <button class="ikincil" id="abAna">Ana ekran</button>
           </div>
         </div>
@@ -694,6 +703,8 @@
 <script src="js/gunluk.js"></script>
 <script src="js/gecis.js"></script>
 <script src="js/reklamAyar.js"></script>
+<script src="js/siralamaAyar.js"></script>
+<script src="js/siralama.js"></script>
 <script src="js/reklam.js"></script>
 <script src="js/guncelleme.js"></script>
 <script src="js/marketKatalog.js"></script>

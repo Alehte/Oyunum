@@ -1,6 +1,6 @@
 # All in Together — Gizlilik Politikası
 
-Son güncelleme: 8 Aralık 2026
+Son güncelleme: 23 Aralık 2026
 
 Bu politika, **All in Together** oyununun (Android paketi `com.alehte.allintogether` ve web sürümü) kişisel verilerle ilgili uygulamalarını açıklar.
 
@@ -9,7 +9,7 @@ Geliştirici: lehtestudios (Talha Eralp)
 
 ## Kısaca
 
-Oyunun kendisi hesap, ad, e-posta gibi kişisel bilgi toplamaz ve sizi tanımaz. Android'deki reklamlar için Google AdMob, **Reklamlar** bölümünde anlatılan verileri işleyebilir. Hesap açmanız gerekmez. Oyunda analiz (analytics) aracı, takip aracı veya uygulama içi satın alma bulunmaz; oyundaki altın yalnızca oyun içi paradır. Android uygulamasında Google AdMob ile reklam gösterilir; tarayıcıdaki sürümde reklam yoktur.
+Oyunun kendisi hesap, ad, e-posta gibi kişisel bilgi toplamaz ve sizi tanımaz. Android'deki reklamlar için Google AdMob, **Reklamlar** bölümünde anlatılan verileri işleyebilir. Hesap açmanız gerekmez. İsterseniz sıralama tabloları için Google Play Games hesabınızla bağlanabilirsiniz; bağlanmazsanız oyun aynen çalışır. Oyunda analiz (analytics) aracı, takip aracı veya uygulama içi satın alma bulunmaz; oyundaki altın yalnızca oyun içi paradır. Android uygulamasında Google AdMob ile reklam gösterilir; tarayıcıdaki sürümde reklam yoktur.
 
 ## Cihazınızda tutulan bilgiler
 
@@ -20,11 +20,25 @@ Oyun, ilerlemenizi kaydedebilmek için bazı bilgileri **yalnızca kendi cihazı
 - ses, titreşim ve animasyon ayarları,
 - oyunun çevrimdışı çalışabilmesi için oyun dosyalarının kopyası.
 
-Bu bilgiler cihazınızdan dışarı gönderilmez; geliştirici dahil hiç kimse bunlara erişemez. Bu bilgileri silmek için:
+Bu bilgiler cihazınızdan dışarı gönderilmez; geliştirici dahil hiç kimse bunlara erişemez. Tek istisna, bağlandığınızda gönderilen oyun puanıdır (bkz. **Sıralama tabloları**). Bu bilgileri silmek için:
 
 - oyunda **Ayarlar → İlerlemeyi Sıfırla** düğmesini kullanabilir,
 - uygulamanın verilerini cihaz ayarlarından temizleyebilir,
 - ya da uygulamayı kaldırabilirsiniz.
+
+## Sıralama tabloları (Google Play Games)
+
+Android uygulamasının sıralama tablosu bulunan sürümlerinde Hedef 2048, Tempo Küp ve Karanlıkta Süzül puanlarınızı diğer oyuncularla karşılaştırabilirsiniz. Bu özellik isteğe bağlıdır ve Google Play Games Services ile çalışır. Google Play Games hesabınızla bağlandığınızda Google şu verileri işler:
+
+- Play Games oyuncu kimliğiniz, oyuncu adınız ve avatarınız,
+- bu üç oyunda gönderilen puanlarınız ve sıralamanız,
+- Google'ın hizmeti iyileştirmek için topladığı kullanım ve teşhis bilgileri.
+
+Oyuncu adınızın ve puanınızın kimlere görüneceğini Play Games profil ayarlarınız belirler. Veriler aktarılırken şifrelenir (HTTPS). Geliştirici bu verileri kendi sunucusunda saklamaz ve satmaz. Verilerinizi Play Games profilinizden ya da Google hesabınızdan silebilirsiniz:
+https://play.google.com/games/profile
+https://policies.google.com/privacy
+
+Bağlanmazsanız puanınız gönderilmez.
 
 ## Reklamlar
 
@@ -52,17 +66,17 @@ Avrupa Birliği, Birleşik Krallık ve benzeri bölgelerde oyun ilk açıldığ�
 Tarayıcıdaki sürüm, dosyalarını ilk açılışta ve güncellemelerde GitHub Pages üzerinden indirir. Bu sırada, her web sitesinde olduğu gibi, barındırma hizmeti sağlayıcısı (GitHub) güvenlik amacıyla IP adresi gibi teknik bağlantı bilgilerini kaydedebilir. Bu kayıtlar geliştiriciyle paylaşılmaz ve GitHub'ın kendi gizlilik bildirimine tabidir:
 https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
 
-Android uygulamasında oyun dosyaları uygulamanın içinde durur. Uygulama internet bağlantısını yalnızca reklamların yüklenmesi için kullanır ve bunun için Google AdMob sunucularına bağlanır (bkz. **Reklamlar**). Oyun bunun dışında hiçbir sunucuya bağlanmaz.
+Android uygulamasında oyun dosyaları uygulamanın içinde durur. Uygulama internet bağlantısını reklamların yüklenmesi (Google AdMob, bkz. **Reklamlar**), Google Play üzerinden güncelleme denetimi ve sıralama tabloları (Google Play Games, bkz. **Sıralama tabloları**) için kullanır. Oyun bunun dışında hiçbir sunucuya bağlanmaz.
 
 ## İzinler
 
 Oyun; konum, kamera, mikrofon, rehber veya dosyalar gibi hiçbir cihaz iznine ihtiyaç duymaz. Titreşim yalnızca oyun içi geri bildirim için kullanılır ve ayarlardan kapatılabilir.
 
-Android uygulaması internet erişimi (`INTERNET`) ve reklam kimliği (`AD_ID`) izinlerini kullanır; bu izinler reklam amacıyla kullanılır.
+Android uygulaması internet erişimi (`INTERNET`) ve reklam kimliği (`AD_ID`) izinlerini kullanır. Reklam kimliği yalnızca reklam amacıyla, internet erişimi yukarıda sayılan amaçlarla kullanılır.
 
 ## Çocuklar
 
-Oyun 13 yaşın altındaki çocuklara yönelik değildir ve reklam isteklerinde çocuklara yönelik işaretleme (child-directed treatment) kullanılmaz. Oyunun kendisi ad, e-posta gibi kişisel bilgi toplamaz; reklam verilerini ise Google işler (bkz. [Reklamlar](#reklamlar)).
+Oyun 13 yaşın altındaki çocuklara yönelik değildir ve reklam isteklerinde çocuklara yönelik işaretleme (child-directed treatment) kullanılmaz. Oyunun kendisi ad, e-posta gibi kişisel bilgi toplamaz; reklam ve sıralama verilerini ise Google işler (bkz. **Reklamlar** ve **Sıralama tabloları**).
 
 Android uygulamasında reklam içeriği, genel kitle ve ebeveyn rehberliği düzeyindeki (G ve PG) reklamlarla sınırlıdır.
 
