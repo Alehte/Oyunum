@@ -439,6 +439,7 @@ window.MarketEkran = (function () {
       return;
     }
 
+    if (eylem === 'seckiyeGit') { titre(8); modDegistir('magaza'); el.vitrin.scrollIntoView({ block: 'end' }); return; }   // bugunun seckisindeki tema: satin alinacagi yere gider
     if (eylem === 'kilitli') { titre(12); mesaj('Kutudan ya da seçkiden çıkar'); return; }
 
     if (eylem === 'reklamAltin' || eylem === 'reklamIndirim') {
@@ -582,7 +583,7 @@ window.MarketEkran = (function () {
             '" data-nadirlik="' + tema.nadirlik + '">';
     s += '<div class="mk-onizleme" data-tema="' + tema.id + '"></div>';
     s += '<div class="mk-kart-alt"><div class="mk-kart-bilgi"><div class="mk-ad">' + tema.ad + '</div>' +
-         '<div class="mk-nadirlik">' + (tema.varsayilan ? 'Başlangıç' : n.ad) + (kullanan.length && !secili ? '<span class="mk-kac"> · ' + kullanan.length + ' oyunda</span>' : '') + '</div></div>';
+         '<div class="mk-nadirlik">' + (kullanan.length && !secili ? '<span class="mk-kac">' + kullanan.length + ' oyunda</span>' : tema.varsayilan ? 'Başlangıç' : n.ad) + '</div></div>';
     s += '<div class="mk-kart-eylem">';
 
     if (sahip && secili) {
@@ -605,11 +606,12 @@ window.MarketEkran = (function () {
 
   // Envanter karosu: tek oyunun sahnesi; karonun tamami dugme (tek dokunusla secilir)
   function karo(tema, o) {
-    var sahip = M.sahipMi(tema.id), secili = M.seciliId(o) === tema.id;
+    var sahip = M.sahipMi(tema.id), secili = M.seciliId(o) === tema.id, seckide = !sahip && M.vitrin().indexOf(tema.id) >= 0;
     return '<button type="button" class="mk-karo' + (sahip ? '' : ' kilitli') + (secili ? ' secili' : '') + '" data-nadirlik="' + tema.nadirlik +
-      '" data-eylem="' + (sahip ? 'sec' : 'kilitli') + '" data-id="' + tema.id + '" data-oyun="' + o + '" aria-pressed="' + secili + '">' +
+      '" data-eylem="' + (sahip ? 'sec' : seckide ? 'seckiyeGit' : 'kilitli') + '" data-id="' + tema.id + '" data-oyun="' + o + '" aria-pressed="' + secili + '"' +
+      (seckide ? ' aria-label="' + tema.ad + ', bugünün seçkisinde"' : '') + '>' +
       '<span class="mk-onizleme tek" data-tema="' + tema.id + '"></span>' +
-      '<span class="mk-karo-alt"><span class="mk-ad">' + tema.ad + '</span>' + (secili ? TIK_SVG : sahip ? '' : KILIT_SVG) + '</span>' +
+      '<span class="mk-karo-alt"><span class="mk-ad">' + tema.ad + '</span>' + (secili ? TIK_SVG : sahip ? '' : seckide ? window.CoinSVG(true) : KILIT_SVG) + '</span>' +
       '<span class="mk-nadirlik">' + (tema.varsayilan ? 'Başlangıç' : M.nadirlikBilgi(tema.nadirlik).ad) + '</span></button>';
   }
 
@@ -645,10 +647,15 @@ window.MarketEkran = (function () {
     var b = d.querySelectorAll('.mk-onizleme[data-tema]'), i;
     for (i = 0; i < b.length; i++) if (b[i]._tema) { gozcu.unobserve(b[i]); b[i]._tema = null; }
   }
-  function kartlariYerlestir(kap, liste) {           // liste: [{ tema, satilik, oyun }]  (oyun: tek sahneli karo)
+  function kartlariYerlestir(kap, liste) {           // liste: [{ tema, satilik, oyun }]  (oyun: tek sahneli karo) ya da { baslik }
     var eski = kap._kartlar || {}, yeni = {}, sira = [], i, t, h, k, d, yer, oz, o, ad, damga = ++kartDamga;
     if (!sablon) sablon = document.createElement('div');
     for (i = 0; i < liste.length; i++) {
+      if (liste[i].baslik) {                          // bolum basligi: metni ayniysa dugumu kalir
+        k = eski.baslik; h = liste[i].baslik;
+        if (k && k.html === h) d = k.el; else { d = document.createElement('div'); d.className = 'mk-bolum-basligi'; d.innerHTML = h; }
+        yeni.baslik = { el: d, html: h }; d._damga = damga; sira.push(d); continue;
+      }
       t = liste[i].tema; o = liste[i].oyun || ''; ad = t.id + '|' + o;     // onizleme oyuna bagli: sekme degisince eski sahne tasinmaz
       h = o ? karo(t, o) : kart(t, liste[i].satilik); k = eski[ad];
       if (k && k.html === h) d = k.el;
@@ -778,24 +785,30 @@ window.MarketEkran = (function () {
   }
 
   // ---------------------------------------------------------------
-  // ENVANTER — once sahip olunanlar, sonra kilitliler
+  // ENVANTER — once sahip olunanlar, sonra (ayri baslikla) henuz olmayanlar; ikisi de nadirlige gore
   // ---------------------------------------------------------------
   function envanterCiz() {
-    var hepsi = M.temalar(), t = M.toplama(), one = oyun ? '' : M.seciliId();
+    var hepsi = M.temalar().slice().sort(function (a, b) { return (!!b.varsayilan - !!a.varsayilan) || M.nadirlikBilgi(a.nadirlik).sira - M.nadirlikBilgi(b.nadirlik).sira; }), t = M.toplama(), one = oyun ? '' : M.seciliId();
     var sahipler = hepsi.filter(function (x) { return M.sahipMi(x.id); });
     // Hepsi: bes oyunda kullanilan tema en ustte. Oyun sekmesinde sira sabittir (secince karolar yer degistirmez)
     if (!oyun && M.kullananlar(one).length === M.OYUNLAR.length) sahipler.sort(function (a, b) { return (b.id === one) - (a.id === one); });
-    var liste = sahipler.concat(hepsi.filter(function (x) { return !M.sahipMi(x.id); }));
+    var yok = hepsi.filter(function (x) { return !M.sahipMi(x.id); });
+    function oge(x) { return { tema: x, satilik: false, oyun: oyun }; }
     secimCiz();
-    htmlYaz(el.koleksiyon, '<span>Koleksiyon</span><em>' + t.sahip + ' / ' + t.toplam + ' tema</em>');
+    htmlYaz(el.koleksiyon, '<span>Sahip olduğun</span><em>' + t.sahip + ' / ' + t.toplam + ' tema</em>');
     el.izgara.classList.toggle('karolar', !!oyun);
-    kartlariYerlestir(el.izgara, liste.map(function (x) { return { tema: x, satilik: false, oyun: oyun }; }));
+    kartlariYerlestir(el.izgara, sahipler.map(oge).concat(yok.length ? [{ baslik: '<span>Henüz sende yok</span><em>' + yok.length + ' tema</em>' }] : [], yok.map(oge)));
+  }
+  // "Lav 2 · Varsayılan 2 · Çini 1" (cok kullanilandan aza)
+  function kullanimOzeti() {
+    return M.temalar().map(function (x) { return { ad: x.ad, n: M.kullananlar(x.id).length }; }).filter(function (x) { return x.n; })
+      .sort(function (a, b) { return b.n - a.n; }).map(function (x) { return x.ad + ' ' + x.n; }).join(' · ');
   }
   // Secili tema satiri: "Kaçış? / Lav" + Hepsine uygula (bes oyun zaten aynıysa dugme yok)
   function secimCiz() {
     if (!el.secim) return;
     var id = M.seciliId(oyun), t = M.bul(id), n = M.kullananlar(id).length, ayni = n === M.OYUNLAR.length;
-    if (!oyun) { htmlYaz(el.secim, '<div class="mk-secim-yazi"><span>Beş oyun</span><b>' + (ayni ? t.ad : 'Oyunlarda farklı temalar') + '</b></div>'); return; }
+    if (!oyun) { htmlYaz(el.secim, '<div class="mk-secim-yazi"><span>Beş oyun</span><b>' + (ayni ? t.ad : kullanimOzeti()) + '</b></div>'); return; }
     htmlYaz(el.secim, '<div class="mk-secim-yazi"><span>' + OYUN_BILGI[oyun].ad + '</span><b>' + t.ad + '</b></div>' +
       (ayni ? '<em>Beş oyunda da bu</em>' : '<button type="button" class="mk-btn" data-eylem="sec" data-id="' + id + '">Hepsine uygula</button>'));
   }

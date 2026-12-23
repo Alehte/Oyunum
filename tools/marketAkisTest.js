@@ -54,7 +54,7 @@ const AKIS = '(async function(){var M=AppMarket,h=[],w=function(ms){return new P
   'ok(!!kr[0].querySelector(sah[oy])&&kr[0].querySelectorAll(".mo-sahne").length===1,oy+": sahne");ok(iz.querySelectorAll(".mk-karo.secili").length===1&&iz.querySelector(".mk-karo.secili").getAttribute("data-id")===M.seciliId(oy),oy+": secili karo")}' +
   'sek("tempo");await w(30);iz.querySelector(".mk-karo[data-id=varsayilan]").click();await w(30);' +
   'ok(M.seciliId("tempo")==="varsayilan"&&M.seciliId("kacis")===id&&M.seciliId()===id,"karo yalniz o oyuna secmedi");' +
-  'iz.querySelector(".mk-karo.kilitli").click();ok(M.seciliId("tempo")==="varsayilan","kilitli karo secildi");kopuk("karo");' +
+  'iz.querySelector("[data-eylem=kilitli]").click();ok(M.seciliId("tempo")==="varsayilan","kilitli karo secildi");kopuk("karo");' +
   'document.querySelector("#mkSecim [data-eylem=sec]").click();await w(30);ok(M.OYUNLAR.every(function(o){return M.seciliId(o)==="varsayilan"}),"Hepsine uygula");' +
   'ok(!document.querySelector("#mkSecim [data-eylem=sec]"),"hepsi ayniyken dugme kalkmadi");sek("");await w(30);ok(iz.querySelectorAll(".mk-kart").length===M.temalar().length,"Hepsi sekmesi");' +
   'document.querySelector("[data-mod=magaza]").click();await w(50);' +
@@ -84,12 +84,17 @@ const AKIS = '(async function(){var M=AppMarket,h=[],w=function(ms){return new P
     // kisa ekran: envanterin alt kartlari onizlemesini bekler (gozcu devrede)
     await gonder('Emulation.setDeviceMetricsOverride', { width: 390, height: 700, deviceScaleFactor: 2, mobile: true });
     await gonder('Page.navigate', { url: url.pathToFileURL(sayfa).href });
-    await sleep(2000);
+    // sabit bekleme yok: betikler yuklenip market hazir olana dek yoklanir (yuklu makinede 2 sn yetmiyordu)
+    for (let i = 0; i < 100; i++) { const h = await gonder('Runtime.evaluate', { expression: 'document.readyState==="complete"&&!!window.AppMarket&&!!window.MarketEkran&&!!window.AppEkran', returnByValue: true }); if (h.result && h.result.result && h.result.result.value === true) break; await sleep(200); }
+    await sleep(300);
     const r = await gonder('Runtime.evaluate', { expression: AKIS, awaitPromise: true, returnByValue: true });
+    // en dar ekran: oyun sekmesindeki karolarin onizlemesi gizlenmez (beşli serit kurali yalniz serit icindir)
+    await gonder('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile: true });
+    const dar = await gonder('Runtime.evaluate', { expression: '(async function(){document.querySelector("[data-mod=envanter]").click();var h=[];for(var o of AppMarket.OYUNLAR){document.querySelector("#mkOyunSekme [data-oyun=\\""+o+"\\"]").click();await new Promise(function(r){setTimeout(r,60)});var s=document.querySelector("#mkIzgara .mk-karo .mo-sahne");if(!s||s.offsetWidth<20||s.offsetHeight<20)h.push("320px "+o+": onizleme gorunmuyor")}return JSON.stringify(h)})()', awaitPromise: true, returnByValue: true });
     ws.close();
     const v = r.result && r.result.result && r.result.result.value;
     if (typeof v !== 'string') { console.log('  HATA akis calismadi: ' + JSON.stringify(r.result && (r.result.exceptionDetails || r.result)).slice(0, 400)); bitir(1); return; }
-    const hatalar = JSON.parse(v);
+    const hatalar = JSON.parse(v).concat(JSON.parse((dar.result && dar.result.result && dar.result.result.value) || '["320px denetimi calismadi"]'));
     const ad = 'satin al -> Kullan: altin, secili, sira, onizleme tasima, Kacis onizleme resmi, degismeyen kart aynen; bos vitrin; gozcu kopuk dugum izlemiyor';
     if (hatalar.length) { console.log('  HATA ' + ad + '\n       ' + hatalar.join('; ')); bitir(1); return; }
     console.log('  ok  ' + ad);

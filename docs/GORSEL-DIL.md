@@ -146,6 +146,9 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - Tema oyun başına seçilir. Kayıt: `AppProgress.market.o = { oyun: temaId }`; `a` en çok kullanılan temadır (eşitlikte `varsayilan`). Ana ekran ve market parıltısı yalnız `a`'dan gelir: tek başına önde olan tema yoksa özgün ekran kalır.
 - Oyun okuması `AppMarket.seciliId(oyun)` / `AppMarket.aktif(oyun, parca)`; oyunlar temayı başka yerden öğrenmez.
 - Karo rakamı zeminine en az 6:1 (orta tonlu 512 / 1024 karolarında siyah ya da beyazın verdiği en yüksek oran). Desen, rakamın arkasında ve %22'yi aşmaz. 2048'den büyük karolar temanın 2048 rengini alır.
+- Envanter: önce sahip olunanlar, sonra "Henüz sende yok" bölümü; ikisi de nadirliğe göre dizili (`varsayilan` en başta). Bölüm başlığı tek satır yazıdır, kutu değildir. Kart kenarı yalnız seçili temada görünür.
+- Oyun sekmeleri yapışkandır; kaydırırken seçili oyun hep görünür. Oyun sekmesinde karo tek dokunuşla seçer. Hepsi sekmesinde kart, temanın kaç oyunda kullanıldığını yazar.
+- Bugünün seçkisinde satılan kilitli karo kilit yerine altın simgesi taşır ve dokununca Mağaza'daki yerine götürür.
 - Açılış maliyeti ortak geçişteki zorunlu yerleşimde (`slideForward` `void to.offsetWidth`); düzeltme bütün geçişleri etkiler, ayrı işte cihazda ölçerek.
 
 ## 13. Yılan ve görünümler (`js/yilanCiz.js`, tek kaynak)
