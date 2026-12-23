@@ -1,11 +1,11 @@
 // reklamAyar.js — reklam birim kimlikleri TEK yerde.
 // Yuklenme sirasi: core.js -> reklamAyar.js -> reklam.js -> marketKatalog.js -> market.js
 //
-// REKLAM_TEST = true  : Google'in TEST kimlikleri kullanilir (gelistirme, varsayilan).
+// REKLAM_TEST = true  : Google'in TEST kimlikleri kullanilir (gelistirme).
 //                       Tarayicidaki sahte reklam modu (?reklamTest=1 / =2) yalnizca bu
 //                       bayrak acikken calisir. Yerel uygulamada AdMob'a isTesting ve
 //                       initializeForTesting da bu bayrakla gider (baslatmaAyari / yuklemeAyari).
-// REKLAM_TEST = false : gercek (release) kimlikler. Yer tutucu ('YAPISTIR_ID') kalan
+// REKLAM_TEST = false : gercek (release) kimlikler (uretim surumu, varsayilan). Yer tutucu ('YAPISTIR_ID') kalan
 //                       birim "hazir degil" sayilir: reklam gosterilmez, hata verilmez.
 //
 // UYARI: gercek kimliklerle gelistirirken / denerken KENDI REKLAMINA ASLA TIKLAMA.
@@ -21,7 +21,7 @@
 window.ReklamAyar = (function () {
   'use strict';
 
-  var REKLAM_TEST = true;
+  var REKLAM_TEST = false;
 
   var YER_TUTUCU = 'YAPISTIR_ID';
 

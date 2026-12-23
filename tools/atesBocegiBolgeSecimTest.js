@@ -43,6 +43,7 @@ function sunucu() {
     const dosya = path.join(KOK, path.normalize(yol).replace(/^([\\/])+/, ''));
     if (!dosya.startsWith(KOK) || !fs.existsSync(dosya) || fs.statSync(dosya).isDirectory()) { yanit.writeHead(404); yanit.end(); return; }
     let veri = fs.readFileSync(dosya);
+    if (yol === '/js/reklamAyar.js') veri = Buffer.from(veri.toString('utf8').replace('var REKLAM_TEST = false;', 'var REKLAM_TEST = true;'));  // sahte reklam modu yalniz test sunucusunda
     if (yol === '/index.html') veri = Buffer.from(veri.toString('utf8').replace('<head>', '<head>' + KANCA));
     yanit.writeHead(200, { 'Content-Type': TUR[path.extname(dosya)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     yanit.end(veri);

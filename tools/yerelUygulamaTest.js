@@ -77,8 +77,13 @@ function calistir(w, dosyalar) {
 DURUMLAR.forEach(([ad, yerel]) => dene('reklam ' + ad + ': ?reklamTest=1 -> ' + (yerel ? "'yerel' (sahte mod kapali)" : "'sahte'"), () => {
   ['?reklamTest=1', '?reklamTest=2'].forEach(q => {
     const { w } = pencere({ search: q, yerel, appStore: true });
-    calistir(w, ['js/reklamAyar.js', 'js/reklam.js']);
-    assert.strictEqual(w.ReklamAyar.REKLAM_TEST, true, 'reklamAyar REKLAM_TEST varsayilani degisti');
+    const kaynak = oku('js/reklamAyar.js');
+    assert.ok(kaynak.indexOf('var REKLAM_TEST = false;') >= 0, 'depoda REKLAM_TEST false olmali');
+    // depoda REKLAM_TEST = false (uretim); test modu senaryolari bayragi yalniz yuklenen kopyada acar
+    const ctx = vm.createContext(w);
+    vm.runInContext(kaynak.replace('var REKLAM_TEST = false;', 'var REKLAM_TEST = true;'), ctx);
+    vm.runInContext(oku('js/reklam.js'), ctx);
+    assert.strictEqual(w.ReklamAyar.REKLAM_TEST, true);
     assert.strictEqual(w.Reklam._saglayici(), yerel ? 'yerel' : 'sahte', q);
   });
 }));

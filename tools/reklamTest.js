@@ -37,7 +37,9 @@ function reklamKur(o) {
   if (o.dom) { ctx.document = sahteDom(); win.document = ctx.document; }
   vm.createContext(ctx);
   let ayar = oku('reklamAyar.js');
-  if (o.release) ayar = ayar.replace('var REKLAM_TEST = true;', 'var REKLAM_TEST = false;');
+  assert.ok(ayar.indexOf('var REKLAM_TEST = false;') >= 0, 'depoda REKLAM_TEST false olmali');
+  // depoda REKLAM_TEST = false (uretim); test modu senaryolari bayragi yalniz yuklenen kopyada acar
+  if (!o.release) ayar = ayar.replace('var REKLAM_TEST = false;', 'var REKLAM_TEST = true;');
   vm.runInContext(ayar + '\n' + oku('reklam.js'), ctx);
   return { R: win.Reklam, A: win.ReklamAyar, win, saat, depo };
 }

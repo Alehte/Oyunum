@@ -366,6 +366,7 @@ function sunucuKur() {
     if (yol === '/sw.js') { tip['Content-Type'] = TUR['.js']; yanit.writeHead(200, tip); yanit.end(s.swMetni); return; }
     if (!dosya.startsWith(KOK) || !fs.existsSync(dosya) || fs.statSync(dosya).isDirectory()) { yanit.writeHead(404, tip); yanit.end(); return; }
     let govde = fs.readFileSync(dosya);
+    if (yol === '/js/reklamAyar.js') govde = Buffer.from(govde.toString('utf8').replace('var REKLAM_TEST = false;', 'var REKLAM_TEST = true;'));  // sahte reklam modu yalniz test sunucusunda
     if (yol === '/index.html') govde = Buffer.from(govde.toString('utf8').replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<meta name="cevrimdisi-surum" content="' + s.surum + '">'));
     tip['Content-Type'] = TUR[path.extname(dosya)] || 'application/octet-stream';
     yanit.writeHead(200, tip); yanit.end(govde);
