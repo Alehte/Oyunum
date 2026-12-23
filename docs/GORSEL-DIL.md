@@ -143,6 +143,9 @@ Yapıldı (satır 5–9 ve 13): 2048 mor, Kaçış? yeşil, Tempo Küp turuncu, 
 - Altın yalnız eylemde: Aç, fiyat, Kullan. Sekme, sayaç, geri sayım nötr / sessiz.
 - Kutu, hediye, fiyat hapı kenarsız; kenar kalınlığı saydam olarak korunur (kart boyu ve önizleme konumları ölçüm testlerine bağlı, değiştirme).
 - Etiketler cümle düzeninde; nadirlik küçük harf, rengi yeter.
+- Tema oyun başına seçilir. Kayıt: `AppProgress.market.o = { oyun: temaId }`; `a` en çok kullanılan temadır (eşitlikte `varsayilan`). Ana ekran ve market parıltısı yalnız `a`'dan gelir: tek başına önde olan tema yoksa özgün ekran kalır.
+- Oyun okuması `AppMarket.seciliId(oyun)` / `AppMarket.aktif(oyun, parca)`; oyunlar temayı başka yerden öğrenmez.
+- Karo rakamı zeminine en az 6:1 (orta tonlu 512 / 1024 karolarında siyah ya da beyazın verdiği en yüksek oran). Desen, rakamın arkasında ve %22'yi aşmaz. 2048'den büyük karolar temanın 2048 rengini alır.
 - Açılış maliyeti ortak geçişteki zorunlu yerleşimde (`slideForward` `void to.offsetWidth`); düzeltme bütün geçişleri etkiler, ayrı işte cihazda ölçerek.
 
 ## 13. Yılan ve görünümler (`js/yilanCiz.js`, tek kaynak)

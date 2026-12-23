@@ -4,7 +4,9 @@
 // MAGAZA   : reklamsiz -> gunluk hediye -> reklam satirlari (+200 altin, %20 indirim)
 //            -> kutular -> gunun seckisi (4 saatte bir)
 //            Reklam satirlari yalnizca Reklam.destekleniyor() iken gorunur (tarayicida gizli).
-// ENVANTER : butun temalar; sahip olunanlar "Kullan", digerleri kilitli
+// ENVANTER : oyun sekmeleri (Hepsi + bes oyun). Oyun sekmesinde her tema o oyunun kendi sahnesiyle bir karodur ve tek
+//            dokunusla yalniz o oyuna secilir; "Hepsine uygula" secili temayi bes oyuna tasir. Hepsi sekmesinde kart bes sahneyi
+//            birden gosterir, "Kullan" bes oyuna birden uygular.
 //
 // ONIZLEME : kartlarda elle cizilmis resim YOK. Temanin gercek oyun nesneleri
 // (2048 karosu, Kacis yilani, Tempo blogu, Sirala Dur sisesi) oyunlardaki
@@ -20,6 +22,14 @@ window.MarketEkran = (function () {
   if (!M || !M.temalar) { console.error('marketEkran.js: market.js yuklenmemis'); return {}; }
 
   var mod = 'magaza';                 // 'magaza' | 'envanter'
+  var oyun = '';                      // envanter sekmesi: '' (Hepsi) ya da AppMarket.OYUNLAR anahtari
+  var OYUN_BILGI = {                  // ad: baslik; kisa: sekme etiketi; ikon: ana ekran simge sinifi
+    h2048:    { ad: 'Hedef 2048', kisa: '2048', ikon: 'icon-2048' },
+    kacis:    { ad: 'Kaçış?', kisa: 'Kaçış?', ikon: 'icon-kacis' },
+    tempo:    { ad: 'Tempo Küp', kisa: 'Tempo', ikon: 'icon-blocks' },
+    susirala: { ad: 'Sırala Dur', kisa: 'Sırala', ikon: 'icon-potion' },
+    ates:     { ad: 'Karanlıkta Süzül', kisa: 'Süzül', ikon: 'icon-ates' }
+  };
   var kuruldu = false;
   var sayacId = null;
   var el = {};
@@ -37,6 +47,8 @@ window.MarketEkran = (function () {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
     'stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/>' +
     '<path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+
+  var TIK_SVG = '<svg class="mk-tik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   function koyulastir(hex) {
     var r = parseInt(hex.substr(1, 2), 16),
@@ -243,14 +255,12 @@ window.MarketEkran = (function () {
     x.globalAlpha = 0.85; x.strokeStyle = p.engel.kenar; x.lineWidth = 1; x.lineJoin = 'round'; x.stroke(); x.globalAlpha = 1;
   }
 
-  function onizlemeKur(kap, tema) {
+  var SAHNE = { h2048: karoSahnesi, kacis: yilanSahnesi, tempo: blokSahnesi, susirala: siseSahnesi, ates: atesSahnesi };
+  // tek: yalniz o oyunun sahnesi (envanter karosu); yoksa bes sahne birden
+  function onizlemeKur(kap, tema, tek) {
     kap.innerHTML = '';
     M.tonYaz(kap, tema.ton);
-    karoSahnesi(kap, tema);
-    yilanSahnesi(kap, tema);
-    blokSahnesi(kap, tema);
-    siseSahnesi(kap, tema);
-    atesSahnesi(kap, tema);
+    M.OYUNLAR.forEach(function (o) { if (!tek || tek === o) SAHNE[o](kap, tema); });
   }
 
   // HTML metniyle basilan kartlardaki bos onizleme kutularini doldur
@@ -280,6 +290,8 @@ window.MarketEkran = (function () {
     el.vitrin    = q('mkVitrin');
     el.sayac     = q('mkVitrinSayac');
     el.koleksiyon = q('mkKoleksiyon');
+    el.oyunSekme = q('mkOyunSekme');
+    el.secim     = q('mkSecim');
     el.izgara    = q('mkIzgara');
     el.sonuc     = q('mkSonuc');
     el.toast     = q('mkToast');
@@ -289,6 +301,7 @@ window.MarketEkran = (function () {
       var b = e.target.closest('[data-mod]');
       if (b) modDegistir(b.getAttribute('data-mod'));
     });
+    oyunSekmeKur();
     el.govde.addEventListener('click', tikla);
     el.govde.addEventListener('scroll', isikKaydir, { passive: true });
     el.sonuc.addEventListener('click', function (e) {
@@ -320,6 +333,44 @@ window.MarketEkran = (function () {
     el.govde.scrollTop = 0;
     ciz();
     if (window.AtesBocegiIsik) window.AtesBocegiIsik.hedefYenile();
+  }
+
+  // ---------------------------------------------------------------
+  // OYUN SEKMELERI (envanter)
+  // ---------------------------------------------------------------
+  var HEPSI_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/>' +
+    '<rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>';
+  function oyunSekmeKur() {
+    if (!el.oyunSekme) return;
+    var h = '<button type="button" role="tab" data-oyun=""><i class="mk-os-ikon">' + HEPSI_SVG + '</i><span>Hepsi</span></button>';
+    M.OYUNLAR.forEach(function (o) {
+      h += '<button type="button" role="tab" data-oyun="' + o + '" aria-label="' + OYUN_BILGI[o].ad + '"><i class="mk-os-ikon ' + OYUN_BILGI[o].ikon + '"></i><span>' + OYUN_BILGI[o].kisa + '</span></button>';
+    });
+    el.oyunSekme.innerHTML = h;
+    var ates = document.querySelector('#cardAtes .icon-ates svg'), yer = el.oyunSekme.querySelector('.icon-ates');   // simge tek kaynaktan (ana ekran)
+    if (ates && yer && ates.cloneNode) yer.appendChild(ates.cloneNode(true));
+    el.oyunSekme.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-oyun]');
+      if (b) oyunSec(b.getAttribute('data-oyun'));
+    });
+    oyunSekmeYaz();
+  }
+  function oyunSekmeYaz() {
+    var b = el.oyunSekme ? el.oyunSekme.querySelectorAll('[data-oyun]') : [], i, a;
+    for (i = 0; i < b.length; i++) {
+      a = b[i].getAttribute('data-oyun') === oyun;
+      b[i].classList.toggle('aktif', a);
+      b[i].setAttribute('aria-selected', a ? 'true' : 'false');
+    }
+  }
+  function oyunSec(o) {
+    if (o === oyun) return;
+    oyun = o;
+    if (window.AppFX) window.AppFX.vibrate(8);
+    oyunSekmeYaz();
+    el.govde.scrollTop = 0;
+    ciz();
   }
 
   // ---------------------------------------------------------------
@@ -376,15 +427,19 @@ window.MarketEkran = (function () {
     }
 
     if (eylem === 'sec') {
-      if (M.sec(id)) {            // sec() temayi butun oyunlara kendisi yayar
+      var hedef = b.getAttribute('data-oyun') || '';
+      if (hedef && M.seciliId(hedef) === id) return;
+      if (M.sec(id, hedef)) {     // oyun verilirse yalniz o oyuna, yoksa bes oyuna; sec() oyunlara kendisi yayar
         ses(520, 780, .14, .14);
         sonucKapat();
-        mesaj(M.bul(id).ad + ' teması kullanılıyor');
+        mesaj(M.bul(id).ad + (hedef ? ', ' + OYUN_BILGI[hedef].ad + ' için seçildi' : ' beş oyunda kullanılıyor'));
         ciz();
-        if (mod === 'envanter') el.govde.scrollTop = 0;
+        if (mod === 'envanter' && !oyun) el.govde.scrollTop = 0;
       }
       return;
     }
+
+    if (eylem === 'kilitli') { titre(12); mesaj('Kutudan ya da seçkiden çıkar'); return; }
 
     if (eylem === 'reklamAltin' || eylem === 'reklamIndirim') {
       b.disabled = true;
@@ -462,8 +517,8 @@ window.MarketEkran = (function () {
            '<div class="mk-sonuc-ust">' + (sonuc.satinAlma ? 'Satın alındı' : 'Yeni tema') + ' · ' + n.ad + '</div>' +
            '<div class="mk-onizleme" data-tema="' + t.id + '"></div>' +
            '<div class="mk-sonuc-ad">' + t.ad + '</div>' +
-           '<div class="mk-sonuc-kat">Beş oyunda birden geçerli</div>' +
-           '<button class="mk-sonuc-btn" data-eylem="sec" data-id="' + t.id + '">Hemen Kullan</button>' +
+           '<div class="mk-sonuc-kat">Envanterde oyun oyun da seçebilirsin</div>' +
+           '<button class="mk-sonuc-btn" data-eylem="sec" data-id="' + t.id + '">Beş oyunda kullan</button>' +
            '<button class="mk-sonuc-btn ikincil" data-eylem="sonucKapat">Sonra</button></div>';
     } else {
       ic = '<div class="mk-sonuc-kart" data-nadirlik="efsanevi">' +
@@ -521,13 +576,13 @@ window.MarketEkran = (function () {
   function kart(tema, satilikMi) {
     var n = M.nadirlikBilgi(tema.nadirlik);
     var sahip = M.sahipMi(tema.id);
-    var secili = M.seciliId() === tema.id;
+    var kullanan = M.kullananlar(tema.id), secili = kullanan.length === M.OYUNLAR.length;
 
     var s = '<div class="mk-kart' + (sahip || satilikMi ? '' : ' kilitli') + (secili ? ' secili' : '') +
             '" data-nadirlik="' + tema.nadirlik + '">';
     s += '<div class="mk-onizleme" data-tema="' + tema.id + '"></div>';
     s += '<div class="mk-kart-alt"><div class="mk-kart-bilgi"><div class="mk-ad">' + tema.ad + '</div>' +
-         '<div class="mk-nadirlik">' + (tema.varsayilan ? 'Başlangıç' : n.ad) + '</div></div>';
+         '<div class="mk-nadirlik">' + (tema.varsayilan ? 'Başlangıç' : n.ad) + (kullanan.length && !secili ? '<span class="mk-kac"> · ' + kullanan.length + ' oyunda</span>' : '') + '</div></div>';
     s += '<div class="mk-kart-eylem">';
 
     if (sahip && secili) {
@@ -548,6 +603,16 @@ window.MarketEkran = (function () {
     return s;
   }
 
+  // Envanter karosu: tek oyunun sahnesi; karonun tamami dugme (tek dokunusla secilir)
+  function karo(tema, o) {
+    var sahip = M.sahipMi(tema.id), secili = M.seciliId(o) === tema.id;
+    return '<button type="button" class="mk-karo' + (sahip ? '' : ' kilitli') + (secili ? ' secili' : '') + '" data-nadirlik="' + tema.nadirlik +
+      '" data-eylem="' + (sahip ? 'sec' : 'kilitli') + '" data-id="' + tema.id + '" data-oyun="' + o + '" aria-pressed="' + secili + '">' +
+      '<span class="mk-onizleme tek" data-tema="' + tema.id + '"></span>' +
+      '<span class="mk-karo-alt"><span class="mk-ad">' + tema.ad + '</span>' + (secili ? TIK_SVG : sahip ? '' : KILIT_SVG) + '</span>' +
+      '<span class="mk-nadirlik">' + (tema.varsayilan ? 'Başlangıç' : M.nadirlikBilgi(tema.nadirlik).ad) + '</span></button>';
+  }
+
   // ---------------------------------------------------------------
   // YERINDE GUNCELLEME (docs/PERFORMANS.md: liste yeniden kurulmaz)
   // Kart listesi kart() metniyle anahtarlanir: metni degismeyen kartin dugumu aynen kalir; degisen kart (secim, sahiplik,
@@ -558,20 +623,20 @@ window.MarketEkran = (function () {
   // Onizleme tembel kurulur: listenin ilk ILK_ONIZLEME karti hemen (acilista gorunenler), gerisi kaydirma alanina 400 px
   // yaklasinca (IntersectionObserver). Yer tutucunun yuksekligi CSS'te sabit (100 px): kurulunca yerlesim kaymaz.
   // Envanter acilisi 10 kart x (5 sahne + canvas) yerine 4 kartla baslar; kalanlar kaydirdikca birer birer kurulur.
-  var ILK_ONIZLEME = 4, gozcu = null;
-  function onizlemeBekle(yer, t) {
+  var ILK_ONIZLEME = 4, ILK_KARO = 8, gozcu = null;
+  function onizlemeBekle(yer, t, tek) {
     if (!gozcu) {
-      if (!window.IntersectionObserver) { onizlemeKur(yer, t); yer.removeAttribute('data-tema'); return; }
+      if (!window.IntersectionObserver) { onizlemeKur(yer, t, tek); yer.removeAttribute('data-tema'); return; }
       gozcu = new IntersectionObserver(function (girdiler) {
         for (var i = 0; i < girdiler.length; i++) {
           var e = girdiler[i].target;
           if (!girdiler[i].isIntersecting || !e._tema) continue;
           gozcu.unobserve(e);
-          onizlemeKur(e, e._tema); e._tema = null; e.removeAttribute('data-tema');
+          onizlemeKur(e, e._tema, e._tek); e._tema = null; e.removeAttribute('data-tema');
         }
       }, { root: el.govde || null, rootMargin: '400px 0px' });
     }
-    yer._tema = t;
+    yer._tema = t; yer._tek = tek;
     gozcu.observe(yer);
   }
   // DOM'dan kalkan dugumun altinda kurulmamis (gozcunun izledigi) onizleme varsa izleme birakilir (kopuk dugum tutulmasin)
@@ -580,21 +645,22 @@ window.MarketEkran = (function () {
     var b = d.querySelectorAll('.mk-onizleme[data-tema]'), i;
     for (i = 0; i < b.length; i++) if (b[i]._tema) { gozcu.unobserve(b[i]); b[i]._tema = null; }
   }
-  function kartlariYerlestir(kap, liste) {           // liste: [{ tema, satilik }]
-    var eski = kap._kartlar || {}, yeni = {}, sira = [], i, t, h, k, d, yer, oz, damga = ++kartDamga;
+  function kartlariYerlestir(kap, liste) {           // liste: [{ tema, satilik, oyun }]  (oyun: tek sahneli karo)
+    var eski = kap._kartlar || {}, yeni = {}, sira = [], i, t, h, k, d, yer, oz, o, ad, damga = ++kartDamga;
     if (!sablon) sablon = document.createElement('div');
     for (i = 0; i < liste.length; i++) {
-      t = liste[i].tema; h = kart(t, liste[i].satilik); k = eski[t.id];
+      t = liste[i].tema; o = liste[i].oyun || ''; ad = t.id + '|' + o;     // onizleme oyuna bagli: sekme degisince eski sahne tasinmaz
+      h = o ? karo(t, o) : kart(t, liste[i].satilik); k = eski[ad];
       if (k && k.html === h) d = k.el;
       else {
         sablon.innerHTML = h; d = sablon.firstChild; sablon.removeChild(d);
         yer = d.querySelector('.mk-onizleme[data-tema]');
         oz = k ? k.el.querySelector('.mk-onizleme') : null;
         if (yer && oz) yer.parentNode.replaceChild(oz, yer);       // kurulmamis (bekleyen) onizleme de tasinir; gozcu onu izlemeye devam eder
-        else if (yer && i < ILK_ONIZLEME) { onizlemeKur(yer, t); yer.removeAttribute('data-tema'); }
-        else if (yer) onizlemeBekle(yer, t);
+        else if (yer && i < (o ? ILK_KARO : ILK_ONIZLEME)) { onizlemeKur(yer, t, o); yer.removeAttribute('data-tema'); }
+        else if (yer) onizlemeBekle(yer, t, o);
       }
-      yeni[t.id] = { el: d, html: h };
+      yeni[ad] = { el: d, html: h };
       d._damga = damga;
       sira.push(d);
     }
@@ -715,15 +781,23 @@ window.MarketEkran = (function () {
   // ENVANTER — once sahip olunanlar, sonra kilitliler
   // ---------------------------------------------------------------
   function envanterCiz() {
-    var hepsi = M.temalar(), t = M.toplama(), liste = [], i;
-    var secili = M.seciliId();
-    var sahipler = hepsi.filter(function (x) { return M.sahipMi(x.id); })
-      .sort(function (a, b) { return (b.id === secili) - (a.id === secili); });   // kullanilan tema en ustte
-    var kilitliler = hepsi.filter(function (x) { return !M.sahipMi(x.id); });
+    var hepsi = M.temalar(), t = M.toplama(), one = oyun ? '' : M.seciliId();
+    var sahipler = hepsi.filter(function (x) { return M.sahipMi(x.id); });
+    // Hepsi: bes oyunda kullanilan tema en ustte. Oyun sekmesinde sira sabittir (secince karolar yer degistirmez)
+    if (!oyun && M.kullananlar(one).length === M.OYUNLAR.length) sahipler.sort(function (a, b) { return (b.id === one) - (a.id === one); });
+    var liste = sahipler.concat(hepsi.filter(function (x) { return !M.sahipMi(x.id); }));
+    secimCiz();
     htmlYaz(el.koleksiyon, '<span>Koleksiyon</span><em>' + t.sahip + ' / ' + t.toplam + ' tema</em>');
-    for (i = 0; i < sahipler.length; i++) liste.push({ tema: sahipler[i], satilik: false });
-    for (i = 0; i < kilitliler.length; i++) liste.push({ tema: kilitliler[i], satilik: false });
-    kartlariYerlestir(el.izgara, liste);
+    el.izgara.classList.toggle('karolar', !!oyun);
+    kartlariYerlestir(el.izgara, liste.map(function (x) { return { tema: x, satilik: false, oyun: oyun }; }));
+  }
+  // Secili tema satiri: "Kaçış? / Lav" + Hepsine uygula (bes oyun zaten aynıysa dugme yok)
+  function secimCiz() {
+    if (!el.secim) return;
+    var id = M.seciliId(oyun), t = M.bul(id), n = M.kullananlar(id).length, ayni = n === M.OYUNLAR.length;
+    if (!oyun) { htmlYaz(el.secim, '<div class="mk-secim-yazi"><span>Beş oyun</span><b>' + (ayni ? t.ad : 'Oyunlarda farklı temalar') + '</b></div>'); return; }
+    htmlYaz(el.secim, '<div class="mk-secim-yazi"><span>' + OYUN_BILGI[oyun].ad + '</span><b>' + t.ad + '</b></div>' +
+      (ayni ? '<em>Beş oyunda da bu</em>' : '<button type="button" class="mk-btn" data-eylem="sec" data-id="' + id + '">Hepsine uygula</button>'));
   }
 
   // ---------------------------------------------------------------

@@ -48,6 +48,15 @@ const AKIS = '(async function(){var M=AppMarket,h=[],w=function(ms){return new P
   'ok(i<0||k.slice(i).every(function(x){return x.classList.contains("kilitli")}),"sira: sahip olunanlar once degil");' +
   'ok(!kil||kil.isConnected,"degismeyen (kilitli) kart yeniden kuruldu");' +
   'ok(!!iz.querySelector("[data-eylem=sec][data-id=\\""+once+"\\"]"),"onceki tema Kullan dugmesine donmedi");kopuk("Kullan");' +
+  // oyun sekmeleri: karo tek dokunusla yalniz o oyuna secer; Hepsine uygula bes oyuna tasir; sekme degisince sahne o oyunundur
+  'var sek=function(o){document.querySelector("#mkOyunSekme [data-oyun=\\""+o+"\\"]").click()},sah={h2048:".mo-board",kacis:".mo-yilan",tempo:".mo-bloklar",susirala:".mo-siseler",ates:".mo-ates"};' +
+  'for(var oy of M.OYUNLAR){sek(oy);await w(30);var kr=iz.querySelectorAll(".mk-karo");ok(kr.length===M.temalar().length,oy+": karo sayisi "+kr.length);' +
+  'ok(!!kr[0].querySelector(sah[oy])&&kr[0].querySelectorAll(".mo-sahne").length===1,oy+": sahne");ok(iz.querySelectorAll(".mk-karo.secili").length===1&&iz.querySelector(".mk-karo.secili").getAttribute("data-id")===M.seciliId(oy),oy+": secili karo")}' +
+  'sek("tempo");await w(30);iz.querySelector(".mk-karo[data-id=varsayilan]").click();await w(30);' +
+  'ok(M.seciliId("tempo")==="varsayilan"&&M.seciliId("kacis")===id&&M.seciliId()===id,"karo yalniz o oyuna secmedi");' +
+  'iz.querySelector(".mk-karo.kilitli").click();ok(M.seciliId("tempo")==="varsayilan","kilitli karo secildi");kopuk("karo");' +
+  'document.querySelector("#mkSecim [data-eylem=sec]").click();await w(30);ok(M.OYUNLAR.every(function(o){return M.seciliId(o)==="varsayilan"}),"Hepsine uygula");' +
+  'ok(!document.querySelector("#mkSecim [data-eylem=sec]"),"hepsi ayniyken dugme kalkmadi");sek("");await w(30);ok(iz.querySelectorAll(".mk-kart").length===M.temalar().length,"Hepsi sekmesi");' +
   'document.querySelector("[data-mod=magaza]").click();await w(50);' +
   'for(var n=0,x;n<12&&(x=document.querySelector("#mkVitrin [data-eylem=al]"));n++){x.click();kapat();await w(20)}' +
   'ok(!document.querySelector("#mkVitrin .mk-kart")&&!!document.querySelector("#mkVitrin .mk-vitrin-bos"),"vitrin bosalmadi");kopuk("bos vitrin");' +

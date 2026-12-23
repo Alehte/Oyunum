@@ -90,7 +90,7 @@
   // tuvale dokunmak vurgulu (son secilen) bolgeden baslatir. Eski onbellekli index.html'de ogeler yoksa yalniz Bolge 1 (eskisi gibi).
   var BOLGE_METIN = ['', 'Işığı topla, karanlığa dikkat et.', 'Hız ve ışığın tükenişi artar.', 'Örümcek ve çekirge yolunu keser.',
                      'Işıklar dağılır, yolu bulmak zorlaşır.', 'Hepsi bir arada; ilerledikçe zorlaşır.'];
-  // Tema ek cumlesi (secim katmaninda; en cok 6 kelime). Anahtar: AppMarket.seciliId(); bilinmeyen tema varsayilana duser.
+  // Tema ek cumlesi (secim katmaninda; en cok 6 kelime). Anahtar: AppMarket.seciliId('ates'); bilinmeyen tema varsayilana duser.
   var TEMA_CUMLE = {
     varsayilan: 'Gece ormanı seni bekliyor.',
     toprak: 'Islak toprak kokusu, sıcak ışık.',
@@ -145,7 +145,7 @@
   }
   function temaCumlesi() {
     var id = '';
-    try { if (window.AppMarket && AppMarket.seciliId) id = AppMarket.seciliId(); } catch (e) { id = ''; }
+    try { if (window.AppMarket && AppMarket.seciliId) id = AppMarket.seciliId('ates'); } catch (e) { id = ''; }
     return Object.prototype.hasOwnProperty.call(TEMA_CUMLE, id) ? TEMA_CUMLE[id] : TEMA_CUMLE.varsayilan;
   }
   // Katman kapaliyken bolge dugmeleri odaklanamaz (tabIndex -1; eski WebView'da da calisir), acilinca geri gelir (acilisYaz).

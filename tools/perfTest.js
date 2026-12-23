@@ -161,7 +161,7 @@ dene('Tempo efektleri dongude offset* okumuyor (patlat, hatIsigi, parcacikSac); 
 dene('Market envanteri / vitrini yerinde guncellenir (innerHTML ile tum liste kurulmaz)', () => {
   const m = oku('js/marketEkran.js');
   assert.ok(!/el\.izgara\.innerHTML\s*=/.test(m) && !/el\.vitrin\.innerHTML\s*=/.test(m));
-  assert.ok(/kartlariYerlestir\(el\.izgara, liste\)/.test(m) && /kartlariYerlestir\(el\.vitrin, liste\)/.test(m));
+  assert.ok(/kartlariYerlestir\(el\.izgara, /.test(m) && /kartlariYerlestir\(el\.vitrin, /.test(m));
   assert.ok(/\.mk-izgara \.mk-kart\{content-visibility:auto; contain-intrinsic-size:/.test(CSS));
 });
 

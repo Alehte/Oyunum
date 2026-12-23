@@ -5,8 +5,12 @@
 // Yuklenme sirasi: core.js -> reklamAyar.js -> reklam.js -> marketKatalog.js -> market.js -> marketEkran.js
 //
 // KAYIT YERLESIMI (surum 2)
-//   AppProgress.market = { surum:2, s:[temaId], a:temaId, ri:[], v:{g,i}, h:'', ra:{g,n}, ig:'', ih:0 }
-//     s  : sahip olunan temalar        a : secili tema
+//   AppProgress.market = { surum:2, s:[temaId], a:temaId, o:{oyun:temaId}, ri:[], v:{g,i}, h:'', ra:{g,n}, ig:'', ih:0 }
+//     s  : sahip olunan temalar
+//     o  : oyun basina secili tema (OYUNLAR anahtarlari). Eski kayitta yoktur: `a` bes oyuna birden aktarilir.
+//     a  : one cikan tema = bes oyunda TEK BASINA en cok secili olan; en coklukta esitlik varsa 'varsayilan'.
+//          Ana ekran ve market tonu bunu kullanir. Butun oyunlar ayni temadayken eski anlami (secili tema) aynen surer.
+//          `a`, `o`dan turetilenle tutmuyorsa (eski surum yazmis) `a` gecerlidir ve yeniden bes oyuna aktarilir.
 //     ri : ESKI taslak %50 indirim listesi; artik okunmaz, hep bos tutulur (bicim uyumu)
 //     v  : gunun seckisi (dilim anahtari + idler)
 //     h  : gunluk hediyenin alindigi gun
@@ -34,6 +38,7 @@ window.AppMarket = (function () {
   var VITRIN_SAAT = 4;            // secki kac saatte bir yenilenir
   var HEDIYE_JETON = [150, 400];  // gunluk hediye jeton araligi
   var VARSAYILAN_ID = 'varsayilan';
+  var OYUNLAR = ['h2048', 'kacis', 'tempo', 'susirala', 'ates'];   // aktif(oyun, tur) adlariyla ayni
   var YERLESIK = { yerlesik: true };
 
   // Secki yuvalari. Her yuvada iki nadirlik var, %50/%50 seciliyor.
@@ -114,6 +119,17 @@ window.AppMarket = (function () {
     return { kayit: yeni, iade: iade };
   }
 
+  // Bes oyunda tek basina en cok secili olan tema; esitlikte varsayilan (ana ekran orijinal kalir).
+  function oneCikan(o) {
+    var say = {}, en = 0, id = VARSAYILAN_ID, esit = false;
+    OYUNLAR.forEach(function (x) { var t = o[x]; say[t] = (say[t] || 0) + 1; });
+    Object.keys(say).forEach(function (t) {
+      if (say[t] > en) { en = say[t]; id = t; esit = false; } else if (say[t] === en) esit = true;
+    });
+    return esit ? VARSAYILAN_ID : id;
+  }
+  function hepsi(id) { var o = {}; OYUNLAR.forEach(function (x) { o[x] = id; }); return o; }
+
   function kayitKur() {
     var m = window.AppProgress.market, degisti = false;
 
@@ -136,7 +152,12 @@ window.AppMarket = (function () {
     m.ih = (m.ih === 1 || m.ih === true) ? 1 : 0;
     // Katalogdan kalkmis id'leri sessizce temizle.
     m.s = m.s.filter(function (id) { return !!TEMA[id] && id !== VARSAYILAN_ID; });
-    if (typeof m.a !== 'string' || !TEMA[m.a] || (m.a !== VARSAYILAN_ID && m.s.indexOf(m.a) < 0)) m.a = VARSAYILAN_ID;
+    function gecerli(id) { return typeof id === 'string' && !!TEMA[id] && (id === VARSAYILAN_ID || m.s.indexOf(id) >= 0) ? id : VARSAYILAN_ID; }
+    var uyumlu = !!m.o && typeof m.o === 'object' && oneCikan(m.o) === m.a, o = {};
+    m.a = gecerli(m.a);
+    if (uyumlu) OYUNLAR.forEach(function (x) { o[x] = gecerli(m.o[x]); });
+    m.o = uyumlu ? o : hepsi(m.a);   // eski kayit: secili tema bes oyuna aktarilir
+    m.a = oneCikan(m.o);
 
     window.AppProgress.market = m;
     kayit = m;
@@ -221,17 +242,21 @@ window.AppMarket = (function () {
     return true;
   }
 
-  // Temayi sec: bes oyuna birden uygulanir.
-  function sec(id) {
-    if (!sahipMi(id)) return false;
-    kayit.a = id;
+  // Temayi sec. oyun verilirse yalniz o oyuna, verilmezse bes oyuna birden ("Hepsine uygula").
+  function sec(id, oyun) {
+    if (!sahipMi(id) || (oyun && OYUNLAR.indexOf(oyun) < 0)) return false;
+    if (oyun) kayit.o[oyun] = id; else kayit.o = hepsi(id);
+    kayit.a = oneCikan(kayit.o);
     onbellegiTemizle();
     yaz();
-    temayiYay();
+    temayiYay(oyun);
     return true;
   }
 
-  function seciliId() { return (kayit.a && TEMA[kayit.a]) ? kayit.a : VARSAYILAN_ID; }
+  // oyun verilirse o oyunun temasi; verilmezse one cikan tema (ana ekran / market tonu)
+  function seciliId(oyun) { var id = oyun ? kayit.o[oyun] : kayit.a; return TEMA[id] ? id : VARSAYILAN_ID; }
+  // Bu temayi kullanan oyunlar
+  function kullananlar(id) { return OYUNLAR.filter(function (x) { return kayit.o[x] === id; }); }
 
   // ---------------------------------------------------------------
   // AKTIF TEMA — oyunlar cizim yaparken bunu okur.
@@ -245,7 +270,7 @@ window.AppMarket = (function () {
 
   function aktif(oyun, tur) {
     if (onbellek[tur]) return onbellek[tur];
-    var t = TEMA[seciliId()];
+    var t = TEMA[seciliId(OYUNLAR.indexOf(oyun) >= 0 ? oyun : '')];   // 'genel' (ton): one cikan tema
     var veri = (t && t[tur]) ? t[tur] : YERLESIK;
     onbellek[tur] = veri;
     return veri;
@@ -731,18 +756,24 @@ window.AppMarket = (function () {
   // Kacis yilanlari bolum yuklenirken, Tempo bloklari ekrana girerken
   // kendi uygulayicisini cagirir; burada kalici DOM dugumleri guncellenir.
   // ---------------------------------------------------------------
-  function temayiYay() {
+  // oyun verilirse yalniz o oyunun kalici dugumleri (ve ton) guncellenir
+  function temayiYay(oyun) {
+    function gerek(x) { return !oyun || oyun === x; }
     // ton yalniz ana ekran ve market zemininde gorunur: degisken iki ekranin kendisine yazilir (kalitimsiz, style.css
     // @property --tema-ton); .phone'a yazmak butun ekranlarin alt agacini yeniden hesaplatiyordu (docs/PERFORMANS.md).
     var tonV = aktif('genel', 'ton');
     tonYaz(document.getElementById('screen-home'), tonV);
     tonYaz(document.getElementById('screen-market'), tonV);
-    karoTemasiUygula(document.getElementById('board'));
-    siseTemasiUygula(document.getElementById('ssTahta'));
-    siseTemasiUygula(document.getElementById('ssoSiseler'));
-    blokTemasiUygula(document.getElementById('tpBoard'));
-    blokTemasiUygula(document.getElementById('tpTray'));
-    if (window.AtesBocegiOyun) window.AtesBocegiOyun.temaDegisti();
+    if (gerek('h2048')) karoTemasiUygula(document.getElementById('board'));
+    if (gerek('susirala')) {
+      siseTemasiUygula(document.getElementById('ssTahta'));
+      siseTemasiUygula(document.getElementById('ssoSiseler'));
+    }
+    if (gerek('tempo')) {
+      blokTemasiUygula(document.getElementById('tpBoard'));
+      blokTemasiUygula(document.getElementById('tpTray'));
+    }
+    if (gerek('ates') && window.AtesBocegiOyun) window.AtesBocegiOyun.temaDegisti();
   }
 
   // ---------------------------------------------------------------
@@ -998,6 +1029,8 @@ window.AppMarket = (function () {
     satinAl: satinAl,
     sec: sec,
     seciliId: seciliId,
+    kullananlar: kullananlar,
+    OYUNLAR: OYUNLAR,
     aktif: aktif,
     nadirlikBilgi: function (n) { return K.NADIRLIK[n]; },
     fiyat: fiyat,

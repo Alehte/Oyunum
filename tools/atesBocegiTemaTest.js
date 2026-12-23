@@ -670,7 +670,7 @@ dene('stil: .mo-ates CSS style.css\'te, JS stil enjekte etmiyor; hareketi azaltt
   assert(/\.mo-sahne\.mo-ates\{/.test(css) && /\.mo-ates-iz\.lav\{animation/.test(css));
   assert(/reduced-motion \.mo-ates-iz\.lav\{animation:none/.test(css));
   assert(!/createElement\('style'\)|<style/.test(ekran));
-  assert(/Beş oyunda birden geçerli/.test(ekran) && !/Dört oyunda/.test(ekran));
+  assert(/Beş oyunda kullan/.test(ekran) && !/Dört oyunda/.test(ekran));
 });
 
 dene('onizleme zemini beyaz degil: 9 temanin karanlik rengi koyu, zemin CSS yari saydam koyu, SVG zemin dolgusu yok', () => {

@@ -30,6 +30,9 @@ if (gizleArg === '1') html = html.replace('</head>', '<style>.mo-ates{display:no
   '.phone{background:#060A14 !important}#screen-market{background:#0A1220 !important}.mk-kart{background:#1B2740 !important}.mk-kart::before{display:none !important}'+
   // Referans style.css yeni ekran basligini (.ekran-baslik) bilmez: h2 varsayilan stille kesirli yukseklik verip alttaki onizlemeleri kesirli piksele kaydirir.
   // Ayni tam piksel baslik her iki surume de uygulanir (geri kalan yerlesim eski / yeni CSS'ten gelir).
+  // Oyun sekmeleri ve secili tema satiri referansta yok: kartlari 181 px asagi iter, gecisli yuzeyler baska satira duser (Vitray sisesinde 0,23
+  // ort. fark). Iki surumde de gizlenir ki ayni kart ayni satirda olculsun.
+  '.mk-oyunsekme,.mk-secim{display:none !important}'+
   '.mk-baslik{margin:0 14px 12px !important;padding:0 4px !important;font-size:40px !important;line-height:40px !important}.mk-baslik>span{display:block}</style></head>');
 html = html.replace('<head>', '<head><base href="' + require('url').pathToFileURL(KOK + path.sep).href + '">');
 html = html.replace('</body>', '<script>window.addEventListener("load",function(){setTimeout(function(){' +

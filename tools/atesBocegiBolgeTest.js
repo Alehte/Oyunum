@@ -75,7 +75,8 @@ async function mod(gonder, deger, adres, ad, hatalar) {
   }
   // kademe 5: ekranda (isik cemberinde) ipe asili orumcek
   await deger('window.__bas = { mesafe: 9000, puan: 3000 }; AtesBocegiOyun.start(); __bas_(true), 1');
-  for (let i = 0; i < 300 && !sonuc.orumcek; i++) {
+  // Dunya rastgele: 12 sn'de kosularin %9'unda salinan gelmiyor, 25 sn'de %0,07, 30 sn'de 0 (1500 kosuluk benzetim). Gorunce hemen cikar.
+  for (let i = 0; i < 900 && !sonuc.orumcek; i++) {
     sonuc.orumcek = await deger('(function(){__koru();__bas_(' + (i % 6 < 3) + ');var d=window.__durum;for(var i=0;i<d.dilimler.length;i++){var s=d.dilimler[i];' +
       'for(var j=0;j<s.engeller.length;j++){var e=s.engeller[j],x=e.x-d.mesafe;if(e.tur==="salinan"&&x>14&&x<30)return {x:x,y:e.y,yon:e.yon,kademe:s.kademe};}}return null;})()');
     if (!sonuc.orumcek) await sleep(40);
